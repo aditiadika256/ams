@@ -87,8 +87,21 @@ Route::prefix('v1')->group(function () {
     // CBT Layer 1, 2, 4: Master Assessment, Blueprints, Live Proctoring & IRT Analysis
     Route::prefix('assessment')->middleware('auth:sanctum')->group(function () {
         Route::apiResource('contexts', \App\Domain\CBT\AssessmentContextController::class);
+        Route::post('questions/{id}/submit-review', [\App\Domain\CBT\QuestionController::class, 'submitReview']);
+        Route::post('questions/{id}/approve', [\App\Domain\CBT\QuestionController::class, 'approve']);
+        Route::post('questions/{id}/reject', [\App\Domain\CBT\QuestionController::class, 'reject']);
+        Route::post('questions/bulk-review', [\App\Domain\CBT\QuestionController::class, 'bulkReview']);
         Route::apiResource('questions', \App\Domain\CBT\QuestionController::class);
         Route::apiResource('blueprints', \App\Domain\CBT\ExamBlueprintController::class);
+
+        // Layer 4: Assessment Sessions, Proctor Assignments & Hybrid Roster
+        Route::apiResource('sessions', \App\Domain\CBT\AssessmentSessionController::class);
+        Route::post('sessions/{id}/proctors', [\App\Domain\CBT\AssessmentSessionController::class, 'assignProctor']);
+        Route::delete('sessions/{id}/proctors/{assignmentId}', [\App\Domain\CBT\AssessmentSessionController::class, 'removeProctor']);
+        Route::post('sessions/{id}/roster/bulk-assign', [\App\Domain\CBT\AssessmentSessionController::class, 'bulkRosterAssign']);
+        Route::get('sessions/{id}/roster', [\App\Domain\CBT\AssessmentSessionController::class, 'roster']);
+        Route::post('sessions/{id}/token/generate', [\App\Domain\CBT\AssessmentSessionController::class, 'generateToken']);
+        Route::post('sessions/{id}/check-in', [\App\Domain\CBT\AssessmentSessionController::class, 'checkIn']);
 
         // Layer 4: Live Proctoring & Fraud Control
         Route::get('proctor/live', [\App\Domain\CBT\LiveProctorController::class, 'liveAttempts']);
@@ -96,6 +109,11 @@ Route::prefix('v1')->group(function () {
         Route::get('proctor/tokens/active', [\App\Domain\CBT\LiveProctorController::class, 'activeTokens']);
         Route::post('proctor/attempts/{attemptId}/action', [\App\Domain\CBT\LiveProctorController::class, 'attemptAction']);
         Route::get('proctor/incidents', [\App\Domain\CBT\LiveProctorController::class, 'incidents']);
+
+        // Layer 4: Dual-Format Reporting & Printable Documents
+        Route::get('results/{packageId}/export-csv', [\App\Domain\CBT\AssessmentReportController::class, 'exportResultsCsv']);
+        Route::get('sessions/{sessionId}/berita-acara', [\App\Domain\CBT\AssessmentReportController::class, 'beritaAcara']);
+        Route::get('sessions/{sessionId}/kartu-peserta/{userId}', [\App\Domain\CBT\AssessmentReportController::class, 'kartuPeserta']);
 
         // Layer 4: Psychometric Item Analysis & IRT Evaluation
         Route::get('analysis/{packageId}', [\App\Domain\CBT\ItemAnalysisController::class, 'index']);

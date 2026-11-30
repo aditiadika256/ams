@@ -101,34 +101,11 @@ export default function MonitorAssessmentResultsView() {
   }, [selectedPackageId, fetchResults]);
 
   const handleExportCsv = () => {
-    if (scoreboard.length === 0) {
-      alert('Tidak ada data scoreboard untuk diekspor.');
+    if (!selectedPackageId) {
+      alert('Pilih paket soal terlebih dahulu.');
       return;
     }
-
-    const headers = ['Peringkat', 'Nama Siswa', 'Email', 'Skor Mentah', 'Skor Terstandar (IRT)', 'Status', 'Durasi (detik)', 'Waktu Selesai'];
-    const rows = scoreboard.map((s) => [
-      s.rank,
-      `"${s.student_name}"`,
-      s.student_email,
-      s.raw_score,
-      s.scaled_score,
-      s.status,
-      s.duration_seconds ?? '-',
-      s.submitted_at ?? '-',
-    ]);
-
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `scoreboard_package_${selectedPackageId}_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    window.open(`/api/v1/assessment/results/${selectedPackageId}/export-csv`, '_blank');
   };
 
   const formatDuration = (seconds?: number | null) => {

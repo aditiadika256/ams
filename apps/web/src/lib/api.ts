@@ -1257,6 +1257,22 @@ export const apiClient = {
       const response = await api.delete<ApiResponse<any>>(`/assessment/questions/${id}`);
       return response.data;
     },
+    submitQuestionReview: async (id: number) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/questions/${id}/submit-review`);
+      return response.data;
+    },
+    approveQuestion: async (id: number, data?: { points_rewarded?: number; review_notes?: string }) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/questions/${id}/approve`, data);
+      return response.data;
+    },
+    rejectQuestion: async (id: number, data: { review_notes: string }) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/questions/${id}/reject`, data);
+      return response.data;
+    },
+    bulkReviewQuestions: async (data: { question_ids: number[]; action: 'approve' | 'reject'; points_rewarded?: number; review_notes?: string }) => {
+      const response = await api.post<ApiResponse<any>>('/assessment/questions/bulk-review', data);
+      return response.data;
+    },
 
     // Blueprint Builder (Layer 2 CBT)
     getBlueprints: async (params?: {
@@ -1315,12 +1331,66 @@ export const apiClient = {
       const response = await api.post<ApiResponse<any>>(`/assessment/analysis/${packageId}/calculate`);
       return response.data;
     },
-    dropItemQuestion: async (packageId: number, data: { question_id: number; reason?: string }) => {
+    dropItemQuestion: async (packageId: number, data: { question_id: number; drop_policy?: 'exclude' | 'bonus_credit'; reason?: string }) => {
       const response = await api.post<ApiResponse<any>>(`/assessment/analysis/${packageId}/drop-question`, data);
       return response.data;
     },
     getAssessmentResults: async (packageId: number, params?: { search?: string; page?: number; limit?: number; per_page?: number }) => {
       const response = await api.get<ApiResponse<any>>(`/assessment/results/${packageId}`, { params });
+      return response.data;
+    },
+
+    // Layer 4 Assessment Sessions & Roster
+    getSessions: async (params?: {
+      search?: string;
+      branch_id?: number;
+      package_id?: number;
+      status?: string;
+      delivery_type?: string;
+      page?: number;
+      per_page?: number;
+    }) => {
+      const response = await api.get<ApiResponse<any>>('/assessment/sessions', { params });
+      return response.data;
+    },
+    getSession: async (id: number) => {
+      const response = await api.get<ApiResponse<any>>(`/assessment/sessions/${id}`);
+      return response.data;
+    },
+    createSession: async (data: any) => {
+      const response = await api.post<ApiResponse<any>>('/assessment/sessions', data);
+      return response.data;
+    },
+    updateSession: async (id: number, data: any) => {
+      const response = await api.put<ApiResponse<any>>(`/assessment/sessions/${id}`, data);
+      return response.data;
+    },
+    deleteSession: async (id: number) => {
+      const response = await api.delete<ApiResponse<any>>(`/assessment/sessions/${id}`);
+      return response.data;
+    },
+    assignProctor: async (sessionId: number, data: { user_id: number; role?: string; assigned_notes?: string }) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/sessions/${sessionId}/proctors`, data);
+      return response.data;
+    },
+    removeProctor: async (sessionId: number, assignmentId: number) => {
+      const response = await api.delete<ApiResponse<any>>(`/assessment/sessions/${sessionId}/proctors/${assignmentId}`);
+      return response.data;
+    },
+    bulkRosterAssign: async (sessionId: number, data?: { program_id?: number; batch_id?: number; user_ids?: number[] }) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/sessions/${sessionId}/roster/bulk-assign`, data ?? {});
+      return response.data;
+    },
+    getSessionRoster: async (sessionId: number, params?: { attendance_status?: string; page?: number; per_page?: number }) => {
+      const response = await api.get<ApiResponse<any>>(`/assessment/sessions/${sessionId}/roster`, { params });
+      return response.data;
+    },
+    generateSessionToken: async (sessionId: number) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/sessions/${sessionId}/token/generate`);
+      return response.data;
+    },
+    checkInSession: async (sessionId: number, data: { token: string }) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/sessions/${sessionId}/check-in`, data);
       return response.data;
     },
   },

@@ -24,6 +24,11 @@ class Question extends Model
         'estimated_seconds',
         'tags',
         'status',
+        'review_notes',
+        'reviewed_by',
+        'reviewed_at',
+        'points_rewarded',
+        'points_awarded_at',
         'row_status',
         'score_weight',
         'explanation',
@@ -38,6 +43,9 @@ class Question extends Model
         'tags' => 'array',
         'score_weight' => 'decimal:2',
         'estimated_seconds' => 'integer',
+        'points_rewarded' => 'integer',
+        'reviewed_at' => 'datetime',
+        'points_awarded_at' => 'datetime',
         'row_status' => 'integer',
     ];
 
@@ -47,6 +55,14 @@ class Question extends Model
     public function context(): BelongsTo
     {
         return $this->belongsTo(AssessmentContext::class, 'context_id');
+    }
+
+    /**
+     * Reviewer yang menyetujui atau menolak butir soal.
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     /**

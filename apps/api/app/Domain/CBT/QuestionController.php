@@ -2,11 +2,14 @@
 
 namespace App\Domain\CBT;
 
+use App\Domain\Gamification\PointService;
 use App\Enums\QuestionType;
 use App\Http\Controllers\Controller;
 use App\Models\Question;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
@@ -16,6 +19,9 @@ use OpenApi\Attributes as OA;
 )]
 class QuestionController extends Controller
 {
+    public function __construct(
+        protected PointService $pointService
+    ) {}
     /**
      * List all assessment questions with filter & search.
      */
@@ -278,6 +284,238 @@ class QuestionController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Question deleted successfully',
+        ]);
+    }
+
+    /**
+     * Submit question for review.
+     */
+    #[OA\Post(
+        path: '/api/v1/assessment/questions/{id}/submit-review',
+        summary: 'Submit question draft for academic review',
+        tags: ['Assessment Questions'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Question submitted for review'),
+            new OA\Response(response: 404, description: 'Question not found'),
+        ]
+    )]
+    public function submitReview(Request $request, int $id): JsonResponse
+    {
+        $question = Question::query()->active()->findOrFail($id);
+        $question->update([
+            'status' => 'under_review',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Question submitted for review successfully',
+            'data' => $question,
+        ]);
+    }
+
+    /**
+     * Approve question and award optional mentor gamification points.
+     */
+    #[OA\Post(
+        path: '/api/v1/assessment/questions/{id}/approve',
+        summary: 'Approve question and award mentor gamification points',
+        description: 'Approves question, updates review status, and awards customizable points to mentor with idempotency.',
+        tags: ['Assessment Questions'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(
+                properties: [
+                    new OA\Property(property: 'points_rewarded', type: 'integer', default: 10, example: 15),
+                    new OA\Property(property: 'review_notes', type: 'string', example: 'Soal telah diverifikasi dan siap diujikan.'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Question approved successfully'),
+            new OA\Response(response: 404, description: 'Question not found'),
+            new OA\Response(response: 422, description: 'Validation failed'),
+        ]
+    )]
+    public function approve(Request $request, int $id): JsonResponse
+    {
+        $question = Question::query()->active()->findOrFail($id);
+
+        $validated = $request->validate([
+            'points_rewarded' => 'nullable|integer|min:0|max:500',
+            'review_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $points = (int) ($validated['points_rewarded'] ?? 0);
+        $notes = $validated['review_notes'] ?? 'Disetujui oleh tim kurikulum';
+
+        DB::transaction(function () use ($question, $points, $notes, $request) {
+            $now = now();
+            $shouldAwardPoints = $points > 0 && empty($question->points_awarded_at) && ! empty($question->created_by);
+
+            if ($shouldAwardPoints) {
+                $creator = User::find($question->created_by);
+                if ($creator) {
+                    $wallet = $this->pointService->getOrCreateWallet($creator);
+                    $this->pointService->earn(
+                        $wallet,
+                        $points,
+                        'question_approved',
+                        (string) $question->id,
+                        "Apresiasi approval butir soal #{$question->id}"
+                    );
+                }
+                $question->points_awarded_at = $now;
+                $question->points_rewarded = $points;
+            }
+
+            $question->status = 'approved';
+            $question->review_notes = $notes;
+            $question->reviewed_by = $request->user()?->id;
+            $question->reviewed_at = $now;
+            $question->save();
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Question approved successfully',
+            'data' => $question->fresh(['context', 'reviewer:id,name,email']),
+        ]);
+    }
+
+    /**
+     * Reject or request revision for a question.
+     */
+    #[OA\Post(
+        path: '/api/v1/assessment/questions/{id}/reject',
+        summary: 'Reject or request revision for a question',
+        tags: ['Assessment Questions'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['review_notes'],
+                properties: [
+                    new OA\Property(property: 'review_notes', type: 'string', example: 'Pilihan distractor C dan D terlalu ambigu.'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Question returned for revision'),
+            new OA\Response(response: 404, description: 'Question not found'),
+            new OA\Response(response: 422, description: 'Validation failed'),
+        ]
+    )]
+    public function reject(Request $request, int $id): JsonResponse
+    {
+        $question = Question::query()->active()->findOrFail($id);
+
+        $validated = $request->validate([
+            'review_notes' => 'required|string|max:1000',
+        ]);
+
+        $question->update([
+            'status' => 'revision_needed',
+            'review_notes' => $validated['review_notes'],
+            'reviewed_by' => $request->user()?->id,
+            'reviewed_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Question returned for revision',
+            'data' => $question->fresh(['context', 'reviewer:id,name,email']),
+        ]);
+    }
+
+    /**
+     * Bulk review multiple questions.
+     */
+    #[OA\Post(
+        path: '/api/v1/assessment/questions/bulk-review',
+        summary: 'Bulk review questions (approve or reject)',
+        tags: ['Assessment Questions'],
+        security: [['bearerAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['question_ids', 'action'],
+                properties: [
+                    new OA\Property(property: 'question_ids', type: 'array', items: new OA\Items(type: 'integer')),
+                    new OA\Property(property: 'action', type: 'string', enum: ['approve', 'reject']),
+                    new OA\Property(property: 'points_rewarded', type: 'integer', default: 0),
+                    new OA\Property(property: 'review_notes', type: 'string', nullable: true),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Bulk review processed successfully'),
+            new OA\Response(response: 422, description: 'Validation failed'),
+        ]
+    )]
+    public function bulkReview(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'question_ids' => 'required|array|min:1',
+            'question_ids.*' => 'integer|exists:questions,id',
+            'action' => 'required|string|in:approve,reject',
+            'points_rewarded' => 'nullable|integer|min:0|max:500',
+            'review_notes' => 'nullable|string|max:1000',
+        ]);
+
+        $action = $validated['action'];
+        $points = (int) ($validated['points_rewarded'] ?? 0);
+        $notes = $validated['review_notes'] ?? ($action === 'approve' ? 'Disetujui secara massal' : 'Revisi massal');
+        $now = now();
+        $processed = 0;
+
+        DB::transaction(function () use ($validated, $action, $points, $notes, $now, $request, &$processed) {
+            $questions = Question::whereIn('id', $validated['question_ids'])->active()->get();
+
+            foreach ($questions as $q) {
+                if ($action === 'approve') {
+                    $shouldAward = $points > 0 && empty($q->points_awarded_at) && ! empty($q->created_by);
+                    if ($shouldAward) {
+                        $creator = User::find($q->created_by);
+                        if ($creator) {
+                            $wallet = $this->pointService->getOrCreateWallet($creator);
+                            $this->pointService->earn(
+                                $wallet,
+                                $points,
+                                'question_approved',
+                                (string) $q->id,
+                                "Apresiasi approval butir soal #{$q->id}"
+                            );
+                        }
+                        $q->points_awarded_at = $now;
+                        $q->points_rewarded = $points;
+                    }
+                    $q->status = 'approved';
+                } else {
+                    $q->status = 'revision_needed';
+                }
+
+                $q->review_notes = $notes;
+                $q->reviewed_by = $request->user()?->id;
+                $q->reviewed_at = $now;
+                $q->save();
+                $processed++;
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => "Successfully processed {$processed} questions with action {$action}",
         ]);
     }
 }

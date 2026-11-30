@@ -38,6 +38,37 @@ class AssessmentAccessAuthorizer
             throw $this->denied($access);
         }
 
+        $deliveryMode = $configuration['delivery_mode'] ?? 'self_paced';
+        if (! $readOnly && $deliveryMode === 'scheduled') {
+            $now = now();
+            if (! empty($configuration['scheduled_start_at'])) {
+                $start = \Illuminate\Support\Carbon::parse($configuration['scheduled_start_at']);
+                if ($now->lt($start)) {
+                    throw new DomainAuthorizationException(
+                        'EXAM_NOT_STARTED',
+                        "Ujian serentak belum dibuka. Ujian akan dimulai pada {$start->toIso8601String()}.",
+                        [
+                            'scheduled_start_at' => $start->toIso8601String(),
+                            'seconds_until_start' => $now->diffInSeconds($start),
+                        ]
+                    );
+                }
+            }
+
+            if (! empty($configuration['scheduled_end_at'])) {
+                $end = \Illuminate\Support\Carbon::parse($configuration['scheduled_end_at']);
+                if ($now->gt($end)) {
+                    throw new DomainAuthorizationException(
+                        'EXAM_EXPIRED',
+                        "Waktu pelaksanaan ujian serentak telah berakhir pada {$end->toIso8601String()}.",
+                        [
+                            'scheduled_end_at' => $end->toIso8601String(),
+                        ]
+                    );
+                }
+            }
+        }
+
         return $allowedPackageIds;
     }
 
