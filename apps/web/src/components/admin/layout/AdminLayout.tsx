@@ -29,6 +29,7 @@ import ComponentAssessmentsView from '../views/ComponentAssessments/view';
 import MonitorProctoringView from '../views/MonitorProctoring/view';
 import MonitorAnalysisView from '../views/MonitorAnalysis/view';
 import MonitorAssessmentResultsView from '../views/MonitorAssessmentResults/view';
+import MonitorSessionsView from '../views/MonitorSessions/view';
 import EnrollmentsView from '../views/Enrollments/view';
 import SchedulePhysicalRoomView from '../views/SchedulePhysicalRoom/view';
 import DatabaseManagerView from '../views/DatabaseManager/view';
@@ -50,10 +51,12 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'menus': MenuManagementView,
   'colorpalette': ColorPaletteView,// With hyphen
   'consolidation': ConsolidationView,
+  'branches': ConsolidationView,
   'assessment-contexts': AssessmentContextsView,
   'assessment-questions': AssessmentQuestionsView,
   'component-assessments': ComponentAssessmentsView,
   'monitor-proctoring': MonitorProctoringView,
+  'monitor-sessions': MonitorSessionsView,
   'monitor-analysis': MonitorAnalysisView,
   'monitor-assessment-results': MonitorAssessmentResultsView,
   'enrollments': EnrollmentsView,
@@ -81,11 +84,13 @@ const ViewPermissions: Record<string, string[]> = {
   'menus': ['manage_menus'],
   'colorpalette': ['manage_global_settings'],
   'consolidation': ['manage_global_settings'],
+  'branches': ['manage_branches', 'manage_global_settings'],
   'roles': ['manage_roles'],
   'assessment-contexts': ['manage_global_settings', 'manage_learning_content'],
   'assessment-questions': ['manage_global_settings', 'manage_learning_content'],
   'component-assessments': ['manage_global_settings', 'manage_learning_content'],
   'monitor-proctoring': ['manage_global_settings', 'manage_learning_content', 'view_dashboard_learning'],
+  'monitor-sessions': ['manage_global_settings', 'manage_learning_content', 'view_dashboard_learning'],
   'monitor-analysis': ['manage_global_settings', 'manage_learning_content'],
   'monitor-assessment-results': ['manage_global_settings', 'manage_learning_content', 'view_dashboard_learning'],
   'enrollments': ['manage_students', 'manage_global_settings', 'view_finance_analytics'],

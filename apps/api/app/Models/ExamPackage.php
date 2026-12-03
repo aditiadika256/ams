@@ -53,6 +53,16 @@ class ExamPackage extends Model
         return $this->hasMany(ItemAnalysisParameter::class, 'exam_package_id');
     }
 
+    public function roomSessions(): HasMany
+    {
+        return $this->hasMany(ExamRoomSession::class, 'exam_package_id');
+    }
+
+    public function irtParameterLogs(): HasMany
+    {
+        return $this->hasMany(IrtParameterLog::class, 'exam_package_id');
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('row_status', 1);

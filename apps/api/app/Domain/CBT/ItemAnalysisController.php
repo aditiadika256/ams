@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
 use App\Models\ExamItemResponse;
 use App\Models\ExamPackage;
+use App\Models\IrtParameterLog;
 use App\Models\ItemAnalysisParameter;
 use App\Models\Question;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -240,6 +242,7 @@ class ItemAnalysisController extends Controller
     #[OA\Post(
         path: '/api/v1/assessment/analysis/{packageId}/drop-question',
         summary: 'Drop a problematic question from scoring and automatically recalculate total scores for all attempts',
+        description: 'Drops a flawed question using flexible policy (exclude from denominator or award bonus credit) and saves psychometric audit log.',
         tags: ['CBT - Item Analysis & Psychometrics'],
         security: [['bearerAuth' => []]],
         parameters: [
@@ -251,26 +254,34 @@ class ItemAnalysisController extends Controller
                 required: ['question_id'],
                 properties: [
                     new OA\Property(property: 'question_id', type: 'integer', example: 101),
+                    new OA\Property(property: 'drop_policy', type: 'string', enum: ['exclude', 'bonus_credit'], default: 'exclude', example: 'exclude'),
                     new OA\Property(property: 'reason', type: 'string', example: 'Daya pembeda negatif dan distraktor membingungkan'),
                 ]
             )
         ),
         responses: [
             new OA\Response(response: 200, description: 'Question dropped and scores re-evaluated successfully'),
+            new OA\Response(response: 422, description: 'Validation failed'),
         ]
     )]
     public function dropQuestion(Request $request, $packageId): JsonResponse
     {
         $validated = $request->validate([
             'question_id' => 'required|exists:questions,id',
+            'drop_policy' => 'nullable|string|in:exclude,bonus_credit',
             'reason' => 'nullable|string|max:500',
         ]);
 
-        $questionId = $validated['question_id'];
+        $questionId = (int) $validated['question_id'];
+        $dropPolicy = $validated['drop_policy'] ?? 'exclude';
+        $reason = $validated['reason'] ?? 'Anulir butir soal cacat psikometrik';
+        $question = Question::findOrFail($questionId);
+        $questionWeight = (float) ($question->score_weight ?? 1.0);
+        $affectedAttempts = 0;
 
-        DB::transaction(function () use ($packageId, $questionId) {
-            // Update parameter status to dropped
-            ItemAnalysisParameter::updateOrCreate(
+        DB::transaction(function () use ($packageId, $questionId, $dropPolicy, $reason, $questionWeight, &$affectedAttempts) {
+            // Update or create parameter status to dropped
+            $param = ItemAnalysisParameter::updateOrCreate(
                 [
                     'exam_package_id' => $packageId,
                     'question_id' => $questionId,
@@ -283,29 +294,55 @@ class ItemAnalysisController extends Controller
                 ]
             );
 
-            // Re-evaluate student scores:
             // Fetch all attempts for this package
             $attempts = ExamAttempt::whereHas('session', function ($q) use ($packageId) {
                 $q->where('package_id', $packageId);
             })->get();
 
+            $affectedAttempts = $attempts->count();
+
             foreach ($attempts as $attempt) {
-                // Calculate new score excluding the dropped question
-                $sum = ExamItemResponse::where('exam_attempt_id', $attempt->id)
+                // Calculate score based on policy
+                $baseSum = ExamItemResponse::where('exam_attempt_id', $attempt->id)
                     ->where('question_id', '!=', $questionId)
                     ->sum('score_earned');
 
-                $attempt->score_total = $sum;
+                if ($dropPolicy === 'bonus_credit') {
+                    // Everyone gets full credit for the dropped question
+                    $attempt->score_total = $baseSum + $questionWeight;
+                } else {
+                    // Excluded from scoring
+                    $attempt->score_total = $baseSum;
+                }
+
                 $attempt->save();
             }
+
+            // Record into irt_parameter_logs for psychometric audit trail
+            IrtParameterLog::create([
+                'exam_package_id' => $packageId,
+                'question_id' => $questionId,
+                'calculation_batch_id' => Str::uuid()->toString(),
+                'difficulty_b' => $param->difficulty_b ?? 0.0,
+                'discrimination_a' => $param->discrimination_a ?? 1.0,
+                'pseudo_guessing_c' => $param->pseudo_guessing_c ?? 0.20,
+                'distractor_efficiency' => $param->distractor_efficiency ?? null,
+                'fit_status' => 'dropped',
+                'drop_policy' => $dropPolicy,
+                'affected_attempts_count' => $affectedAttempts,
+                'notes' => $reason,
+                'row_status' => 1,
+            ]);
         });
 
         return response()->json([
             'success' => true,
-            'message' => 'Question dropped and all participant scores re-evaluated successfully without deleting from Question Bank',
+            'message' => "Question #{$questionId} dropped using policy '{$dropPolicy}'. Recalculated {$affectedAttempts} participant attempts.",
             'data' => [
                 'package_id' => (int) $packageId,
-                'question_id' => (int) $questionId,
+                'question_id' => $questionId,
+                'drop_policy' => $dropPolicy,
+                'affected_attempts_count' => $affectedAttempts,
                 'status' => 'dropped',
             ],
         ]);

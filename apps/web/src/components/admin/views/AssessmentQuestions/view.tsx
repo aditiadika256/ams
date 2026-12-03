@@ -44,6 +44,11 @@ export interface QuestionItem {
   score_weight: string | number;
   explanation?: string | null;
   status: 'draft' | 'under_review' | 'approved' | 'revision_needed';
+  review_notes?: string | null;
+  reviewed_by?: number | null;
+  reviewed_at?: string | null;
+  points_rewarded?: number | null;
+  reviewer?: { id: number; name: string; email: string } | null;
   created_at: string;
   updated_at: string;
 }
@@ -58,6 +63,7 @@ export default function AssessmentQuestionsView() {
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedContextId, setSelectedContextId] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -70,6 +76,14 @@ export default function AssessmentQuestionsView() {
   const [scoreWeight, setScoreWeight] = useState(1);
   const [explanation, setExplanation] = useState('');
   const [status, setStatus] = useState<'draft' | 'under_review' | 'approved'>('draft');
+
+  // Review Modal State
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [selectedReviewQuestion, setSelectedReviewQuestion] = useState<QuestionItem | null>(null);
+  const [reviewAction, setReviewAction] = useState<'approve' | 'reject'>('approve');
+  const [reviewPoints, setReviewPoints] = useState(10);
+  const [reviewNotes, setReviewNotes] = useState('');
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
   // Options state
   const [options, setOptions] = useState([
@@ -90,6 +104,7 @@ export default function AssessmentQuestionsView() {
         difficulty: selectedDifficulty !== 'all' ? selectedDifficulty : undefined,
         type: selectedType !== 'all' ? selectedType : undefined,
         context_id: selectedContextId !== 'all' ? Number(selectedContextId) : undefined,
+        status: selectedStatus !== 'all' ? selectedStatus : undefined,
       });
       if (res && res.data) {
         setQuestions(res.data);
@@ -121,7 +136,7 @@ export default function AssessmentQuestionsView() {
       fetchQuestions();
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, selectedDifficulty, selectedType, selectedContextId]);
+  }, [search, selectedDifficulty, selectedType, selectedContextId, selectedStatus]);
 
   const handleOpenCreate = () => {
     setEditingId(null);
@@ -220,6 +235,83 @@ export default function AssessmentQuestionsView() {
       fetchQuestions();
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleSubmitForReview = async (id: number) => {
+    try {
+      await apiService.assessment.submitQuestionReview(id);
+      fetchQuestions();
+    } catch (err: any) {
+      alert(err.message || 'Gagal mengajukan review soal.');
+    }
+  };
+
+  const handleOpenReviewModal = (q: QuestionItem) => {
+    setSelectedReviewQuestion(q);
+    setReviewAction('approve');
+    setReviewPoints(10);
+    setReviewNotes('Soal diverifikasi dan memenuhi standar kurikulum.');
+    setIsReviewModalOpen(true);
+  };
+
+  const handleSubmitReviewDecision = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedReviewQuestion) return;
+    setIsSubmittingReview(true);
+    try {
+      if (reviewAction === 'approve') {
+        await apiService.assessment.approveQuestion(selectedReviewQuestion.id, {
+          points_rewarded: Number(reviewPoints),
+          review_notes: reviewNotes,
+        });
+      } else {
+        await apiService.assessment.rejectQuestion(selectedReviewQuestion.id, {
+          review_notes: reviewNotes,
+        });
+      }
+      setIsReviewModalOpen(false);
+      fetchQuestions();
+    } catch (err: any) {
+      alert(err.message || 'Gagal memproses review soal.');
+    } finally {
+      setIsSubmittingReview(false);
+    }
+  };
+
+  const getStatusBadge = (status: string, points?: number | null) => {
+    switch (status) {
+      case 'approved':
+        return (
+          <span className="inline-flex items-center gap-1.5">
+            <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 text-[10px]">
+              Disetujui
+            </Badge>
+            {points && points > 0 ? (
+              <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/20">
+                +{points} Poin
+              </Badge>
+            ) : null}
+          </span>
+        );
+      case 'under_review':
+        return (
+          <Badge className="bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 text-[10px]">
+            Menunggu Review
+          </Badge>
+        );
+      case 'revision_needed':
+        return (
+          <Badge className="bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 text-[10px]">
+            Perlu Revisi
+          </Badge>
+        );
+      default:
+        return (
+          <Badge variant="outline" className="text-muted-foreground border-border/40 text-[10px]">
+            Draft
+          </Badge>
+        );
     }
   };
 
@@ -322,6 +414,29 @@ export default function AssessmentQuestionsView() {
         </div>
       </div>
 
+      {/* Review Status Filter Tabs */}
+      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-card/40 border border-border/40 backdrop-blur-md overflow-x-auto">
+        {[
+          { key: 'all', label: 'Semua Status' },
+          { key: 'draft', label: 'Draft' },
+          { key: 'under_review', label: 'Menunggu Review' },
+          { key: 'approved', label: 'Disetujui' },
+          { key: 'revision_needed', label: 'Perlu Revisi' },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            onClick={() => setSelectedStatus(tab.key)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+              selectedStatus === tab.key
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {/* Questions List */}
       {isLoading ? (
         <div className="space-y-3">
@@ -358,6 +473,7 @@ export default function AssessmentQuestionsView() {
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-semibold text-primary">#{idx + 1}</span>
+                    {getStatusBadge(q.status, q.points_rewarded)}
                     {getDifficultyBadge(q.difficulty)}
                     <Badge variant="secondary" className="text-[10px] uppercase font-mono">
                       {q.type}
@@ -380,6 +496,13 @@ export default function AssessmentQuestionsView() {
                     {q.stem}
                   </p>
 
+                  {/* Revision notes if any */}
+                  {q.status === 'revision_needed' && q.review_notes && (
+                    <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300">
+                      <strong>Catatan Revisi Reviewer:</strong> {q.review_notes}
+                    </div>
+                  )}
+
                   {/* Options summary */}
                   {q.options && q.options.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 pt-2">
@@ -397,7 +520,28 @@ export default function AssessmentQuestionsView() {
                 </div>
 
                 {/* Actions */}
-                <div className="flex items-center gap-1 shrink-0 pt-2 sm:pt-0">
+                <div className="flex items-center gap-1.5 shrink-0 pt-2 sm:pt-0">
+                  {q.status === 'draft' && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleSubmitForReview(q.id)}
+                      className="h-8 text-[11px] bg-primary/5 hover:bg-primary/15 text-primary border-primary/20"
+                    >
+                      Ajukan Review
+                    </Button>
+                  )}
+
+                  {q.status === 'under_review' && (
+                    <Button
+                      size="sm"
+                      onClick={() => handleOpenReviewModal(q)}
+                      className="h-8 text-[11px] bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-sm"
+                    >
+                      Review / Verifikasi
+                    </Button>
+                  )}
+
                   <Button
                     variant="ghost"
                     size="sm"
@@ -636,6 +780,122 @@ export default function AssessmentQuestionsView() {
                 className="w-full sm:w-auto text-xs min-h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
               >
                 {isSubmitting ? 'Menyimpan…' : editingId ? 'Perbarui Soal' : 'Simpan Soal'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Review Modal Dialog */}
+      <Dialog open={isReviewModalOpen} onOpenChange={setIsReviewModalOpen}>
+        <DialogContent className="sm:max-w-md border border-border/60 bg-card/95 backdrop-blur-xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-semibold text-foreground">
+              Review & Verifikasi Butir Soal #{selectedReviewQuestion?.id}
+            </DialogTitle>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmitReviewDecision} className="space-y-4 py-2 text-xs">
+            <div className="p-3 rounded-lg bg-muted/40 border border-border/40">
+              <div className="font-semibold text-muted-foreground text-[11px] mb-1">Pertanyaan:</div>
+              <p className="text-foreground line-clamp-3">{selectedReviewQuestion?.stem}</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">Keputusan Review</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <label
+                  className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                    reviewAction === 'approve'
+                      ? 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold'
+                      : 'border-border/60 hover:bg-muted/40 text-muted-foreground'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="reviewAction"
+                    value="approve"
+                    checked={reviewAction === 'approve'}
+                    onChange={() => setReviewAction('approve')}
+                    className="sr-only"
+                  />
+                  <span>✓ Setujui (Approve)</span>
+                </label>
+
+                <label
+                  className={`flex items-center gap-2 p-2.5 rounded-lg border cursor-pointer transition-all ${
+                    reviewAction === 'reject'
+                      ? 'border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold'
+                      : 'border-border/60 hover:bg-muted/40 text-muted-foreground'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="reviewAction"
+                    value="reject"
+                    checked={reviewAction === 'reject'}
+                    onChange={() => setReviewAction('reject')}
+                    className="sr-only"
+                  />
+                  <span>✕ Minta Revisi (Reject)</span>
+                </label>
+              </div>
+            </div>
+
+            {reviewAction === 'approve' && (
+              <div className="space-y-1.5 p-3 rounded-lg bg-primary/5 border border-primary/20">
+                <Label htmlFor="rev-points" className="text-xs font-semibold text-primary">
+                  Reward Poin Mentor (Opsional)
+                </Label>
+                <Input
+                  id="rev-points"
+                  type="number"
+                  min="0"
+                  max="500"
+                  value={reviewPoints}
+                  onChange={(e) => setReviewPoints(Number(e.target.value))}
+                  placeholder="Jumlah poin reward (contoh: 10, 15, 25)"
+                  className="h-8 text-xs bg-background"
+                />
+                <p className="text-[10px] text-muted-foreground">
+                  Poin ini akan otomatis dikreditkan ke dompet poin mentor pembuat soal secara idempoten.
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="rev-notes" className="text-xs font-semibold">
+                Catatan Evaluasi / Feedback Reviewer {reviewAction === 'reject' && <span className="text-destructive">*</span>}
+              </Label>
+              <Textarea
+                id="rev-notes"
+                value={reviewNotes}
+                onChange={(e) => setReviewNotes(e.target.value)}
+                placeholder={
+                  reviewAction === 'approve'
+                    ? 'Catatan apresiasi atau catatan kurikulum...'
+                    : 'Tuliskan alasan penolakan dan bagian yang wajib direvisi oleh mentor...'
+                }
+                className="text-xs min-h-[80px]"
+                required={reviewAction === 'reject'}
+              />
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setIsReviewModalOpen(false)}>
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isSubmittingReview}
+                className={
+                  reviewAction === 'approve'
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white font-semibold'
+                    : 'bg-destructive hover:bg-destructive/90 text-destructive-foreground font-semibold'
+                }
+              >
+                {isSubmittingReview ? 'Memproses...' : reviewAction === 'approve' ? 'Konfirmasi Persetujuan' : 'Kirim Catatan Revisi'}
               </Button>
             </DialogFooter>
           </form>

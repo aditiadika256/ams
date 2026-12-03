@@ -39,6 +39,554 @@
                 ]
             }
         },
+        "/api/v1/admin/enrollments/installments": {
+            "get": {
+                "tags": [
+                    "Admin - Installment & Drip Lock"
+                ],
+                "summary": "List enrollments with installment tracking statuses",
+                "operationId": "c779be8a313c9bfe7304b84511dd2c12",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "pending",
+                                "paid",
+                                "overdue",
+                                "bypassed"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Installments retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/enrollments/installments/{trackerId}/bypass": {
+            "post": {
+                "tags": [
+                    "Admin - Installment & Drip Lock"
+                ],
+                "summary": "Manual bypass an overdue or pending installment term",
+                "operationId": "94eb1bce4964305dbb8e36e151b69e0b",
+                "parameters": [
+                    {
+                        "name": "trackerId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Dispensasi perpanjangan dari Kepala Cabang"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Bypass executed successfully"
+                    },
+                    "404": {
+                        "description": "Tracker not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/enrollments/installments/{trackerId}/mark-paid": {
+            "post": {
+                "tags": [
+                    "Admin - Installment & Drip Lock"
+                ],
+                "summary": "Mark an installment term as paid",
+                "operationId": "8510aa149d007835a301635eef60f855",
+                "parameters": [
+                    {
+                        "name": "trackerId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "amount_paid": {
+                                        "type": "number",
+                                        "example": 500000
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Marked paid successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/programs/{program}/media-assets": {
+            "get": {
+                "tags": [
+                    "Program Management"
+                ],
+                "summary": "Daftar media asset program",
+                "description": "Mengambil daftar media asset privat yang terunggah pada program untuk keperluan konten kurikulum dan komponen",
+                "operationId": "a64e13a308c32e3376830a1e630264d4",
+                "parameters": [
+                    {
+                        "name": "program",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar media asset berhasil diambil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Media assets retrieved successfully"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MediaAssetResource"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Program Management"
+                ],
+                "summary": "Unggah berkas media baru ke program",
+                "description": "Mengunggah berkas media materi pembelajaran yang disimpan ke storage privat / Cloudflare R2 dengan CDN URL otomatis",
+                "operationId": "6057f497452df4be1e6bc4c06a208449",
+                "parameters": [
+                    {
+                        "name": "program",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "file",
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "description": "Berkas yang diunggah (maks. 100MB)",
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Mengunggah modul praktikum PDF"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Berkas media berhasil diunggah",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Private media uploaded successfully"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/MediaAssetResource"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validasi berkas gagal"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/programs/{program}/media-assets/{mediaAsset}": {
+            "delete": {
+                "tags": [
+                    "Program Management"
+                ],
+                "summary": "Hapus berkas media program",
+                "description": "Menghapus berkas media dari database dan storage storage Cloudflare / lokal",
+                "operationId": "07cc9109a0301fba3872f35a6d6d82cb",
+                "parameters": [
+                    {
+                        "name": "program",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "mediaAsset",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Menghapus materi usang"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Berkas media berhasil dihapus"
+                    },
+                    "404": {
+                        "description": "Media tidak ditemukan"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/media-library": {
+            "get": {
+                "tags": [
+                    "Media Library"
+                ],
+                "summary": "Daftar berkas Media Library terpusat",
+                "description": "Mengambil seluruh koleksi berkas media materi pembelajaran lintas program atau unassigned dengan filter pencarian, tipe mime, dan folder",
+                "operationId": "adb052e725dfa1d550f3990b25eb2d3b",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "pdf",
+                                "video",
+                                "audio",
+                                "image",
+                                "document"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "folder",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Daftar media library berhasil dimuat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Media library retrieved successfully"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MediaAssetResource"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/media-library/upload": {
+            "post": {
+                "tags": [
+                    "Media Library"
+                ],
+                "summary": "Unggah berkas baru ke Media Library",
+                "description": "Mengunggah berkas baru ke Media Library terpusat dengan dukungan penyimpanan Cloudflare R2 / CDN",
+                "operationId": "06843f476162a075c22d7243db27712d",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "file",
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Upload materi modul pembelajaran"
+                                    },
+                                    "program_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "folder": {
+                                        "type": "string",
+                                        "example": "documents"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Berkas berhasil diunggah ke Media Library"
+                    },
+                    "422": {
+                        "description": "Validasi berkas gagal"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                }
+            }
+        },
+        "/api/v1/admin/media-library/{mediaAsset}": {
+            "delete": {
+                "tags": [
+                    "Media Library"
+                ],
+                "summary": "Hapus berkas dari Media Library",
+                "description": "Menghapus berkas dari Media Library dan storage Cloudflare R2",
+                "operationId": "a7da77f9d060fd9fb3f10c5151825846",
+                "parameters": [
+                    {
+                        "name": "mediaAsset",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "reason"
+                                ],
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Menghapus materi kadaluwarsa"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Berkas media berhasil dihapus"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                }
+            }
+        },
         "/api/v1/admin/menus": {
             "get": {
                 "tags": [
@@ -213,6 +761,197 @@
                     },
                     "404": {
                         "description": "Menu not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/physical-rooms": {
+            "get": {
+                "tags": [
+                    "Admin - Physical Rooms"
+                ],
+                "summary": "List physical rooms per branch with capacity and facility filters",
+                "operationId": "849a7e05cac5c3cfdd8c07a905b6c820",
+                "parameters": [
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "is_active",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Rooms retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Physical Rooms"
+                ],
+                "summary": "Create a new physical classroom",
+                "operationId": "f5e06596227424555ef8cecfad98dd8e",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "room_number",
+                                    "room_name",
+                                    "capacity"
+                                ],
+                                "properties": {
+                                    "branch_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "room_number": {
+                                        "type": "string",
+                                        "example": "R.101"
+                                    },
+                                    "room_name": {
+                                        "type": "string",
+                                        "example": "Ruang Teori Al-Khawarizmi"
+                                    },
+                                    "capacity": {
+                                        "type": "integer",
+                                        "example": 35
+                                    },
+                                    "facilities": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "example": [
+                                            "AC",
+                                            "Projector",
+                                            "CCTV",
+                                            "WiFi"
+                                        ]
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "default": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Room created successfully"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/physical-rooms/{id}": {
+            "put": {
+                "tags": [
+                    "Admin - Physical Rooms"
+                ],
+                "summary": "Update physical room details",
+                "operationId": "c2ccd3588363a3ec1ed46c8c73a10344",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Room updated successfully"
+                    },
+                    "404": {
+                        "description": "Room not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin - Physical Rooms"
+                ],
+                "summary": "Soft delete a physical room",
+                "operationId": "10c9633feaa20dda80c7545fb8c8eb9c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Room deleted successfully"
                     }
                 },
                 "security": [
@@ -641,6 +1380,25 @@
                 ]
             }
         },
+        "/api/v1/admin/branches": {
+            "get": {
+                "tags": [
+                    "Admin - Users"
+                ],
+                "summary": "List all branches",
+                "operationId": "647318cfb84bcd6c6e3c7a25bf314855",
+                "responses": {
+                    "200": {
+                        "description": "List of branches"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/analytics/exams/{id}": {
             "get": {
                 "tags": [
@@ -725,6 +1483,119 @@
                         "bearerAuth": []
                     }
                 ]
+            }
+        },
+        "/api/v1/auth/register": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Register new user",
+                "description": "Register a new user",
+                "operationId": "24233584717df817a5c986cbd4217b08",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "password",
+                                    "password_confirmation"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "John Doe"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "john@example.com"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "Password123"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "Password123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Registration successful",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Registration successful"
+                                        },
+                                        "data": {
+                                            "properties": {
+                                                "user": {
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "integer",
+                                                            "example": 1
+                                                        },
+                                                        "name": {
+                                                            "type": "string",
+                                                            "example": "John Doe"
+                                                        },
+                                                        "email": {
+                                                            "type": "string",
+                                                            "format": "email",
+                                                            "example": "john@example.com"
+                                                        },
+                                                        "roles": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "example": [
+                                                                "member"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "token": {
+                                                    "type": "string",
+                                                    "example": "1|abc123..."
+                                                },
+                                                "expires_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-07-27T00:00:00+00:00"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error"
+                    }
+                }
             }
         },
         "/api/v1/auth/login": {
@@ -815,6 +1686,11 @@
                                                 "token": {
                                                     "type": "string",
                                                     "example": "1|abc123..."
+                                                },
+                                                "expires_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "example": "2026-07-27T00:00:00+00:00"
                                                 }
                                             },
                                             "type": "object"
@@ -908,6 +1784,60 @@
                 ]
             }
         },
+        "/api/v1/auth/google": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Get Google OAuth redirect URL",
+                "description": "Redirect to Google OAuth",
+                "operationId": "90ca6e5ec89c1ae78c33876336c9684a",
+                "responses": {
+                    "200": {
+                        "description": "Google redirect URL retrieved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Google redirect URL retrieved"
+                                        },
+                                        "data": {
+                                            "type": "string",
+                                            "example": "https://accounts.google.com/o/oauth2/auth/..."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/auth/google/callback": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Handle Google OAuth callback (redirects to frontend)",
+                "description": "Handle Google OAuth callback\n\nGoogle redirects the browser to this endpoint after the user authorises.\nInstead of returning JSON (which would be displayed as raw text), we\nredirect to the frontend callback page with the token (or error) in the\nquery string so the SPA can store the token and navigate the user.",
+                "operationId": "0939e92073dd0d38c17dcb74f8873fd5",
+                "responses": {
+                    "302": {
+                        "description": "Redirects to frontend with token or error query parameter"
+                    },
+                    "401": {
+                        "description": "Authentication failed — redirects to frontend with error"
+                    }
+                }
+            }
+        },
         "/api/v1/auth/logout": {
             "post": {
                 "tags": [
@@ -943,6 +1873,1251 @@
                     },
                     "401": {
                         "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/contexts": {
+            "get": {
+                "tags": [
+                    "Assessment Contexts"
+                ],
+                "summary": "List assessment contexts (Layer 1 CBT)",
+                "description": "Retrieves a paginated list of stimulus / wacana contexts.",
+                "operationId": "8b3d0cce1ec95de1b1f4a85f7a9ef5fb",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "media_type",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "image",
+                                "audio",
+                                "video"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Contexts retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Contexts retrieved successfully"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Assessment Contexts"
+                ],
+                "summary": "Create assessment context",
+                "description": "Creates a new stimulus / wacana for questions.",
+                "operationId": "276bba4fd8c02ca4d3b43f8514957c9a",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "title",
+                                    "body_content"
+                                ],
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "example": "Wacana Analisis Fiskal Negara"
+                                    },
+                                    "body_content": {
+                                        "type": "string",
+                                        "example": "Berikut adalah teks wacana bacaan panjang dengan rumus LaTeX $$E=mc^2$$..."
+                                    },
+                                    "media_url": {
+                                        "type": "string",
+                                        "example": "https://cdn.arkanin.my.id/stimulus/chart-1.png",
+                                        "nullable": true
+                                    },
+                                    "media_type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "image",
+                                            "audio",
+                                            "video"
+                                        ],
+                                        "example": "image",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Context created successfully"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/contexts/{id}": {
+            "get": {
+                "tags": [
+                    "Assessment Contexts"
+                ],
+                "summary": "Get assessment context detail",
+                "description": "Get single assessment context with questions.",
+                "operationId": "4924cfcb5e7d3d662c9c0429ddae3750",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Context retrieved successfully"
+                    },
+                    "404": {
+                        "description": "Context not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Assessment Contexts"
+                ],
+                "summary": "Update assessment context",
+                "description": "Update an assessment context.",
+                "operationId": "cebebfff0eef970c1187a70970f34a55",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "title": {
+                                        "type": "string"
+                                    },
+                                    "body_content": {
+                                        "type": "string"
+                                    },
+                                    "media_url": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "media_type": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Context updated successfully"
+                    },
+                    "404": {
+                        "description": "Context not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Assessment Contexts"
+                ],
+                "summary": "Delete assessment context",
+                "description": "Soft delete an assessment context.",
+                "operationId": "d81646ddd421422877a0ea9d607423b1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Context deleted successfully"
+                    },
+                    "404": {
+                        "description": "Context not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/results/{packageId}/export-csv": {
+            "get": {
+                "tags": [
+                    "Assessment Reports & Exports"
+                ],
+                "summary": "Stream exam package results to CSV file",
+                "description": "Export all exam results as a downloadable CSV stream.",
+                "operationId": "9ac616428ed25125e8f3cd821ee98b57",
+                "parameters": [
+                    {
+                        "name": "packageId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "CSV stream returned"
+                    },
+                    "404": {
+                        "description": "Package not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{sessionId}/berita-acara": {
+            "get": {
+                "tags": [
+                    "Assessment Reports & Exports"
+                ],
+                "summary": "Printable HTML Berita Acara Pelaksanaan Ujian CBT",
+                "description": "Render a clean, printable HTML document for Berita Acara Ujian.",
+                "operationId": "05218e973a0e81fa12b4886d54399261",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Printable HTML returned"
+                    },
+                    "404": {
+                        "description": "Session not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{sessionId}/kartu-peserta/{userId}": {
+            "get": {
+                "tags": [
+                    "Assessment Reports & Exports"
+                ],
+                "summary": "Printable HTML Kartu Peserta Ujian",
+                "description": "Render a clean, printable HTML Kartu Peserta Ujian.",
+                "operationId": "d98b51d870f0ca080eb93eb4f85d77bc",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "userId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Printable Kartu Peserta HTML returned"
+                    },
+                    "404": {
+                        "description": "Participant or session not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions": {
+            "get": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "List assessment sessions",
+                "description": "Retrieves a paginated list of scheduled online/offline exam sessions with branch and proctor details.",
+                "operationId": "d15322403bd28d5b3149110af67fc3fd",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "package_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "scheduled",
+                                "in_progress",
+                                "completed",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "delivery_type",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "online",
+                                "offline_branch",
+                                "hybrid"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Sessions retrieved successfully"
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Create a new assessment session",
+                "description": "Create a new assessment session.",
+                "operationId": "87b1d087ae9fe4ff3be04a332f3dfe5e",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "exam_package_id",
+                                    "title",
+                                    "session_date",
+                                    "start_time",
+                                    "end_time",
+                                    "duration_minutes"
+                                ],
+                                "properties": {
+                                    "exam_package_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "program_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "batch_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "branch_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "physical_room_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "title": {
+                                        "type": "string",
+                                        "example": "TryOut Akbar CPNS 2026 - Gelombang 1"
+                                    },
+                                    "delivery_type": {
+                                        "type": "string",
+                                        "default": "online",
+                                        "enum": [
+                                            "online",
+                                            "offline_branch",
+                                            "hybrid"
+                                        ]
+                                    },
+                                    "session_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2026-12-01"
+                                    },
+                                    "start_time": {
+                                        "type": "string",
+                                        "example": "09:00:00"
+                                    },
+                                    "end_time": {
+                                        "type": "string",
+                                        "example": "10:40:00"
+                                    },
+                                    "duration_minutes": {
+                                        "type": "integer",
+                                        "example": 100
+                                    },
+                                    "max_capacity": {
+                                        "type": "integer",
+                                        "default": 50
+                                    },
+                                    "allow_late_entry": {
+                                        "type": "boolean",
+                                        "default": true
+                                    },
+                                    "late_entry_limit_minutes": {
+                                        "type": "integer",
+                                        "default": 15
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Session created successfully"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{id}": {
+            "get": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Get assessment session details",
+                "description": "Get details of a single assessment session.",
+                "operationId": "2b9ba33e8f38843a537156499f2056a2",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Session details retrieved"
+                    },
+                    "404": {
+                        "description": "Session not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Update assessment session",
+                "description": "Update an assessment session.",
+                "operationId": "c5d959b05e46d935847f5e9f6ea4c980",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Session updated successfully"
+                    },
+                    "404": {
+                        "description": "Session not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Delete assessment session",
+                "description": "Delete an assessment session.",
+                "operationId": "53c821203339ce2295a773c1e259178c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Session deleted successfully"
+                    },
+                    "400": {
+                        "description": "Cannot delete in-progress session"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{id}/proctors": {
+            "post": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Assign a proctor/invigilator to session",
+                "description": "Assign a proctor to the session.",
+                "operationId": "225f6489b769c70ae71b49eb8cf885bd",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "user_id"
+                                ],
+                                "properties": {
+                                    "user_id": {
+                                        "type": "integer"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "default": "chief_proctor",
+                                        "enum": [
+                                            "chief_proctor",
+                                            "assistant_proctor",
+                                            "technical_support"
+                                        ]
+                                    },
+                                    "assigned_notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Proctor assigned successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{id}/proctors/{assignmentId}": {
+            "delete": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Remove proctor assignment",
+                "description": "Remove a proctor from session.",
+                "operationId": "ab2b85feb13dcc17491789f6158d2c3a",
+                "responses": {
+                    "200": {
+                        "description": "Proctor removed successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{id}/roster/bulk-assign": {
+            "post": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Bulk register program participants to session roster",
+                "description": "Bulk register participants from a program / batch to the session roster.",
+                "operationId": "9e263ec10aea776b48a56866a779acda",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "program_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "batch_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "user_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        },
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Participants rostered successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{id}/roster": {
+            "get": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "List roster participants for a session",
+                "description": "List all rostered participants for a session.",
+                "operationId": "79876fcc50e495f92e0836e292d8f15d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "attendance_status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "registered",
+                                "checked_in",
+                                "in_progress",
+                                "completed",
+                                "absent"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 25
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Roster retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{id}/token/generate": {
+            "post": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Generate or refresh dynamic session token",
+                "description": "Generate or refresh the 6-character dynamic session token.",
+                "operationId": "d940d10bcdf2534e9b9f5878aa59d291",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Token generated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/sessions/{id}/check-in": {
+            "post": {
+                "tags": [
+                    "Assessment Sessions"
+                ],
+                "summary": "Check in participant to session using token",
+                "description": "Check in student using the dynamic proctor token.",
+                "operationId": "45275af11afd59c10bbe15e584b64412",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "token"
+                                ],
+                                "properties": {
+                                    "token": {
+                                        "type": "string",
+                                        "example": "ARK789"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Check-in successful"
+                    },
+                    "422": {
+                        "description": "Invalid token or not rostered"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/blueprints": {
+            "get": {
+                "tags": [
+                    "Assessment Blueprints"
+                ],
+                "summary": "List assessment blueprints (Layer 2 CBT)",
+                "description": "Retrieves a paginated list of blueprint exam packages with their sections.",
+                "operationId": "0b64822b82b017a0892c1415240d3751",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "visual_mode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "standard",
+                                "cpns",
+                                "utbk",
+                                "akm",
+                                "osn",
+                                "omi"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "scoring_mode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "same_weight",
+                                "custom_weight",
+                                "scale_tkp",
+                                "irt_2pl"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Blueprints retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Blueprints retrieved successfully"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Assessment Blueprints"
+                ],
+                "summary": "Create assessment blueprint package",
+                "description": "Creates a blueprint package with multi-sections and scoring configuration.",
+                "operationId": "cd892dd13e73b678e6c82f863dc734cc",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "duration_minutes"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Tryout SKD CPNS 2026 Gelombang 1"
+                                    },
+                                    "visual_mode": {
+                                        "type": "string",
+                                        "default": "cpns",
+                                        "enum": [
+                                            "standard",
+                                            "cpns",
+                                            "utbk",
+                                            "akm",
+                                            "osn",
+                                            "omi"
+                                        ]
+                                    },
+                                    "scoring_mode": {
+                                        "type": "string",
+                                        "default": "same_weight",
+                                        "enum": [
+                                            "same_weight",
+                                            "custom_weight",
+                                            "scale_tkp",
+                                            "irt_2pl"
+                                        ]
+                                    },
+                                    "negative_marking": {
+                                        "type": "boolean",
+                                        "default": false
+                                    },
+                                    "level": {
+                                        "type": "string",
+                                        "default": "cpns"
+                                    },
+                                    "duration_minutes": {
+                                        "type": "integer",
+                                        "default": 100
+                                    },
+                                    "randomize": {
+                                        "type": "boolean",
+                                        "default": true
+                                    },
+                                    "show_result_mode": {
+                                        "type": "string",
+                                        "default": "after",
+                                        "enum": [
+                                            "immediate",
+                                            "after"
+                                        ]
+                                    },
+                                    "sections": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Blueprint created successfully"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/blueprints/{id}": {
+            "get": {
+                "tags": [
+                    "Assessment Blueprints"
+                ],
+                "summary": "Get assessment blueprint detail",
+                "description": "Get single blueprint package detail.",
+                "operationId": "074a6e1c897c1ce063c620e469e572d6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Blueprint retrieved successfully"
+                    },
+                    "404": {
+                        "description": "Blueprint not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Assessment Blueprints"
+                ],
+                "summary": "Update assessment blueprint",
+                "description": "Update blueprint package.",
+                "operationId": "fd99637941fda5bd18816c00af5b5bc0",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Blueprint updated successfully"
+                    },
+                    "404": {
+                        "description": "Blueprint not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Assessment Blueprints"
+                ],
+                "summary": "Delete assessment blueprint",
+                "description": "Soft delete blueprint package.",
+                "operationId": "faee20903895f557c19a9b0698972544",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Blueprint deleted successfully"
+                    },
+                    "404": {
+                        "description": "Blueprint not found"
                     }
                 },
                 "security": [
@@ -1491,6 +3666,421 @@
                 ]
             }
         },
+        "/api/v1/assessment/analysis/{packageId}": {
+            "get": {
+                "tags": [
+                    "CBT - Item Analysis & Psychometrics"
+                ],
+                "summary": "Get item analysis parameters and distractor efficiency for an exam package",
+                "operationId": "5cbd6142b3981a694b111635f96fbd54",
+                "parameters": [
+                    {
+                        "name": "packageId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Analysis parameters retrieved successfully"
+                    },
+                    "404": {
+                        "description": "Exam package not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/analysis/{packageId}/calculate": {
+            "post": {
+                "tags": [
+                    "CBT - Item Analysis & Psychometrics"
+                ],
+                "summary": "Run IRT 2PL / Rasch psychometric calculation on all item responses",
+                "operationId": "2aaf8255cf8b8cabd5a99bdc67673522",
+                "parameters": [
+                    {
+                        "name": "packageId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "IRT analysis calculated successfully"
+                    },
+                    "404": {
+                        "description": "Exam package not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/analysis/{packageId}/drop-question": {
+            "post": {
+                "tags": [
+                    "CBT - Item Analysis & Psychometrics"
+                ],
+                "summary": "Drop a problematic question from scoring and automatically recalculate total scores for all attempts",
+                "description": "Drops a flawed question using flexible policy (exclude from denominator or award bonus credit) and saves psychometric audit log.",
+                "operationId": "f75b48a01e93b3e8869884b29aa5dbc5",
+                "parameters": [
+                    {
+                        "name": "packageId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "question_id"
+                                ],
+                                "properties": {
+                                    "question_id": {
+                                        "type": "integer",
+                                        "example": 101
+                                    },
+                                    "drop_policy": {
+                                        "type": "string",
+                                        "default": "exclude",
+                                        "enum": [
+                                            "exclude",
+                                            "bonus_credit"
+                                        ],
+                                        "example": "exclude"
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Daya pembeda negatif dan distraktor membingungkan"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Question dropped and scores re-evaluated successfully"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/results/{packageId}": {
+            "get": {
+                "tags": [
+                    "CBT - Item Analysis & Psychometrics"
+                ],
+                "summary": "Get scoreboard and exam results list for a package",
+                "operationId": "cec59a37588bf0de2c62d9a986819753",
+                "parameters": [
+                    {
+                        "name": "packageId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Scoreboard retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/proctor/live": {
+            "get": {
+                "tags": [
+                    "CBT - Live Proctoring"
+                ],
+                "summary": "List active student exam attempts for proctoring grid",
+                "operationId": "40bdd3cb4ea24464ace1c710cc95b116",
+                "parameters": [
+                    {
+                        "name": "package_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "active",
+                                "idle",
+                                "warned",
+                                "disqualified",
+                                "completed",
+                                "paused"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 24
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Live attempts retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/proctor/tokens/generate": {
+            "post": {
+                "tags": [
+                    "CBT - Live Proctoring"
+                ],
+                "summary": "Generate dynamic 6-character exam session token with 30m TTL",
+                "operationId": "6d9ac42bc991774f69ac7e785fe73192",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "package_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "session_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "ttl_minutes": {
+                                        "type": "integer",
+                                        "default": 30
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Token generated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/proctor/tokens/active": {
+            "get": {
+                "tags": [
+                    "CBT - Live Proctoring"
+                ],
+                "summary": "Get active tokens for exam packages",
+                "operationId": "2ab302180c950ef2347a8e613e6be1cc",
+                "responses": {
+                    "200": {
+                        "description": "Active tokens retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/proctor/attempts/{attemptId}/action": {
+            "post": {
+                "tags": [
+                    "CBT - Live Proctoring"
+                ],
+                "summary": "Perform proctor action on student attempt (warn, pause, resume, reset, disqualify, force_submit)",
+                "operationId": "6b9634e985a43601d4ff955b2fc38f9e",
+                "parameters": [
+                    {
+                        "name": "attemptId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "action"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "warn",
+                                            "pause",
+                                            "resume",
+                                            "reset",
+                                            "disqualify",
+                                            "force_submit"
+                                        ]
+                                    },
+                                    "reason": {
+                                        "type": "string",
+                                        "example": "Terdeteksi berpindah tab browser lebih dari 3 kali"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Action executed successfully"
+                    },
+                    "404": {
+                        "description": "Attempt not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/proctor/incidents": {
+            "get": {
+                "tags": [
+                    "CBT - Live Proctoring"
+                ],
+                "summary": "List proctor incident logs and fraud feed",
+                "operationId": "2b8f9f0467138a9fd88e24a9642dffad",
+                "parameters": [
+                    {
+                        "name": "severity",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "info",
+                                "warning",
+                                "critical"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Incidents retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/exams/{attempt}/log": {
             "post": {
                 "tags": [
@@ -1553,6 +4143,574 @@
                     },
                     "404": {
                         "description": "Attempt not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/questions": {
+            "get": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "List assessment questions (Layer 1 CBT)",
+                "description": "Retrieves a paginated list of question items with context relation.",
+                "operationId": "73ff2a912a262712781d126388d7cc8d",
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "context_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "difficulty",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "easy",
+                                "medium",
+                                "hard",
+                                "hots"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "draft",
+                                "under_review",
+                                "approved",
+                                "revision_needed"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Questions retrieved successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Questions retrieved successfully"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthenticated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "Create a new question",
+                "description": "Creates a question item, optionally tied to a stimulus context.",
+                "operationId": "2de65667ac54ed32162755bc7e2f405f",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "stem",
+                                    "type"
+                                ],
+                                "properties": {
+                                    "context_id": {
+                                        "type": "integer",
+                                        "example": 1,
+                                        "nullable": true
+                                    },
+                                    "stem": {
+                                        "type": "string",
+                                        "example": "Berapakah nilai $$x$$ jika $$2x + 4 = 10$$?"
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "single"
+                                    },
+                                    "options": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "answer_key": {
+                                        "type": "object"
+                                    },
+                                    "difficulty": {
+                                        "type": "string",
+                                        "default": "medium",
+                                        "enum": [
+                                            "easy",
+                                            "medium",
+                                            "hard",
+                                            "hots"
+                                        ]
+                                    },
+                                    "estimated_seconds": {
+                                        "type": "integer",
+                                        "default": 60
+                                    },
+                                    "tags": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "score_weight": {
+                                        "type": "number",
+                                        "format": "float",
+                                        "default": 1
+                                    },
+                                    "explanation": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "default": "draft",
+                                        "enum": [
+                                            "draft",
+                                            "under_review",
+                                            "approved"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Question created successfully"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/questions/{id}": {
+            "get": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "Get question detail",
+                "description": "Get single question detail.",
+                "operationId": "20e6bdcc3bc2bbef8b4ad53535a18ce2",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Question retrieved successfully"
+                    },
+                    "404": {
+                        "description": "Question not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "Update question",
+                "description": "Update an existing question.",
+                "operationId": "7c5572a67888a09b6ae92308e70a46f4",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "context_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "stem": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string"
+                                    },
+                                    "options": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object"
+                                        }
+                                    },
+                                    "answer_key": {
+                                        "type": "object"
+                                    },
+                                    "difficulty": {
+                                        "type": "string"
+                                    },
+                                    "estimated_seconds": {
+                                        "type": "integer"
+                                    },
+                                    "tags": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "score_weight": {
+                                        "type": "number"
+                                    },
+                                    "explanation": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "status": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Question updated successfully"
+                    },
+                    "404": {
+                        "description": "Question not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "Delete question",
+                "description": "Soft delete a question.",
+                "operationId": "16ba53b1b37b1594dc17d087e5be45b5",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Question deleted successfully"
+                    },
+                    "404": {
+                        "description": "Question not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/questions/{id}/submit-review": {
+            "post": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "Submit question draft for academic review",
+                "description": "Submit question for review.",
+                "operationId": "90d3f4b27068d35e7d5bc2967d66e4e8",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Question submitted for review"
+                    },
+                    "404": {
+                        "description": "Question not found"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/questions/{id}/approve": {
+            "post": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "Approve question and award mentor gamification points",
+                "description": "Approves question, updates review status, and awards customizable points to mentor with idempotency.",
+                "operationId": "62b854bf69e47d652d353d02eec8d25c",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": false,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "points_rewarded": {
+                                        "type": "integer",
+                                        "default": 10,
+                                        "example": 15
+                                    },
+                                    "review_notes": {
+                                        "type": "string",
+                                        "example": "Soal telah diverifikasi dan siap diujikan."
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Question approved successfully"
+                    },
+                    "404": {
+                        "description": "Question not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/questions/{id}/reject": {
+            "post": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "Reject or request revision for a question",
+                "description": "Reject or request revision for a question.",
+                "operationId": "fcd645bd60acae742a9e0c7e585fc690",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "review_notes"
+                                ],
+                                "properties": {
+                                    "review_notes": {
+                                        "type": "string",
+                                        "example": "Pilihan distractor C dan D terlalu ambigu."
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Question returned for revision"
+                    },
+                    "404": {
+                        "description": "Question not found"
+                    },
+                    "422": {
+                        "description": "Validation failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/assessment/questions/bulk-review": {
+            "post": {
+                "tags": [
+                    "Assessment Questions"
+                ],
+                "summary": "Bulk review questions (approve or reject)",
+                "description": "Bulk review multiple questions.",
+                "operationId": "0ad9ca2ee304a49c9e4e690d01455a51",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "question_ids",
+                                    "action"
+                                ],
+                                "properties": {
+                                    "question_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "approve",
+                                            "reject"
+                                        ]
+                                    },
+                                    "points_rewarded": {
+                                        "type": "integer",
+                                        "default": 0
+                                    },
+                                    "review_notes": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Bulk review processed successfully"
+                    },
+                    "422": {
+                        "description": "Validation failed"
                     }
                 },
                 "security": [
@@ -2600,26 +5758,116 @@
                 ]
             }
         },
-        "/api/v1/learning/programs/{program}/curriculum": {
+        "/api/v1/admin/transactions/{id}/approve": {
+            "post": {
+                "tags": [
+                    "Finance - Transactions"
+                ],
+                "summary": "Approve transaction by ASD",
+                "operationId": "883cb743f43a6096c28ea33e491c39d0",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Transaction approved and access granted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/transactions/{id}/reject": {
+            "post": {
+                "tags": [
+                    "Finance - Transactions"
+                ],
+                "summary": "Reject transaction by ASD",
+                "operationId": "2e0ba566b75dfc7ae9a121469c7bc381",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Transaction rejected and refunded if applicable"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/finance/holds": {
             "get": {
                 "tags": [
-                    "Learning - Curriculum"
+                    "Finance - Wallet Holds"
                 ],
-                "summary": "Get program curriculum",
-                "operationId": "e7feea0c3f6ad712f3c9ea1aa9746883",
+                "summary": "List active and resolved wallet holds",
+                "operationId": "32e03ac165f7ad13bc70c88a410ef5c2",
                 "parameters": [
                     {
-                        "name": "program",
-                        "in": "path",
-                        "required": true,
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
                         "schema": {
-                            "type": "integer"
+                            "type": "string",
+                            "enum": [
+                                "all",
+                                "held",
+                                "released",
+                                "forfeited"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
                         }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Curriculum structure"
+                        "description": "Holds retrieved successfully"
                     }
                 },
                 "security": [
@@ -2627,49 +5875,38 @@
                         "bearerAuth": []
                     }
                 ]
-            }
-        },
-        "/api/v1/learning/programs/{program}/modules": {
+            },
             "post": {
                 "tags": [
-                    "Learning - Curriculum"
+                    "Finance - Wallet Holds"
                 ],
-                "summary": "Create a module for a program",
-                "operationId": "2ec0d99d881ad15970b325e3c006ca44",
-                "parameters": [
-                    {
-                        "name": "program",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
+                "summary": "Hold funds in user wallet",
+                "operationId": "1b9aa24a34ae9a7c7422d88b3cc3ac60",
                 "requestBody": {
                     "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "title"
+                                    "user_id",
+                                    "amount",
+                                    "reason"
                                 ],
                                 "properties": {
-                                    "title": {
+                                    "user_id": {
+                                        "type": "integer"
+                                    },
+                                    "amount": {
+                                        "type": "number",
+                                        "example": 250000
+                                    },
+                                    "reason": {
                                         "type": "string",
-                                        "example": "Module 1: Introduction"
+                                        "example": "Penahanan saldo garansi refund program"
                                     },
-                                    "description": {
+                                    "release_condition": {
                                         "type": "string",
-                                        "nullable": true
-                                    },
-                                    "order": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "is_published": {
-                                        "type": "boolean",
-                                        "example": true
+                                        "example": "Siswa menyelesaikan 80% modul atau 14 hari tanpa dispute"
                                     }
                                 },
                                 "type": "object"
@@ -2679,10 +5916,10 @@
                 },
                 "responses": {
                     "201": {
-                        "description": "Module created"
+                        "description": "Funds held successfully"
                     },
                     "422": {
-                        "description": "Validation error"
+                        "description": "Insufficient balance or validation error"
                     }
                 },
                 "security": [
@@ -2692,102 +5929,16 @@
                 ]
             }
         },
-        "/api/v1/learning/modules/{module}": {
-            "put": {
-                "tags": [
-                    "Learning - Curriculum"
-                ],
-                "summary": "Update a module",
-                "operationId": "4fc8d8382ccaf573e09734f9fb5ce870",
-                "parameters": [
-                    {
-                        "name": "module",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "title": {
-                                        "type": "string"
-                                    },
-                                    "description": {
-                                        "type": "string",
-                                        "nullable": true
-                                    },
-                                    "order": {
-                                        "type": "integer"
-                                    },
-                                    "is_published": {
-                                        "type": "boolean"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Module updated"
-                    },
-                    "404": {
-                        "description": "Module not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Learning - Curriculum"
-                ],
-                "summary": "Delete a module",
-                "operationId": "d749c16d254a949275167e29bf83c518",
-                "parameters": [
-                    {
-                        "name": "module",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Module deleted"
-                    },
-                    "404": {
-                        "description": "Module not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/learning/modules/{module}/lessons": {
+        "/api/v1/admin/finance/holds/{id}/release": {
             "post": {
                 "tags": [
-                    "Learning - Curriculum"
+                    "Finance - Wallet Holds"
                 ],
-                "summary": "Create a lesson in a module",
-                "operationId": "acdba3d03140ac9ca798ae0af7aca623",
+                "summary": "Release held funds back to wallet balance",
+                "operationId": "f40458df755a390523b075e83fa6dd14",
                 "parameters": [
                     {
-                        "name": "module",
+                        "name": "id",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -2795,65 +5946,9 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "title",
-                                    "content_type"
-                                ],
-                                "properties": {
-                                    "title": {
-                                        "type": "string",
-                                        "example": "Lesson 1: Getting Started"
-                                    },
-                                    "content_type": {
-                                        "type": "string",
-                                        "enum": [
-                                            "video",
-                                            "text",
-                                            "quiz",
-                                            "assignment"
-                                        ]
-                                    },
-                                    "content_url": {
-                                        "type": "string",
-                                        "nullable": true
-                                    },
-                                    "content_body": {
-                                        "type": "string",
-                                        "nullable": true
-                                    },
-                                    "duration_minutes": {
-                                        "type": "integer",
-                                        "example": 30
-                                    },
-                                    "order": {
-                                        "type": "integer",
-                                        "example": 1
-                                    },
-                                    "is_published": {
-                                        "type": "boolean",
-                                        "example": true
-                                    },
-                                    "is_preview": {
-                                        "type": "boolean",
-                                        "example": false
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
-                    "201": {
-                        "description": "Lesson created"
-                    },
-                    "422": {
-                        "description": "Validation error"
+                    "200": {
+                        "description": "Funds released successfully"
                     }
                 },
                 "security": [
@@ -2863,89 +5958,16 @@
                 ]
             }
         },
-        "/api/v1/learning/lessons/{lesson}": {
-            "put": {
+        "/api/v1/admin/finance/holds/{id}/forfeit": {
+            "post": {
                 "tags": [
-                    "Learning - Curriculum"
+                    "Finance - Wallet Holds"
                 ],
-                "summary": "Update a lesson",
-                "operationId": "43fd6dc984d83e6ffc5014e7b597663d",
+                "summary": "Forfeit held funds permanently (deducted due to dispute/claim)",
+                "operationId": "a9f51f7c0f8480f954dd7bb809bbb620",
                 "parameters": [
                     {
-                        "name": "lesson",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "title": {
-                                        "type": "string"
-                                    },
-                                    "content_type": {
-                                        "type": "string",
-                                        "enum": [
-                                            "video",
-                                            "text",
-                                            "quiz",
-                                            "assignment"
-                                        ]
-                                    },
-                                    "content_url": {
-                                        "type": "string",
-                                        "nullable": true
-                                    },
-                                    "content_body": {
-                                        "type": "string",
-                                        "nullable": true
-                                    },
-                                    "duration_minutes": {
-                                        "type": "integer"
-                                    },
-                                    "order": {
-                                        "type": "integer"
-                                    },
-                                    "is_published": {
-                                        "type": "boolean"
-                                    },
-                                    "is_preview": {
-                                        "type": "boolean"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Lesson updated"
-                    },
-                    "404": {
-                        "description": "Lesson not found"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Learning - Curriculum"
-                ],
-                "summary": "Delete a lesson",
-                "operationId": "92df2114228d66f6d585d02f3a8ab2a0",
-                "parameters": [
-                    {
-                        "name": "lesson",
+                        "name": "id",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -2955,10 +5977,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Lesson deleted"
-                    },
-                    "404": {
-                        "description": "Lesson not found"
+                        "description": "Funds forfeited successfully"
                     }
                 },
                 "security": [
@@ -3066,6 +6085,28 @@
                 ],
                 "summary": "Get mentor schedules",
                 "operationId": "ab6f05d593a19d40b0b1102caed6de71",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "description": "Filter schedules starting from this date (Y-m-d)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "description": "Filter schedules up to this date (Y-m-d)",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "List of schedules"
@@ -3076,36 +6117,120 @@
                 "tags": [
                     "Learning"
                 ],
-                "summary": "Update mentor schedules",
-                "operationId": "3ddfce9598f4f16e685fed44357f020a",
+                "summary": "Create a new mentor schedule session",
+                "operationId": "6bc9342dd01b15f2fde84cfe34714e19",
                 "requestBody": {
                     "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "schedules"
+                                    "start_time",
+                                    "end_time"
                                 ],
                                 "properties": {
-                                    "schedules": {
-                                        "type": "array",
-                                        "items": {
-                                            "properties": {
-                                                "day_of_week": {
-                                                    "type": "integer",
-                                                    "example": 1
-                                                },
-                                                "start_time": {
-                                                    "type": "string",
-                                                    "example": "09:00"
-                                                },
-                                                "end_time": {
-                                                    "type": "string",
-                                                    "example": "17:00"
-                                                }
-                                            },
-                                            "type": "object"
-                                        }
+                                    "title": {
+                                        "type": "string",
+                                        "example": "PPC2+] 1SMP Athaya"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "B.Ing - P3"
+                                    },
+                                    "subject": {
+                                        "type": "string",
+                                        "example": "B.Ing"
+                                    },
+                                    "location": {
+                                        "type": "string",
+                                        "example": "Rumah Ibu Wiwik"
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "example": "scheduled"
+                                    },
+                                    "guest_email": {
+                                        "type": "string",
+                                        "example": "student@example.com"
+                                    },
+                                    "color_hex": {
+                                        "type": "string",
+                                        "example": "#5cda1c"
+                                    },
+                                    "start_time": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-10-24 19:00:00"
+                                    },
+                                    "end_time": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2024-10-24 20:30:00"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Schedule created"
+                    }
+                }
+            }
+        },
+        "/api/v1/learning/mentors/{mentor}/schedules/{schedule}": {
+            "put": {
+                "tags": [
+                    "Learning"
+                ],
+                "summary": "Update a mentor schedule session",
+                "operationId": "20d376a5ede1b7ba8e8046b69084e208",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "title": {
+                                        "type": "string"
+                                    },
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "subject": {
+                                        "type": "string"
+                                    },
+                                    "location": {
+                                        "type": "string"
+                                    },
+                                    "status": {
+                                        "type": "string"
+                                    },
+                                    "guest_email": {
+                                        "type": "string"
+                                    },
+                                    "color_hex": {
+                                        "type": "string"
+                                    },
+                                    "start_time": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "end_time": {
+                                        "type": "string",
+                                        "format": "date-time"
                                     }
                                 },
                                 "type": "object"
@@ -3115,7 +6240,43 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Schedules updated"
+                        "description": "Schedule updated"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Learning"
+                ],
+                "summary": "Delete a mentor schedule session",
+                "operationId": "cbfe227114f243d769797ea5086525e7",
+                "parameters": [
+                    {
+                        "name": "schedule",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Schedule deleted"
+                    }
+                }
+            }
+        },
+        "/api/v1/learning/schedules": {
+            "get": {
+                "tags": [
+                    "Learning"
+                ],
+                "summary": "Get student schedules",
+                "operationId": "db5cac44ebc58bd95fcb54d64230f239",
+                "responses": {
+                    "200": {
+                        "description": "List of schedules for the student"
                     }
                 }
             }
@@ -3310,280 +6471,6 @@
                         "description": "Invalid signature or order not found"
                     }
                 }
-            }
-        },
-        "/api/v1/programs": {
-            "get": {
-                "tags": [
-                    "Programs"
-                ],
-                "summary": "List programs",
-                "operationId": "cd1dbd20490b966a857d6c9993361324",
-                "parameters": [
-                    {
-                        "name": "level",
-                        "in": "query",
-                        "description": "Filter level (sd|smp|sma|cpns)",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "type",
-                        "in": "query",
-                        "description": "Filter type (tryout|bimbel)",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "active",
-                        "in": "query",
-                        "description": "Filter active status (true|false)",
-                        "required": false,
-                        "schema": {
-                            "type": "boolean"
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "description": "Search by name",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "sort_by",
-                        "in": "query",
-                        "description": "Sort column (name|price|created_at)",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "sort_dir",
-                        "in": "query",
-                        "description": "Sort direction (asc|desc)",
-                        "required": false,
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    {
-                        "name": "page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    },
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "format": "int32"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Programs list"
-                    }
-                }
-            },
-            "post": {
-                "tags": [
-                    "Programs"
-                ],
-                "summary": "Create new program",
-                "operationId": "72def3017c07cc382786cfe758a6207f",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "name",
-                                    "level",
-                                    "type",
-                                    "price"
-                                ],
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "example": "Paket Tryout CPNS"
-                                    },
-                                    "level": {
-                                        "type": "string",
-                                        "example": "cpns"
-                                    },
-                                    "type": {
-                                        "type": "string",
-                                        "example": "tryout"
-                                    },
-                                    "price": {
-                                        "type": "integer",
-                                        "example": 250000
-                                    },
-                                    "active": {
-                                        "type": "boolean",
-                                        "example": true
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "Program created"
-                    },
-                    "422": {
-                        "description": "Validation error"
-                    },
-                    "401": {
-                        "description": "Unauthenticated"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/programs/{id}": {
-            "get": {
-                "tags": [
-                    "Programs"
-                ],
-                "summary": "Get program detail",
-                "operationId": "819a7ee39263053192134093c27b7793",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Program detail"
-                    },
-                    "404": {
-                        "description": "Program not found"
-                    }
-                }
-            },
-            "put": {
-                "tags": [
-                    "Programs"
-                ],
-                "summary": "Update existing program",
-                "operationId": "eb23cd1757ae642f2d7c110b02563de7",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "name": {
-                                        "type": "string",
-                                        "example": "Paket Tryout CPNS"
-                                    },
-                                    "level": {
-                                        "type": "string",
-                                        "example": "cpns"
-                                    },
-                                    "type": {
-                                        "type": "string",
-                                        "example": "tryout"
-                                    },
-                                    "price": {
-                                        "type": "integer",
-                                        "example": 275000
-                                    },
-                                    "active": {
-                                        "type": "boolean",
-                                        "example": true
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Program updated"
-                    },
-                    "404": {
-                        "description": "Program not found"
-                    },
-                    "401": {
-                        "description": "Unauthenticated"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Programs"
-                ],
-                "summary": "Delete program",
-                "operationId": "da1e4a2f13ac593d3aa29d7e6551c211",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "Program deleted"
-                    },
-                    "404": {
-                        "description": "Program not found"
-                    },
-                    "401": {
-                        "description": "Unauthenticated"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
             }
         },
         "/api/v1/admin/theme/palettes": {
@@ -3960,6 +6847,68 @@
                 ]
             }
         },
+        "/api/v1/admin/database/metrics": {
+            "get": {
+                "tags": [
+                    "System - Database Manager"
+                ],
+                "summary": "Get database tables health metrics and size overview",
+                "operationId": "177dc7743acf4531ed8272386788bbe1",
+                "responses": {
+                    "200": {
+                        "description": "Metrics retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/database/execute": {
+            "post": {
+                "tags": [
+                    "System - Database Manager"
+                ],
+                "summary": "Execute a maintenance routine (clear_cache, reindex, vacuum, backup_snapshot)",
+                "operationId": "689bab7485e3a81152835dca80dcebd9",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "action"
+                                ],
+                                "properties": {
+                                    "action": {
+                                        "type": "string",
+                                        "enum": [
+                                            "clear_cache",
+                                            "reindex_transactions",
+                                            "vacuum_analyze",
+                                            "backup_snapshot"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Maintenance routine completed successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/menus": {
             "get": {
                 "tags": [
@@ -3973,9 +6922,208 @@
                     }
                 }
             }
+        },
+        "/api/v1/workspace/accesses/{programAccess}/media-assets/{mediaAsset}": {
+            "get": {
+                "tags": [
+                    "Workspace"
+                ],
+                "summary": "Streaming atau unduh berkas media siswa",
+                "description": "Menyajikan berkas media privat program (PDF, Video, Dokumen) dengan opsi inline streaming untuk View Page atau attachment untuk download",
+                "operationId": "82c7b1e1f96578481c72c905caa4fd61",
+                "parameters": [
+                    {
+                        "name": "programAccess",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "mediaAsset",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "inline",
+                        "in": "query",
+                        "description": "Set 1/true untuk pratinjau inline viewer di browser tanpa dialog unduh",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Berkas media disajikan (streamed/download)"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    },
+                    "404": {
+                        "description": "Berkas atau akses tidak ditemukan"
+                    }
+                }
+            }
         }
     },
     "components": {
+        "schemas": {
+            "MediaAssetResource": {
+                "title": "Media Asset Resource",
+                "description": "Representasi data berkas media privat program dengan dukungan Cloudflare CDN",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "program_id": {
+                        "type": "integer",
+                        "example": 10,
+                        "nullable": true
+                    },
+                    "folder": {
+                        "type": "string",
+                        "example": "documents"
+                    },
+                    "original_name": {
+                        "type": "string",
+                        "example": "Modul-01.pdf"
+                    },
+                    "mime_type": {
+                        "type": "string",
+                        "example": "application/pdf"
+                    },
+                    "extension": {
+                        "type": "string",
+                        "example": "pdf"
+                    },
+                    "size_bytes": {
+                        "type": "integer",
+                        "example": 1048576
+                    },
+                    "checksum_sha256": {
+                        "type": "string",
+                        "example": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                    },
+                    "cdn_url": {
+                        "type": "string",
+                        "example": "https://pub-043d267920b64ff7b8d21410e443f7ee.r2.dev/programs/10/2026/10/asset.pdf",
+                        "nullable": true
+                    },
+                    "created_by": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "updated_by": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "uploader_name": {
+                        "type": "string",
+                        "example": "Admin Utama",
+                        "nullable": true
+                    },
+                    "program": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "deleted_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "WorkspaceComponentContentResource": {
+                "title": "Workspace Component Content Resource",
+                "description": "Representasi konten komponen pada portal siswa/peserta",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "title": {
+                        "type": "string",
+                        "example": "Modul Pembelajaran"
+                    },
+                    "slug": {
+                        "type": "string",
+                        "example": "modul-pembelajaran"
+                    },
+                    "summary": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "body": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "external_url": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "payload": {
+                        "type": "object",
+                        "nullable": true
+                    },
+                    "sort_order": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "published_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "media_asset": {
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "original_name": {
+                                "type": "string"
+                            },
+                            "mime_type": {
+                                "type": "string"
+                            },
+                            "size_bytes": {
+                                "type": "integer"
+                            },
+                            "download_url": {
+                                "type": "string"
+                            },
+                            "view_url": {
+                                "type": "string"
+                            },
+                            "cdn_url": {
+                                "type": "string",
+                                "nullable": true
+                            }
+                        },
+                        "type": "object",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            }
+        },
         "securitySchemes": {
             "bearerAuth": {
                 "type": "http",
@@ -3992,8 +7140,16 @@
             "description": "Admin Dashboard Analytics"
         },
         {
+            "name": "Admin - Installment & Drip Lock",
+            "description": "Endpoints for student installment payment tracking, access locking, and branch manual bypass"
+        },
+        {
             "name": "Admin Menus",
             "description": "Menu management for superadmin"
+        },
+        {
+            "name": "Admin - Physical Rooms",
+            "description": "Endpoints for branch classroom and offline physical facility inventory"
         },
         {
             "name": "Admin - Roles",
@@ -4012,8 +7168,36 @@
             "description": "Authentication endpoints"
         },
         {
+            "name": "Assessment Contexts",
+            "description": "Layer 1 CBT: Master Stimulus and Case Context Endpoints"
+        },
+        {
+            "name": "Assessment Reports & Exports",
+            "description": "Dual Format CBT Reporting: CSV Spreadsheet Streaming & Clean Printable HTML for Berita Acara & Kartu Peserta"
+        },
+        {
+            "name": "Assessment Sessions",
+            "description": "Layer 4 CBT: Scheduled Physical & Online Exam Sessions, Proctor Assignments & Hybrid Roster"
+        },
+        {
+            "name": "Assessment Blueprints",
+            "description": "Layer 2 CBT: Blueprint Package Builder Endpoints"
+        },
+        {
             "name": "CBT",
             "description": "Computer Based Test endpoints"
+        },
+        {
+            "name": "CBT - Item Analysis & Psychometrics",
+            "description": "Endpoints for Item Response Theory (IRT 2PL / Rasch), psychometric difficulty & discrimination parameters, and question drop re-evaluation"
+        },
+        {
+            "name": "CBT - Live Proctoring",
+            "description": "Endpoints for real-time exam monitoring, dynamic token generation, and proctor control"
+        },
+        {
+            "name": "Assessment Questions",
+            "description": "Layer 1 CBT: Master Question Bank Endpoints"
         },
         {
             "name": "CMS - Pages",
@@ -4036,8 +7220,8 @@
             "description": "Financial Transaction Management"
         },
         {
-            "name": "Learning - Curriculum",
-            "description": "Curriculum, Module & Lesson Management"
+            "name": "Finance - Wallet Holds",
+            "description": "Endpoints for managing hold balances, dispute escrow, and refund protections"
         },
         {
             "name": "Orders",
@@ -4048,20 +7232,32 @@
             "description": "Payment webhook endpoints"
         },
         {
-            "name": "Programs",
-            "description": "Program bimbel/tryout sales endpoints"
-        },
-        {
             "name": "Theme - Color Palettes",
             "description": "Color palette management and theme settings"
+        },
+        {
+            "name": "System - Database Manager",
+            "description": "Endpoints for database health checks, maintenance actions, cache purges, and snapshot logs"
         },
         {
             "name": "Menus",
             "description": "Public menu endpoints"
         },
         {
+            "name": "Program Management",
+            "description": "Program Management"
+        },
+        {
+            "name": "Media Library",
+            "description": "Media Library"
+        },
+        {
             "name": "Learning",
             "description": "Learning"
+        },
+        {
+            "name": "Workspace",
+            "description": "Workspace"
         }
     ]
 }

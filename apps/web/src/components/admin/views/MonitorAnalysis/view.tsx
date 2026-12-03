@@ -66,6 +66,7 @@ export default function MonitorAnalysisView() {
   // Drop Modal
   const [isDropModalOpen, setIsDropModalOpen] = useState(false);
   const [selectedQuestion, setSelectedQuestion] = useState<ItemAnalysisData | null>(null);
+  const [dropPolicy, setDropPolicy] = useState<'exclude' | 'bonus_credit'>('exclude');
   const [dropReason, setDropReason] = useState('');
   const [isSubmittingDrop, setIsSubmittingDrop] = useState(false);
 
@@ -132,12 +133,13 @@ export default function MonitorAnalysisView() {
     try {
       await apiService.assessment.dropItemQuestion(selectedPackageId, {
         question_id: selectedQuestion.question_id,
+        drop_policy: dropPolicy,
         reason: dropReason,
       });
       setIsDropModalOpen(false);
       setDropReason('');
       await fetchAnalysis();
-      alert('Soal berhasil dianulir dan nilai seluruh siswa telah direevaluasi otomatis!');
+      alert(`Soal berhasil dianulir dengan kebijakan '${dropPolicy}' dan skor seluruh siswa telah direevaluasi otomatis!`);
     } catch (err: any) {
       alert(err.message || 'Gagal menganulir butir soal');
     } finally {
@@ -442,14 +444,65 @@ export default function MonitorAnalysisView() {
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs space-y-1">
               <div className="font-semibold text-rose-700 dark:text-rose-300">Konsekuensi Pembatalan Butir Soal:</div>
               <ul className="list-disc list-inside text-muted-foreground text-[11px] space-y-0.5">
-                <li>Soal akan diabaikan dari perhitungan nilai paket ujian ini.</li>
-                <li>Seluruh nilai peserta akan dihitung ulang secara otomatis.</li>
-                <li>Butir soal <strong>tidak dihapus</strong> dari Bank Soal induk.</li>
+                <li>Nilai seluruh peserta akan dihitung ulang secara otomatis sesuai kebijakan yang dipilih.</li>
+                <li>Butir soal <strong>tidak dihapus</strong> dari Bank Soal induk, hanya dinonaktifkan dari paket ini.</li>
+                <li>Log audit psikometrik akan dicatat secara permanen di sistem.</li>
               </ul>
             </div>
 
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">Kebijakan Anulir (Drop Policy)</Label>
+              <div className="grid grid-cols-1 gap-2">
+                <label
+                  className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs transition-all ${
+                    dropPolicy === 'exclude'
+                      ? 'border-primary bg-primary/10 text-foreground font-semibold'
+                      : 'border-border/60 hover:bg-muted/40 text-muted-foreground'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="dropPolicy"
+                    value="exclude"
+                    checked={dropPolicy === 'exclude'}
+                    onChange={() => setDropPolicy('exclude')}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <div className="font-semibold text-foreground">Keluarkan Soal (Exclude) - Default</div>
+                    <div className="text-[10px] text-muted-foreground font-normal">
+                      Soal diabaikan dari perhitungan skor (total soal/bobot berkurang, skor dihitung dari sisa soal valid).
+                    </div>
+                  </div>
+                </label>
+
+                <label
+                  className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs transition-all ${
+                    dropPolicy === 'bonus_credit'
+                      ? 'border-emerald-500 bg-emerald-500/10 text-foreground font-semibold'
+                      : 'border-border/60 hover:bg-muted/40 text-muted-foreground'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="dropPolicy"
+                    value="bonus_credit"
+                    checked={dropPolicy === 'bonus_credit'}
+                    onChange={() => setDropPolicy('bonus_credit')}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <div className="font-semibold text-foreground">Bonus Credit (Poin Penuh untuk Semua)</div>
+                    <div className="text-[10px] text-muted-foreground font-normal">
+                      Seluruh peserta yang submit otomatis dianggap menjawab benar dan mendapatkan skor penuh untuk butir soal ini.
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
             <div className="space-y-1.5">
-              <Label className="text-xs">Alasan Pembatalan / Berita Acara</Label>
+              <Label className="text-xs">Alasan Pembatalan / Catatan Berita Acara</Label>
               <Input
                 value={dropReason}
                 onChange={(e) => setDropReason(e.target.value)}
