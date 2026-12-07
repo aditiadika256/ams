@@ -27,7 +27,7 @@ export function AppAlertProvider() {
     >
       <Alert
         variant={isSuccess ? 'success' : 'destructive'}
-        className="pointer-events-auto w-full max-w-xl pr-12 shadow-lg shadow-black/10"
+        className="pointer-events-auto w-full max-w-xl pr-12"
       >
         <Icon className="h-4 w-4" />
         <AlertTitle>{alert.title}</AlertTitle>

@@ -425,7 +425,7 @@ export function AdminSidebar() {
           value={searchQuery}
           placeholder="Cari menu..."
           aria-label="Cari menu"
-          className="h-11 bg-background/60 pl-9 pr-11 md:h-9 md:pr-9"
+          className="h-10 bg-background pl-9 pr-11 md:h-9 md:pr-9"
           onChange={(event) => setSearchQuery(event.target.value)}
         />
         {searchQuery && (
@@ -496,8 +496,8 @@ export function AdminSidebar() {
         aria-hidden={isMobile && !sidebarMobileOpen}
         inert={isMobile && !sidebarMobileOpen}
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-dvh w-[86vw] max-w-80 flex-col overflow-hidden border-r border-border/70 bg-background shadow-[12px_0_40px_-24px_rgba(15,23,42,0.45)] transition-transform duration-300 ease-out',
-          'md:h-auto md:max-w-none md:border-border/60 md:bg-card/75 md:backdrop-blur-xl md:shadow-xl md:transition-[width,transform]',
+          'fixed inset-y-0 left-0 z-50 flex h-dvh w-[86vw] max-w-80 flex-col overflow-hidden border-r border-border bg-card transition-transform duration-200 ease-out',
+          'md:h-auto md:max-w-none md:border-border md:bg-card md:transition-[width,transform]',
           sidebarMobileOpen ? 'translate-x-0' : '-translate-x-full',
           'md:translate-x-0',
           sidebarOpen ? 'md:w-[280px]' : 'md:w-[80px] md:items-center',
@@ -570,7 +570,7 @@ export function AdminSidebar() {
             type="button"
             variant="outline"
             size="icon"
-            className="ml-auto size-11 shrink-0 rounded-xl border-border/70 bg-muted/40 md:hidden"
+            className="ml-auto size-11 shrink-0 rounded-md border-border bg-muted md:hidden"
             aria-label="Tutup navigasi admin"
             onClick={() => setSidebarMobileOpen(false)}
           >

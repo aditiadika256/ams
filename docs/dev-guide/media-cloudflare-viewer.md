@@ -88,7 +88,7 @@ Pustaka ini dapat diimpor dan digunakan kembali di seluruh aplikasi web [`apps/w
 
 ## 4. Komponen Antarmuka: `MediaContentViewer.tsx`
 
-Komponen UI modular berbasis **Glassmorphism** [`apps/web/src/components/shared/MediaContentViewer.tsx`](file:///d:/project/ams/apps/web/src/components/shared/MediaContentViewer.tsx):
+Komponen UI modular bergaya **Minimalist Editorial** [`apps/web/src/components/shared/MediaContentViewer.tsx`](file:///d:/project/ams/apps/web/src/components/shared/MediaContentViewer.tsx):
 
 ### Props
 
@@ -106,7 +106,7 @@ interface MediaContentViewerProps {
 ```
 
 ### Fitur Desain & Performa
-- **Styling Glass**: Menerapkan `backdrop-blur-xl bg-white/70 dark:bg-zinc-950/70` dengan border semi-transparan `border-white/20 dark:border-white/10`.
+- **Styling Minimalist Flat**: Menerapkan permukaan solid `bg-card` dengan garis batas tegas `border border-border` (`1px solid #EAEAEA` pada Light Mode).
 - **Fullscreen API**: Dukungan layar penuh bawaan peramban (*browser fullscreen*) yang responsif.
 - **Lazy Loading**: Bingkai iframe dan pemutar video dimuat secara *lazy* untuk efisiensi memori dan waktu muat awal halaman yang cepat.
 - **Fallback Toleran Kesalahan**: Menampilkan pesan informatif jika tautan Google Drive berstatus *private* atau dibatasi oleh pemiliknya.

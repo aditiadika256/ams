@@ -164,7 +164,7 @@ export default function EnrollmentsView() {
   return (
     <div className="space-y-6 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
@@ -189,7 +189,7 @@ export default function EnrollmentsView() {
           size="sm"
           onClick={fetchEnrollments}
           disabled={isLoading}
-          className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-card/85 backdrop-blur-xl border-border/60 hover:bg-muted"
+          className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-card border-border hover:bg-muted"
         >
           <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
         </Button>
@@ -203,7 +203,7 @@ export default function EnrollmentsView() {
             placeholder="Cari berdasarkan nama siswa atau email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40"
+            className="pl-9 h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40"
           />
         </div>
 
@@ -211,7 +211,7 @@ export default function EnrollmentsView() {
           value={statusFilter}
           aria-label="Filter status cicilan"
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 px-3 rounded-xl text-xs bg-background/70 border border-input/60 text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 w-full sm:w-auto min-w-[170px]"
+          className="h-10 px-3 rounded-xl text-xs bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 w-full sm:w-auto min-w-[170px]"
         >
           <option value="all">Semua Status Cicilan</option>
           <option value="paid">Lunas (Paid)</option>
@@ -222,10 +222,10 @@ export default function EnrollmentsView() {
       </div>
 
       {/* Enrollments Table */}
-      <div className="rounded-2xl border border-border/60 bg-card/85 backdrop-blur-xl overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border/60 font-semibold">
+            <thead className="bg-muted text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border font-semibold">
               <tr>
                 <th className="px-4 py-3.5">Siswa Peserta</th>
                 <th className="px-4 py-3.5">Program Belajar</th>
@@ -251,7 +251,7 @@ export default function EnrollmentsView() {
                 </tr>
               ) : (
                 enrollments.map((en) => (
-                  <tr key={en.access_id} className="hover:bg-muted/40 transition-colors">
+                  <tr key={en.access_id} className="hover:bg-muted transition-colors">
                     {/* User */}
                     <td className="px-4 py-3.5">
                       <div className="font-semibold text-foreground">{en.user_name}</div>
@@ -287,7 +287,7 @@ export default function EnrollmentsView() {
                           {en.trackers.map((tr) => (
                             <div
                               key={tr.id}
-                              className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-muted/40 border border-border/50 text-[11px]"
+                              className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-muted border border-border text-[11px]"
                             >
                               <div className="flex items-center gap-1.5">
                                 {tr.status === 'paid' ? (
@@ -361,7 +361,7 @@ export default function EnrollmentsView() {
 
       {/* Modal: Manual Bypass */}
       <Dialog open={isBypassModalOpen} onOpenChange={setIsBypassModalOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-md bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold flex items-center gap-2 text-blue-600 dark:text-blue-400">
               <Unlock className="size-4" /> Dispensasi Manual (Manual Bypass)
@@ -382,7 +382,7 @@ export default function EnrollmentsView() {
                 value={bypassReason}
                 onChange={(e) => setBypassReason(e.target.value)}
                 placeholder="Tuliskan catatan persetujuan kepala cabang..."
-                className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
                 required
               />
             </div>
@@ -406,7 +406,7 @@ export default function EnrollmentsView() {
 
       {/* Modal: Mark Paid */}
       <Dialog open={isPayModalOpen} onOpenChange={setIsPayModalOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-md bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
               <CheckCircle2 className="size-4" /> Catat Pelunasan Termin
@@ -420,7 +420,7 @@ export default function EnrollmentsView() {
                 type="number"
                 value={payAmount}
                 onChange={(e) => setPayAmount(Number(e.target.value))}
-                className="h-10 text-xs font-mono bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="h-10 text-xs font-mono bg-background border-input text-foreground placeholder:text-muted-foreground"
                 required
               />
             </div>

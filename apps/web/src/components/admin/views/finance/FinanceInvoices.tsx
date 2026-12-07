@@ -48,7 +48,7 @@ export default function FinanceInvoices() {
       className="space-y-6"
     >
       <div className="flex justify-end mb-4">
-         <Button className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-sm min-h-11 sm:min-h-10">
+         <Button className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 min-h-11 sm:min-h-10">
            <Plus className="h-4 w-4 sm:mr-2" /> <span className="hidden sm:inline">Create Invoice</span></Button>
       </div>
       <GlassCard className="overflow-hidden relative">
@@ -67,10 +67,10 @@ export default function FinanceInvoices() {
           </div>
         </GlassCardHeader>
         <GlassCardContent className="relative z-10">
-          <div className="rounded-xl border border-border/60 bg-card/50 backdrop-blur-sm overflow-hidden">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
             <Table>
-              <TableHeader className="bg-muted/30">
-                <TableRow className="border-border/20 hover:bg-muted/40">
+              <TableHeader className="bg-muted">
+                <TableRow className="border-border hover:bg-muted">
                   <TableHead className="text-muted-foreground">Invoice #</TableHead>
                   <TableHead className="text-muted-foreground">Date</TableHead>
                   <TableHead className="text-muted-foreground">Customer</TableHead>
@@ -81,12 +81,12 @@ export default function FinanceInvoices() {
               </TableHeader>
               <TableBody>
                 {invoices.length === 0 ? (
-                  <TableRow className="border-border/20 hover:bg-muted/40">
+                  <TableRow className="border-border hover:bg-muted">
                     <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No invoices found.</TableCell>
                   </TableRow>
                 ) : (
                   paginatedInvoices.map((inv) => (
-                    <TableRow key={inv.id} className="border-border/20 hover:bg-muted/40 transition-colors">
+                    <TableRow key={inv.id} className="border-border hover:bg-muted transition-colors">
                       <TableCell className="font-medium font-mono text-primary">{inv.invoice_number}</TableCell>
                       <TableCell>{formatDate(inv.issue_date)}</TableCell>
                       <TableCell>{inv.user?.name || 'Unknown'}</TableCell>
@@ -95,14 +95,14 @@ export default function FinanceInvoices() {
                           "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium border",
                           inv.status === 'paid' ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" : 
                           inv.status === 'overdue' ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30" :
-                          "bg-muted text-muted-foreground border-border/60"
+                          "bg-muted text-muted-foreground border-border"
                         )}>
                           {inv.status.toUpperCase()}
                         </span>
                       </TableCell>
                       <TableCell className="text-right font-medium text-foreground">{formatCurrency(inv.total_amount)}</TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="sm" className="hover:bg-muted/60 text-muted-foreground hover:text-foreground">
+                        <Button variant="ghost" size="sm" className="hover:bg-muted text-muted-foreground hover:text-foreground">
                           <FileText className="h-4 w-4" />
                         </Button>
                       </TableCell>

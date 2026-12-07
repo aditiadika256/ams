@@ -138,7 +138,7 @@ export default function FinanceHoldsView() {
   return (
     <div className="space-y-6 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
@@ -164,7 +164,7 @@ export default function FinanceHoldsView() {
             size="sm"
             onClick={fetchHolds}
             disabled={isLoading}
-            className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-card/85 backdrop-blur-xl border-border/60 hover:bg-muted"
+            className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-card border-border hover:bg-muted"
           >
             <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
           </Button>
@@ -172,7 +172,7 @@ export default function FinanceHoldsView() {
           <Button
             size="sm"
             onClick={() => setIsCreateModalOpen(true)}
-            className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+            className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <Plus className="size-3.5 mr-1.5" /> Tahan Saldo Baru
           </Button>
@@ -181,7 +181,7 @@ export default function FinanceHoldsView() {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl border border-amber-500/25 bg-amber-500/5 backdrop-blur-xl flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-amber-500/25 bg-amber-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Total Saldo Ditahan</div>
             <div className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1 font-mono">
@@ -192,7 +192,7 @@ export default function FinanceHoldsView() {
           <Lock className="size-8 text-amber-500/30" />
         </div>
 
-        <div className="p-4 rounded-2xl border border-blue-500/25 bg-blue-500/5 backdrop-blur-xl flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-blue-500/25 bg-blue-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Jumlah Kasus Aktif</div>
             <div className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">
@@ -203,7 +203,7 @@ export default function FinanceHoldsView() {
           <Clock className="size-8 text-blue-500/30" />
         </div>
 
-        <div className="p-4 rounded-2xl border border-emerald-500/25 bg-emerald-500/5 backdrop-blur-xl flex items-center justify-between sm:col-span-2 md:col-span-1">
+        <div className="p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 flex items-center justify-between sm:col-span-2 md:col-span-1">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Telah Dilepaskan</div>
             <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
@@ -223,7 +223,7 @@ export default function FinanceHoldsView() {
             placeholder="Cari alasan atau nama pengguna..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40"
+            className="pl-9 h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40"
           />
         </div>
 
@@ -231,7 +231,7 @@ export default function FinanceHoldsView() {
           value={statusFilter}
           aria-label="Filter status saldo tertahan"
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-10 px-3 rounded-xl text-xs bg-background/70 border border-input/60 text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 w-full sm:w-auto min-w-[170px]"
+          className="h-10 px-3 rounded-xl text-xs bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 w-full sm:w-auto min-w-[170px]"
         >
           <option value="all">Semua Status</option>
           <option value="held">Tertahan (Held)</option>
@@ -241,10 +241,10 @@ export default function FinanceHoldsView() {
       </div>
 
       {/* Holds Table */}
-      <div className="rounded-2xl border border-border/60 bg-card/85 backdrop-blur-xl overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-muted/50 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border/60 font-semibold">
+            <thead className="bg-muted text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border font-semibold">
               <tr>
                 <th className="px-4 py-3.5">Pengguna</th>
                 <th className="px-4 py-3.5">Nominal Ditahan</th>
@@ -270,7 +270,7 @@ export default function FinanceHoldsView() {
                 </tr>
               ) : (
                 holds.map((h) => (
-                  <tr key={h.id} className="hover:bg-muted/40 transition-colors">
+                  <tr key={h.id} className="hover:bg-muted transition-colors">
                     <td className="px-4 py-3.5">
                       <div className="font-semibold text-foreground">{h.user?.name || `User #${h.user_id}`}</div>
                       <div className="text-[11px] text-muted-foreground">{h.user?.email}</div>
@@ -347,7 +347,7 @@ export default function FinanceHoldsView() {
 
       {/* Modal: Create Hold */}
       <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-md bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold flex items-center gap-2 text-amber-600 dark:text-amber-400">
               <Lock className="size-4" /> Tahan Saldo Pengguna (Hold Balance)
@@ -362,7 +362,7 @@ export default function FinanceHoldsView() {
                 value={userId}
                 onChange={(e) => setUserId(e.target.value)}
                 placeholder="misal: 15"
-                className="h-10 text-xs font-mono bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="h-10 text-xs font-mono bg-background border-input text-foreground placeholder:text-muted-foreground"
                 required
               />
             </div>
@@ -374,7 +374,7 @@ export default function FinanceHoldsView() {
                 min={1000}
                 value={amount}
                 onChange={(e) => setAmount(Number(e.target.value))}
-                className="h-10 text-xs font-mono bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="h-10 text-xs font-mono bg-background border-input text-foreground placeholder:text-muted-foreground"
                 required
               />
             </div>
@@ -385,7 +385,7 @@ export default function FinanceHoldsView() {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="misal: Penahanan saldo jaminan garansi refund"
-                className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
                 required
               />
             </div>
@@ -396,7 +396,7 @@ export default function FinanceHoldsView() {
                 value={releaseCondition}
                 onChange={(e) => setReleaseCondition(e.target.value)}
                 placeholder="misal: Masa garansi 14 hari selesai tanpa dispute"
-                className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
               />
             </div>
 

@@ -50,7 +50,7 @@ interface ExamSessionItem {
   branch_id?: number | null;
   physical_room_id?: number | null;
   title: string;
-  delivery_type: 'online' | 'offline_branch' | 'hybrid';
+  delivery_type: 'online' |'offline_branch' |'hybrid';
   session_date: string;
   start_time: string;
   end_time: string;
@@ -60,7 +60,7 @@ interface ExamSessionItem {
   participants_count?: number;
   session_token?: string | null;
   token_generated_at?: string | null;
-  status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled';
+  status: 'scheduled' |'in_progress' |'completed' |'cancelled';
   allow_late_entry: boolean;
   late_entry_limit_minutes: number;
   package?: {
@@ -160,7 +160,7 @@ export default function MonitorSessionsView() {
         setSessions(res.data);
       }
     } catch (err: any) {
-      console.error('Failed to load assessment sessions:', err);
+      console.error('Failed to load assessment sessions: ', err);
     } finally {
       setIsLoading(false);
     }
@@ -175,7 +175,7 @@ export default function MonitorSessionsView() {
       if (pkgsRes?.data) setPackages(pkgsRes.data);
       if (roomsRes?.data) setPhysicalRooms(roomsRes.data);
     } catch (err) {
-      console.error('Failed to load dropdown options:', err);
+      console.error('Failed to load dropdown options: ', err);
     }
   };
 
@@ -235,7 +235,7 @@ export default function MonitorSessionsView() {
   };
 
   const handleDeleteSession = async (sessionId: number) => {
-    if (!confirm('Apakah Anda yakin ingin membatalkan dan menghapus sesi ujian ini?')) return;
+    if (!confirm('Apakah Anda yakin ingin membatalkan dan menghapus sesi ujian ini? ')) return;
     try {
       await apiService.assessment.deleteSession(sessionId);
       fetchSessions();
@@ -269,7 +269,7 @@ export default function MonitorSessionsView() {
   };
 
   const handleRemoveProctor = async (assignmentId: number) => {
-    if (!selectedSession || !confirm('Hapus penugasan pengawas ini?')) return;
+    if (!selectedSession || !confirm('Hapus penugasan pengawas ini? ')) return;
     try {
       await apiService.assessment.removeProctor(selectedSession.id, assignmentId);
       fetchSessions();
@@ -321,12 +321,12 @@ export default function MonitorSessionsView() {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Header with Frosted Glass Accent */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/40 bg-card/40 p-6 backdrop-blur-xl shadow-sm">
+      {/* Editorial Header Surface */}
+      <div className="relative overflow-hidden rounded-xl border border-border bg-card p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20 backdrop-blur-md">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20">
                 <Laptop className="size-5" />
               </span>
               <h1 className="text-xl font-bold tracking-tight text-foreground">
@@ -343,9 +343,9 @@ export default function MonitorSessionsView() {
               variant="outline"
               size="sm"
               onClick={fetchSessions}
-              className="text-xs h-9 bg-card/60 backdrop-blur-md border-border/40 hover:bg-card/90"
+              className="text-xs h-9 bg-card border-border hover:bg-card"
             >
-              <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
+              <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' :''}`} /> Segarkan
             </Button>
 
             <Button
@@ -354,7 +354,7 @@ export default function MonitorSessionsView() {
                 setIsEditing(false);
                 setSelectedSession(null);
                 setFormData({
-                  exam_package_id: packages[0]?.id ? String(packages[0].id) : '',
+                  exam_package_id: packages[0]?.id ? String(packages[0].id) :'',
                   program_id: '',
                   branch_id: '',
                   physical_room_id: '',
@@ -370,7 +370,7 @@ export default function MonitorSessionsView() {
                 });
                 setIsCreateModalOpen(true);
               }}
-              className="text-xs h-9 bg-primary text-primary-foreground font-semibold shadow-md shadow-primary/20"
+              className="text-xs h-9 bg-primary text-primary-foreground font-semibold"
             >
               <Plus className="size-3.5 mr-1.5" /> Buat Sesi Ujian Baru
             </Button>
@@ -378,9 +378,9 @@ export default function MonitorSessionsView() {
         </div>
       </div>
 
-      {/* 4 Frosted Glass Stat Cards */}
+      {/* 4 Minimalist Stat Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="p-4 rounded-xl border border-border/40 bg-card/30 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-border bg-card flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Total Sesi Terjadwal</div>
             <div className="text-2xl font-extrabold text-foreground mt-1">{totalSessions}</div>
@@ -389,7 +389,7 @@ export default function MonitorSessionsView() {
           <Calendar className="size-7 text-primary/40" />
         </div>
 
-        <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Sedang Berjalan (Live)</div>
             <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 flex items-center gap-2">
@@ -404,7 +404,7 @@ export default function MonitorSessionsView() {
           <Sparkles className="size-7 text-emerald-500/40" />
         </div>
 
-        <div className="p-4 rounded-xl border border-sky-500/20 bg-sky-500/5 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-sky-500/20 bg-sky-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Akan Datang (Scheduled)</div>
             <div className="text-2xl font-extrabold text-sky-600 dark:text-sky-400 mt-1">{scheduledCount}</div>
@@ -413,7 +413,7 @@ export default function MonitorSessionsView() {
           <Clock className="size-7 text-sky-500/40" />
         </div>
 
-        <div className="p-4 rounded-xl border border-border/40 bg-card/30 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-border bg-card flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Selesai Diselenggarakan</div>
             <div className="text-2xl font-extrabold text-muted-foreground mt-1">{completedCount}</div>
@@ -424,7 +424,7 @@ export default function MonitorSessionsView() {
       </div>
 
       {/* Filter and Control Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-border/40 bg-card/30 backdrop-blur-md">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center gap-2 flex-1">
           <div className="relative min-w-[220px] max-w-xs flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
@@ -432,14 +432,14 @@ export default function MonitorSessionsView() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari sesi atau kode token..."
-              className="pl-9 h-9 text-xs bg-card/40 backdrop-blur-md border-border/40 focus:border-primary/60"
+              className="pl-9 h-9 text-xs bg-card border-border focus:border-primary/60"
             />
           </div>
 
           <select
             value={deliveryFilter}
             onChange={(e) => setDeliveryFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg text-xs bg-card/40 backdrop-blur-md border border-border/40 text-foreground focus:outline-none focus:border-primary/60"
+            className="h-9 px-3 rounded-lg text-xs bg-card border border-border text-foreground focus:outline-none focus:border-primary/60"
           >
             <option value="all">Semua Tipe Ruang</option>
             <option value="online">Virtual / Online Course</option>
@@ -450,7 +450,7 @@ export default function MonitorSessionsView() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg text-xs bg-card/40 backdrop-blur-md border border-border/40 text-foreground focus:outline-none focus:border-primary/60"
+            className="h-9 px-3 rounded-lg text-xs bg-card border border-border text-foreground focus:outline-none focus:border-primary/60"
           >
             <option value="all">Semua Status Sesi</option>
             <option value="scheduled">Terjadwal</option>
@@ -462,10 +462,10 @@ export default function MonitorSessionsView() {
       </div>
 
       {/* Main Glass Data Table */}
-      <div className="rounded-xl border border-border/40 bg-card/30 backdrop-blur-md overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-muted/40 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border/40">
+            <thead className="bg-muted text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border">
               <tr>
                 <th className="px-4 py-3">Sesi & Paket Ujian</th>
                 <th className="px-4 py-3">Jadwal & Waktu</th>
@@ -498,7 +498,7 @@ export default function MonitorSessionsView() {
                   const capacityPercent = Math.min(100, Math.round((rosterCount / s.max_capacity) * 100));
 
                   return (
-                    <tr key={s.id} className="hover:bg-muted/20 transition-colors">
+                    <tr key={s.id} className="hover:bg-muted transition-colors">
                       <td className="px-4 py-3">
                         <div className="font-semibold text-foreground text-[12px]">{s.title}</div>
                         <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 mt-0.5">
@@ -541,10 +541,10 @@ export default function MonitorSessionsView() {
                           <span className="font-semibold text-foreground">{rosterCount}</span>
                           <span className="text-muted-foreground">/ {s.max_capacity} Kursi</span>
                         </div>
-                        <div className="h-1.5 w-full bg-muted/60 rounded-full overflow-hidden">
+                        <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
-                              capacityPercent >= 100 ? 'bg-destructive' : 'bg-primary'
+                              capacityPercent >= 100 ? 'bg-destructive' :'bg-primary'
                             }`}
                             style={{ width: `${capacityPercent}%` }}
                           />
@@ -617,7 +617,7 @@ export default function MonitorSessionsView() {
                             variant="outline"
                             size="sm"
                             onClick={() => openRosterModal(s)}
-                            className="h-7 px-2 text-[10px] bg-card/60 backdrop-blur-md"
+                            className="h-7 px-2 text-[10px] bg-card"
                             title="Kelola Roster Peserta & Cetak Kartu"
                           >
                             <Users className="size-3 mr-1" /> Roster
@@ -627,7 +627,7 @@ export default function MonitorSessionsView() {
                             href={`/api/v1/assessment/sessions/${s.id}/berita-acara`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center h-7 px-2 text-[10px] rounded-md border border-border/50 bg-card/60 backdrop-blur-md hover:bg-muted text-foreground transition-colors"
+                            className="inline-flex items-center h-7 px-2 text-[10px] rounded-md border border-border bg-card hover:bg-muted text-foreground transition-colors"
                             title="Cetak Berita Acara Ujian Resmi"
                           >
                             <FileText className="size-3 mr-1 text-primary" /> BAP
@@ -655,11 +655,11 @@ export default function MonitorSessionsView() {
 
       {/* Modal: Create / Edit Session */}
       <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-        <DialogContent className="max-w-lg bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-lg bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <Laptop className="size-4 text-primary" />
-              {isEditing ? 'Perbarui Sesi Ujian' : 'Buat Sesi Ujian Baru'}
+              {isEditing ? 'Perbarui Sesi Ujian' :'Buat Sesi Ujian Baru'}
             </DialogTitle>
           </DialogHeader>
 
@@ -681,7 +681,7 @@ export default function MonitorSessionsView() {
                 <select
                   value={formData.exam_package_id}
                   onChange={(e) => setFormData({ ...formData, exam_package_id: e.target.value })}
-                  className="w-full h-8 px-2 rounded-md border border-border/60 bg-background text-xs mt-1"
+                  className="w-full h-8 px-2 rounded-md border border-border bg-background text-xs mt-1"
                   required
                 >
                   <option value="">Pilih Paket Soal...</option>
@@ -698,7 +698,7 @@ export default function MonitorSessionsView() {
                 <select
                   value={formData.delivery_type}
                   onChange={(e) => setFormData({ ...formData, delivery_type: e.target.value as any })}
-                  className="w-full h-8 px-2 rounded-md border border-border/60 bg-background text-xs mt-1"
+                  className="w-full h-8 px-2 rounded-md border border-border bg-background text-xs mt-1"
                 >
                   <option value="online">Virtual / Online Course</option>
                   <option value="offline_branch">Tatap Muka Cabang</option>
@@ -722,7 +722,7 @@ export default function MonitorSessionsView() {
                       max_capacity: room?.capacity ?? formData.max_capacity,
                     });
                   }}
-                  className="w-full h-8 px-2 rounded-md border border-border/60 bg-background text-xs mt-1"
+                  className="w-full h-8 px-2 rounded-md border border-border bg-background text-xs mt-1"
                   required
                 >
                   <option value="">Pilih Ruang Kelas Cabang...</option>
@@ -808,7 +808,7 @@ export default function MonitorSessionsView() {
 
       {/* Modal: Proctor Assignments */}
       <Dialog open={isProctorModalOpen} onOpenChange={setIsProctorModalOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-md bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
               <Shield className="size-4 text-primary" /> Tim Pengawas (Proctor)
@@ -821,7 +821,7 @@ export default function MonitorSessionsView() {
                 Pengawas yang Ditugaskan
               </div>
               {selectedSession?.proctor_assignments?.length === 0 ? (
-                <div className="p-3 text-center text-muted-foreground border border-dashed border-border/60 rounded-lg">
+                <div className="p-3 text-center text-muted-foreground border border-dashed border-border rounded-lg">
                   Belum ada pengawas yang ditugaskan.
                 </div>
               ) : (
@@ -829,11 +829,11 @@ export default function MonitorSessionsView() {
                   {selectedSession?.proctor_assignments?.map((proc) => (
                     <div
                       key={proc.id}
-                      className="flex items-center justify-between p-2 rounded-lg bg-card/50 border border-border/40"
+                      className="flex items-center justify-between p-2 rounded-lg bg-card border border-border"
                     >
                       <div>
                         <div className="font-semibold text-foreground">{proc.user?.name ?? 'Pengawas'}</div>
-                        <div className="text-[10px] text-muted-foreground uppercase">{proc.role.replace('_', ' ')}</div>
+                        <div className="text-[10px] text-muted-foreground uppercase">{proc.role.replace('_', '')}</div>
                       </div>
                       <Button
                         variant="ghost"
@@ -849,7 +849,7 @@ export default function MonitorSessionsView() {
               )}
             </div>
 
-            <form onSubmit={handleAssignProctor} className="p-3 rounded-lg bg-muted/30 border border-border/40 space-y-2.5">
+            <form onSubmit={handleAssignProctor} className="p-3 rounded-lg bg-muted border border-border space-y-2.5">
               <div className="font-semibold text-foreground text-[11px]">Tugaskan Pengawas Baru</div>
               <div>
                 <Label className="text-[11px]">User ID Pengawas / Tentor</Label>
@@ -868,7 +868,7 @@ export default function MonitorSessionsView() {
                 <select
                   value={proctorRole}
                   onChange={(e) => setProctorRole(e.target.value)}
-                  className="w-full h-8 px-2 rounded-md border border-border/60 bg-background text-xs mt-1"
+                  className="w-full h-8 px-2 rounded-md border border-border bg-background text-xs mt-1"
                 >
                   <option value="chief_proctor">Chief Proctor (Pengawas Utama)</option>
                   <option value="assistant_proctor">Assistant Proctor (Pendamping)</option>
@@ -886,7 +886,7 @@ export default function MonitorSessionsView() {
 
       {/* Modal: Roster Peserta */}
       <Dialog open={isRosterModalOpen} onOpenChange={setIsRosterModalOpen}>
-        <DialogContent className="max-w-2xl bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-2xl bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center justify-between">
               <span className="flex items-center gap-2 text-foreground">
@@ -904,9 +904,9 @@ export default function MonitorSessionsView() {
           </DialogHeader>
 
           <div className="space-y-3 pt-2 text-xs">
-            <div className="max-h-[350px] overflow-y-auto rounded-lg border border-border/40">
+            <div className="max-h-[350px] overflow-y-auto rounded-lg border border-border">
               <table className="w-full text-xs text-left">
-                <thead className="bg-muted/50 text-muted-foreground text-[10px] uppercase">
+                <thead className="bg-muted text-muted-foreground text-[10px] uppercase">
                   <tr>
                     <th className="px-3 py-2">No</th>
                     <th className="px-3 py-2">Nama Peserta</th>
@@ -927,7 +927,7 @@ export default function MonitorSessionsView() {
                   ) : rosterList.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                        Belum ada peserta terdaftar. Klik "Bulk Roster Program" untuk memasukkan siswa.
+                        Belum ada peserta terdaftar. Klik"Bulk Roster Program" untuk memasukkan siswa.
                       </td>
                     </tr>
                   ) : (
@@ -947,7 +947,7 @@ export default function MonitorSessionsView() {
                             href={`/api/v1/assessment/sessions/${selectedSession?.id}/kartu-peserta/${p.user_id}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center h-6 px-2 text-[10px] rounded bg-muted hover:bg-muted/80 text-foreground"
+                            className="inline-flex items-center h-6 px-2 text-[10px] rounded bg-muted hover:bg-muted text-foreground"
                           >
                             <Printer className="size-2.5 mr-1" /> Cetak
                           </a>

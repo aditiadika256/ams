@@ -106,7 +106,7 @@ export function UserForm({ initialData, onSubmit, onCancel, isLoading }: UserFor
           onChange={(e) => setName(e.target.value)}
           required
           placeholder="Masukkan nama lengkap"
-          className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+          className="bg-background border-input text-foreground placeholder:text-muted-foreground"
         />
       </div>
 
@@ -119,7 +119,7 @@ export function UserForm({ initialData, onSubmit, onCancel, isLoading }: UserFor
           onChange={(e) => setEmail(e.target.value)}
           required
           placeholder="user@arkanin.id"
-          className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+          className="bg-background border-input text-foreground placeholder:text-muted-foreground"
         />
       </div>
 
@@ -133,7 +133,7 @@ export function UserForm({ initialData, onSubmit, onCancel, isLoading }: UserFor
             onChange={(e) => setPassword(e.target.value)}
             required={!initialData}
             placeholder="••••••••"
-            className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+            className="bg-background border-input text-foreground placeholder:text-muted-foreground"
           />
         </div>
       )}
@@ -142,10 +142,10 @@ export function UserForm({ initialData, onSubmit, onCancel, isLoading }: UserFor
         <div className="space-y-2">
           <Label htmlFor="user-role">Role</Label>
           <Select value={role} onValueChange={setRole} disabled={isLoadingMetadata}>
-            <SelectTrigger id="user-role" className="bg-background/70 border-input/60 text-foreground">
+            <SelectTrigger id="user-role" className="bg-background border-input text-foreground">
               <SelectValue placeholder={isLoadingMetadata ? "Loading roles..." : "Pilih Role"} />
             </SelectTrigger>
-            <SelectContent className="border-border/60 bg-popover text-popover-foreground">
+            <SelectContent className="border-border bg-popover text-popover-foreground">
               {roles.map((r) => (
                 <SelectItem key={`${r.guard_name}:${r.name}`} value={r.name}>
                   {r.name.replace('_', ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}
@@ -158,10 +158,10 @@ export function UserForm({ initialData, onSubmit, onCancel, isLoading }: UserFor
         <div className="space-y-2">
           <Label htmlFor="user-branch">Cabang / Branch</Label>
           <Select value={branchId} onValueChange={setBranchId} disabled={isLoadingMetadata}>
-            <SelectTrigger id="user-branch" className="bg-background/70 border-input/60 text-foreground">
+            <SelectTrigger id="user-branch" className="bg-background border-input text-foreground">
               <SelectValue placeholder={isLoadingMetadata ? "Loading branches..." : "Pilih Cabang"} />
             </SelectTrigger>
-            <SelectContent className="border-border/60 bg-popover text-popover-foreground">
+            <SelectContent className="border-border bg-popover text-popover-foreground">
               <SelectItem value="none">Tidak Ada</SelectItem>
               {branches.map((b) => (
                 <SelectItem key={b.id} value={b.id.toString()}>
@@ -173,12 +173,12 @@ export function UserForm({ initialData, onSubmit, onCancel, isLoading }: UserFor
         </div>
       </div>
 
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-2 pt-4 border-t border-border/60">
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 sm:gap-2 pt-4 border-t border-border">
         <Button
           type="button"
           variant="outline"
           onClick={onCancel}
-          className="w-full sm:w-auto min-h-11 sm:min-h-10 border-border/70 hover:bg-accent hover:text-accent-foreground"
+          className="w-full sm:w-auto min-h-11 sm:min-h-10 border-border hover:bg-accent hover:text-accent-foreground"
         >
           Batal
         </Button>

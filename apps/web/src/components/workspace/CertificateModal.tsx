@@ -87,7 +87,7 @@ export function CertificateModal({ accessId, programName }: CertificateModalProp
         ) : data.is_eligible && data.certificate ? (
           /* Qualified & Issued */
           <div className="space-y-4 py-2">
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
               <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 mb-2">
                 <ShieldCheck className="size-6" />
               </div>
@@ -99,7 +99,7 @@ export function CertificateModal({ accessId, programName }: CertificateModalProp
               </p>
             </div>
 
-            <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/50 text-xs space-y-2">
+            <div className="rounded-xl border border-border bg-zinc-50/50 p-3.5 dark:border-zinc-800 dark:bg-card text-xs space-y-2">
               <div className="flex justify-between">
                 <span className="text-zinc-500">Skor Kelulusan CBT:</span>
                 <span className="font-bold text-emerald-600">{data.criteria.cbt_score} / 100 (Lulus)</span>
@@ -124,7 +124,7 @@ export function CertificateModal({ accessId, programName }: CertificateModalProp
         ) : (
           /* Not Yet Qualified */
           <div className="space-y-4 py-2">
-            <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
               <h4 className="font-bold text-sm text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                 <Award className="size-4" /> Belum Memenuhi Syarat Kelulusan
               </h4>

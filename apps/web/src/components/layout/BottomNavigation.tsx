@@ -87,7 +87,7 @@ const BottomNavigation = () => {
       }}
       animate={hidden ? 'hidden' : 'visible'}
       transition={{ duration: 0.3, ease: 'easeInOut' }}
-      className="fixed bottom-0 z-50 w-full border-t border-border/40 bg-background/85 backdrop-blur-xl md:hidden pb-safe shadow-[0_-4px_20px_rgba(0,0,0,0.06)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.3)]"
+      className="fixed bottom-0 z-50 w-full border-t border-border bg-background md:hidden pb-safe"
     >
       <div className="mx-auto flex h-16 w-full items-center justify-around px-2">
         {navItems.map((item: any) => {
@@ -103,10 +103,10 @@ const BottomNavigation = () => {
               >
                 <div
                   className={cn(
-                    'flex size-12 items-center justify-center rounded-2xl shadow-lg transition-all duration-300 active:scale-95 group-hover:scale-105',
+                    'flex size-11 items-center justify-center rounded-xl border transition-colors duration-150 active:scale-95',
                     isActive
-                      ? 'bg-primary text-primary-foreground ring-4 ring-primary/20 shadow-primary/30'
-                      : 'bg-primary text-primary-foreground hover:bg-primary/95 shadow-md'
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-card text-foreground border-border hover:bg-muted'
                   )}
                 >
                   <item.icon className="size-5" />
@@ -133,7 +133,7 @@ const BottomNavigation = () => {
               {isActive && (
                 <motion.div
                   layoutId="bottomNavIndicator"
-                  className="absolute top-0 w-8 h-1 bg-primary rounded-b-full shadow-sm"
+                  className="absolute top-0 w-8 h-0.5 bg-primary"
                   transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                 />
               )}

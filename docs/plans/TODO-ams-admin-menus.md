@@ -24,7 +24,7 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
 | **`postgresql-optimization`** | [SKILL.md](file:///d:/Project/Arkanin_v1/skills/postgresql-optimization/SKILL.md) | Struktur DDL PostgreSQL, tipe data JSONB, GIN indexing, index audit `created_by`/`updated_by`, dan composite index `(row_status, created_at)`. |
 | **`backend-patterns`** | [SKILL.md](file:///d:/Project/Arkanin_v1/skills/backend-patterns/SKILL.md) | Pola Action/Service terisolasi, transaksi database (`DB::transaction`), DTO, dan pemisahan logika bisnis dari controller. |
 | **`api-documentation-generator`**| [SKILL.md](file:///d:/Project/Arkanin_v1/skills/api-documentation-generator/SKILL.md) | Penulisan anotasi OpenAPI / Swagger pada controller serta pembuatan manual dokumentasi API Markdown di `docs/api/`. |
-| **`ui-ux-pro-max`** | [SKILL.md](file:///d:/Project/Arkanin_v1/skills/ui-ux-pro-max/SKILL.md) | Standar desain Glassmorphism UI, hierarki tipografi, palet warna, micro-interactions, dan aksesibilitas kontras/keyboard. |
+| **`ui-ux-pro-max` & `minimalist-ui`** | [SKILL.md](file:///d:/Project/Arkanin_v1/.agents/skills/ui-ux-pro-max/SKILL.md) | Standar desain Minimalist Editorial UI (Warm Monochrome, Flat Borders, Spot Pastels), hierarki tipografi, dan aksesibilitas kontras/keyboard. |
 | **`vercel-react-best-practices`** | [SKILL.md](file:///d:/Project/Arkanin_v1/skills/vercel-react-best-practices/SKILL.md) | Optimasi performa Next.js App Router, bundle code splitting, React Client vs Server Component, dan rendering cepat ($< 200\text{ ms}$). |
 | **`web-design-guidelines`** | [SKILL.md](file:///d:/Project/Arkanin_v1/skills/web-design-guidelines/SKILL.md) | Praktik terbaik web responsif, tata letak fluid mobile/desktop, dan integrasi komponen interaktif. |
 | **`webapp-testing`** | [SKILL.md](file:///d:/Project/Arkanin_v1/skills/webapp-testing/SKILL.md) | Pengujian end-to-end frontend dan unit/feature test backend (Pest/PHPUnit). |
@@ -43,7 +43,7 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
    - Setiap perilisan fitur wajib dilengkapi dengan panduan pengguna di `docs/user-guide/{modul}.md`.
    - Setiap arsitektur/mekanisme teknis wajib didokumentasikan di `docs/dev-guide/{modul}.md`.
 4. **Desain Front-End**:
-   - Tampilan antarmuka wajib mengadopsi standar **Glassmorphism**, responsif, dan performa tinggi (transisi menu $< 200\text{ ms}$).
+   - Tampilan antarmuka wajib mengadopsi standar **Minimalist Editorial UI (Warm Monochrome)**, permukaan datar tanpa blur/gradien, responsif, dan performa tinggi (transisi menu $< 200\text{ ms}$).
 
 ---
 
@@ -93,7 +93,7 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
   - [x] Tambahkan anotasi OpenAPI / Swagger pada setiap endpoint.
   - [x] Tulis dokumentasi manual API di `docs/api/master-assessment.md`.
 
-- [x] **Task 1.4: Frontend UI Layer 1 (Glassmorphism)**
+- [x] **Task 1.4: Frontend UI Layer 1 (Minimalist Editorial UI)**
   > **Skills yang Diperlukan**: [ui-ux-pro-max](file:///d:/Project/Arkanin_v1/skills/ui-ux-pro-max/SKILL.md), [vercel-react-best-practices](file:///d:/Project/Arkanin_v1/skills/vercel-react-best-practices/SKILL.md), [web-design-guidelines](file:///d:/Project/Arkanin_v1/skills/web-design-guidelines/SKILL.md)
   - [x] Implementasikan halaman `admin://view/assessment-contexts`: tabel wacana induk, filter media, modal editor teks kaya / split view KaTeX.
   - [x] Implementasikan halaman `admin://view/assessment-questions`: filter topik, preview LaTeX instan, badge tingkat kesulitan, estimasi timer, dan manajemen opsi jawaban.

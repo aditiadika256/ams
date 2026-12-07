@@ -43,7 +43,7 @@ Pada menu **Master Program** -> Langkah **3. Komponen & Modul**, klik tombol **+
 ## 3. Tampilan View Page di Sisi Siswa (Portal Belajar)
 
 Ketika siswa membuka materi pada komponen tersebut di portal belajar mereka:
-- **Tampilan Glassmorphism Mewah**: Viewer dirancang dengan estetika glass modern (`style glass`) yang elegan, responsif, dan nyaman untuk membaca.
+- **Tampilan Minimalis & Bersih**: Viewer dirancang dengan estetika editorial minimalis yang fokus pada keterbacaan dokumen/media, responsif, dan bebas distraksi.
 - **Fitur Interaktif Terpadu**:
   - **Layar Penuh (Fullscreen)**: Memperbesar viewer hingga memenuhi layar untuk fokus belajar optimal.
   - **Buka di Tab Baru**: Membuka materi pada tab baru peramban jika siswa ingin membaca terpisah.

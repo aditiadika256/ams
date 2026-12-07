@@ -94,7 +94,7 @@ export function MentorWorkspaceView() {
     <div className="space-y-8">
       {/* Mentor Stats Header */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="border-zinc-200 shadow-sm dark:border-zinc-800">
+        <Card className="border-zinc-200 dark:border-zinc-800">
           <CardHeader className="pb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Saldo Honor Tersedia</span>
             <CardTitle className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
@@ -108,7 +108,7 @@ export function MentorWorkspaceView() {
           </CardContent>
         </Card>
 
-        <Card className="border-zinc-200 shadow-sm dark:border-zinc-800">
+        <Card className="border-zinc-200 dark:border-zinc-800">
           <CardHeader className="pb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sesi Terselesaikan</span>
             <CardTitle className="text-2xl font-bold mt-1">
@@ -120,7 +120,7 @@ export function MentorWorkspaceView() {
           </CardContent>
         </Card>
 
-        <Card className="border-zinc-200 shadow-sm dark:border-zinc-800">
+        <Card className="border-zinc-200 dark:border-zinc-800">
           <CardHeader className="pb-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Jadwal Mendatang</span>
             <CardTitle className="text-2xl font-bold mt-1">
@@ -151,7 +151,7 @@ export function MentorWorkspaceView() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {schedules.map((session) => (
-              <Card key={session.id} className="border-zinc-200 shadow-sm dark:border-zinc-800 overflow-hidden">
+              <Card key={session.id} className="border-zinc-200 dark:border-zinc-800 overflow-hidden">
                 <div className={`h-1.5 ${session.is_logged ? 'bg-emerald-500' : 'bg-primary'}`} />
                 <CardContent className="p-5 space-y-4">
                   <div className="flex items-start justify-between gap-2">
@@ -252,7 +252,7 @@ export function MentorWorkspaceView() {
           </DialogHeader>
 
           {payslipData && (
-            <div className="space-y-4 py-2 text-sm border rounded-lg p-4 bg-zinc-50 dark:bg-zinc-900/50">
+            <div className="space-y-4 py-2 text-sm border rounded-lg p-4 bg-zinc-50 dark:bg-card">
               <div className="flex justify-between border-b pb-2">
                 <span className="text-xs text-zinc-500">No. Referensi Slip</span>
                 <span className="font-mono text-xs font-bold">{payslipData.payslip_number}</span>

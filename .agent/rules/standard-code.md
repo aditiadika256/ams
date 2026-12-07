@@ -7,5 +7,5 @@ Selalu tambahkan annotasi swagger untuk setiap pembuatan APi dan juga tambahkan 
 Selalu tambahkan user-guide dan dev-guide (developer guide) setiap pembuatan modul dan fitur pada folder docs/user-guide dan docs/dev-guide.
 Selalu gunakan clean code dan tetap readable dalam pembangunan kode.
 Selalu gunakan acuan performa web agar lebih cepat dan responsif.
-Selalu gunakan gunakan style glass dalam develop front-end (apps/web).
+Selalu gunakan gaya Minimalist Editorial UI (Warm Monochrome, flat card borders 1px, tanpa blur/gradien/heavy shadow, serta muted pastel badges) dalam develop front-end (apps/web).
 Selalu tambahkan kolom/field created_at, created_by, updated_at, dan updated_by.

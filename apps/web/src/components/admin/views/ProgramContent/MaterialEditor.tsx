@@ -64,8 +64,8 @@ export function MaterialEditor({ programId, canManage, canPublish, canUpload }: 
   };
 
   return (
-    <Card className="border border-border/60 bg-card/85 backdrop-blur-xl rounded-2xl shadow-sm">
-      <CardHeader className="gap-4 border-b border-border/60 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="border border-border bg-card rounded-xl">
+      <CardHeader className="gap-4 border-b border-border sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="text-lg text-foreground">Material & kurikulum</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">Susun modul, teks, link, video, dan file privat per lesson.</p>
@@ -92,7 +92,7 @@ export function MaterialEditor({ programId, canManage, canPublish, canUpload }: 
             {modules.map((module) => {
               const isOpen = expanded.includes(module.id);
               return (
-                <section key={module.id} className="p-4 sm:px-6 hover:bg-muted/20 transition-colors">
+                <section key={module.id} className="p-4 sm:px-6 hover:bg-muted transition-colors">
                   <div className="flex items-center gap-3">
                     <Button
                       variant="ghost"
@@ -126,7 +126,7 @@ export function MaterialEditor({ programId, canManage, canPublish, canUpload }: 
                   {isOpen && (
                     <div className="ml-0 mt-4 grid gap-2.5 sm:ml-12">
                       {(module.lessons ?? []).map((lesson) => (
-                        <article key={lesson.id} className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm p-3 hover:border-primary/40 transition-colors">
+                        <article key={lesson.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/40 transition-colors">
                           <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                             <FileText className="size-4" />
                           </div>
@@ -168,7 +168,7 @@ export function MaterialEditor({ programId, canManage, canPublish, canUpload }: 
       <ModuleFormDialog state={moduleDialog} loading={loading} nextOrder={modules.length + 1} onClose={() => setModuleDialog(null)} onSaved={load} programId={programId} canPublish={canPublish} />
       <LessonFormDialog state={lessonDialog} loading={loading} programId={programId} nextOrder={(modules.find((item) => item.id === lessonDialog?.moduleId)?.lessons.length ?? 0) + 1} onClose={() => setLessonDialog(null)} onSaved={load} canPublish={canPublish} canUpload={canUpload} />
       <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !loading && !open && setDeleteTarget(null)}>
-        <DialogContent className="border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="border border-border bg-card">
           <DialogHeader>
             <DialogTitle className="text-foreground">Arsipkan {deleteTarget?.type === 'module' ? 'modul' : 'lesson'}</DialogTitle>
           </DialogHeader>
@@ -176,7 +176,7 @@ export function MaterialEditor({ programId, canManage, canPublish, canUpload }: 
             <p className="text-sm text-muted-foreground">Histori aktivitas peserta tetap dipertahankan.</p>
             <div className="grid gap-2">
               <Label htmlFor="material-delete-reason" className="text-foreground">Alasan</Label>
-              <Input id="material-delete-reason" required minLength={5} maxLength={1000} value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+              <Input id="material-delete-reason" required minLength={5} maxLength={1000} value={deleteReason} onChange={(event) => setDeleteReason(event.target.value)} className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground" />
             </div>
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setDeleteTarget(null)} className="w-full sm:w-auto min-h-11 sm:min-h-10 text-xs">Batal</Button>
@@ -196,21 +196,21 @@ function ModuleFormDialog({ state, loading, nextOrder, programId, onClose, onSav
   if (state?.module?.is_published && !canPublish) return <PublishedContentNotice type="modul" onClose={onClose} />;
   return (
     <Dialog open={Boolean(state)} onOpenChange={(open) => !loading && !open && onClose()}>
-      <DialogContent className="border border-border/60 bg-card/95 backdrop-blur-xl">
+      <DialogContent className="border border-border bg-card">
         <DialogHeader>
           <DialogTitle className="text-foreground">{state?.module ? 'Edit modul' : 'Tambah modul'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-5">
           <div className="grid gap-2">
             <Label htmlFor="module-title" className="text-foreground">Judul</Label>
-            <Input id="module-title" required value={title} onChange={(event) => setTitle(event.target.value)} className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+            <Input id="module-title" required value={title} onChange={(event) => setTitle(event.target.value)} className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground" />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="module-description" className="text-foreground">Deskripsi (opsional)</Label>
-            <textarea id="module-description" value={description} onChange={(event) => setDescription(event.target.value)} className="min-h-24 rounded-xl border border-input/60 bg-background/70 px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+            <textarea id="module-description" value={description} onChange={(event) => setDescription(event.target.value)} className="min-h-24 rounded-xl border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
           </div>
           {canPublish && (
-            <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 text-sm text-foreground cursor-pointer">
+            <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-muted px-3 text-sm text-foreground cursor-pointer">
               <input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} className="size-4 accent-primary" />
               Publikasikan modul
             </label>
@@ -218,7 +218,7 @@ function ModuleFormDialog({ state, loading, nextOrder, programId, onClose, onSav
           {!canPublish && <p className="text-sm text-muted-foreground">Anda dapat menyimpan draft, tetapi tidak memiliki izin publikasi.</p>}
           <div className="grid gap-2">
             <Label htmlFor="module-reason" className="text-foreground">Alasan</Label>
-            <Input id="module-reason" required minLength={5} value={reason} onChange={(event) => setReason(event.target.value)} className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+            <Input id="module-reason" required minLength={5} value={reason} onChange={(event) => setReason(event.target.value)} className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground" />
           </div>
           <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose} className="w-full sm:w-auto min-h-11 sm:min-h-10 text-xs">Batal</Button>
@@ -239,20 +239,20 @@ function LessonFormDialog({ state, loading, programId, nextOrder, onClose, onSav
   if (state?.lesson?.is_published && !canPublish) return <PublishedContentNotice type="lesson" onClose={onClose} />;
   return (
     <Dialog open={Boolean(state)} onOpenChange={(open) => !loading && !open && onClose()}>
-      <DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto border border-border/60 bg-card/95 backdrop-blur-xl">
+      <DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto border border-border bg-card">
         <DialogHeader>
           <DialogTitle className="text-foreground">{state?.lesson ? 'Edit lesson' : 'Tambah lesson'}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="grid gap-5">
           <div className="grid gap-2">
             <Label htmlFor="lesson-title" className="text-foreground">Judul</Label>
-            <Input id="lesson-title" required value={title} onChange={(event) => setTitle(event.target.value)} className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+            <Input id="lesson-title" required value={title} onChange={(event) => setTitle(event.target.value)} className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground" />
           </div>
           <div className="grid gap-2">
             <Label htmlFor="lesson-kind" className="text-foreground">Jenis isi</Label>
             <Select value={kind} onValueChange={(value) => setKind(value as typeof kind)}>
-              <SelectTrigger id="lesson-kind" className="h-10 bg-background/70 border-input/60 text-foreground"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-card/95 border-border/60">
+              <SelectTrigger id="lesson-kind" className="h-10 bg-background border-input text-foreground"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-card border-border">
                 {materialKinds.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -260,19 +260,19 @@ function LessonFormDialog({ state, loading, programId, nextOrder, onClose, onSav
           {usesBody && (
             <div className="grid gap-2">
               <Label htmlFor="lesson-body" className="text-foreground">Isi</Label>
-              <textarea id="lesson-body" value={body} onChange={(event) => setBody(event.target.value)} className="min-h-48 rounded-xl border border-input/60 bg-background/70 px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+              <textarea id="lesson-body" value={body} onChange={(event) => setBody(event.target.value)} className="min-h-48 rounded-xl border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
             </div>
           )}
           {usesUrl && (
             <div className="grid gap-2">
               <Label htmlFor="lesson-url" className="text-foreground">URL HTTPS {kind === 'VIDEO' ? '(opsional bila memakai file)' : ''}</Label>
-              <Input id="lesson-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://" className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+              <Input id="lesson-url" type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://" className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground" />
             </div>
           )}
           {usesFile && canUpload && (
             <div className="grid gap-2">
               <Label htmlFor="lesson-file" className="text-foreground">File privat {kind === 'VIDEO' ? '(opsional bila memakai URL)' : ''}</Label>
-              <label htmlFor="lesson-file" className="flex min-h-24 cursor-pointer items-center justify-center rounded-xl border border-dashed border-border/80 bg-background/40 hover:bg-muted/40 px-4 text-center text-sm text-foreground transition-colors">
+              <label htmlFor="lesson-file" className="flex min-h-24 cursor-pointer items-center justify-center rounded-xl border border-dashed border-border bg-background hover:bg-muted px-4 text-center text-sm text-foreground transition-colors">
                 <span>
                   <FileUp className="mx-auto mb-2 size-5 text-primary" />
                   {mediaName || 'Pilih file'}
@@ -286,21 +286,21 @@ function LessonFormDialog({ state, loading, programId, nextOrder, onClose, onSav
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="lesson-duration" className="text-foreground">Durasi (menit)</Label>
-              <Input id="lesson-duration" type="number" min="0" value={duration} onChange={(event) => setDuration(event.target.value)} className="h-10 text-xs bg-background/70 border-input/60 text-foreground" />
+              <Input id="lesson-duration" type="number" min="0" value={duration} onChange={(event) => setDuration(event.target.value)} className="h-10 text-xs bg-background border-input text-foreground" />
             </div>
             <div className="grid gap-2">
               <Label htmlFor="lesson-reason" className="text-foreground">Alasan</Label>
-              <Input id="lesson-reason" required minLength={5} value={reason} onChange={(event) => setReason(event.target.value)} className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+              <Input id="lesson-reason" required minLength={5} value={reason} onChange={(event) => setReason(event.target.value)} className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground" />
             </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {canPublish && (
-              <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 text-sm text-foreground cursor-pointer">
+              <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-muted px-3 text-sm text-foreground cursor-pointer">
                 <input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} className="size-4 accent-primary" />
                 Published
               </label>
             )}
-            <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 text-sm text-foreground cursor-pointer">
+            <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-muted px-3 text-sm text-foreground cursor-pointer">
               <input type="checkbox" checked={preview} onChange={(event) => setPreview(event.target.checked)} className="size-4 accent-primary" />
               Preview publik
             </label>
@@ -319,7 +319,7 @@ function LessonFormDialog({ state, loading, programId, nextOrder, onClose, onSav
 function PublishedContentNotice({ type, onClose }: { type: 'modul' | 'lesson'; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="border border-border/60 bg-card/95 backdrop-blur-xl">
+      <DialogContent className="border border-border bg-card">
         <DialogHeader>
           <DialogTitle className="text-foreground">{type === 'modul' ? 'Modul sudah terbit' : 'Lesson sudah terbit'}</DialogTitle>
         </DialogHeader>

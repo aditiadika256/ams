@@ -99,14 +99,14 @@ export function MediaContentViewer({
   return (
     <div
       ref={containerRef}
-      className={`group relative flex flex-col overflow-hidden rounded-2xl border border-white/20 bg-white/70 shadow-[0_8px_32px_rgba(0,0,0,0.06)] backdrop-blur-xl transition-all duration-300 dark:border-white/10 dark:bg-zinc-950/70 dark:shadow-[0_8px_32px_rgba(0,0,0,0.35)] ${
+      className={`group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-all duration-300 border-border dark:bg-card dark: ${
         isFullscreen ? 'fixed inset-0 z-50 rounded-none bg-zinc-950' : ''
-      } ${className}`}
+      }${className}`}
     >
       {/* Glass Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 bg-white/40 px-4 py-3 backdrop-blur-md dark:border-white/5 dark:bg-zinc-900/50">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 bg-card px-4 py-3 border-border dark:bg-card">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-primary/10 text-primary dark:border-white/10 dark:bg-primary/20">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-primary/10 text-primary border-border dark:bg-primary/20">
             {viewerData.kind === 'google_drive' && <HardDrive className="size-4 text-blue-500" />}
             {viewerData.kind === 'pdf' && <FileText className="size-4 text-red-500" />}
             {viewerData.kind === 'video' && <VideoIcon className="size-4 text-purple-500" />}
@@ -130,7 +130,7 @@ export function MediaContentViewer({
             <div className="flex items-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
               <Badge
                 variant="secondary"
-                className="h-4 border border-white/20 bg-white/50 px-1.5 text-[10px] font-medium text-zinc-700 backdrop-blur-sm dark:border-white/10 dark:bg-zinc-800/60 dark:text-zinc-300"
+                className="h-4 border border-border bg-card px-1.5 text-[10px] font-medium text-zinc-700 border-border dark:bg-card dark:text-zinc-300"
               >
                 {viewerData.badgeLabel}
               </Badge>
@@ -165,7 +165,7 @@ export function MediaContentViewer({
               asChild
               variant="outline"
               size="sm"
-              className="h-8 gap-1.5 border-white/20 bg-white/60 text-xs font-medium text-zinc-700 backdrop-blur-sm hover:bg-white hover:text-zinc-900 dark:border-white/10 dark:bg-zinc-800/60 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="h-8 gap-1.5 border-border bg-card text-xs font-medium text-zinc-700 hover:bg-white hover:text-zinc-900 border-border dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               <a
                 href={viewerData.previewUrl || viewerData.downloadUrl || '#'}
@@ -192,7 +192,7 @@ export function MediaContentViewer({
                   window.open(viewerData.downloadUrl, '_blank');
                 }
               }}
-              className="h-8 gap-1.5 border-white/20 bg-white/60 text-xs font-medium text-zinc-700 backdrop-blur-sm hover:bg-white hover:text-zinc-900 dark:border-white/10 dark:bg-zinc-800/60 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className="h-8 gap-1.5 border-border bg-card text-xs font-medium text-zinc-700 hover:bg-white hover:text-zinc-900 border-border dark:bg-card dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               <Download className="size-3.5" />
               <span className="hidden sm:inline">
@@ -219,12 +219,12 @@ export function MediaContentViewer({
 
       {/* Main View Area */}
       <div
-        className="relative flex-1 bg-zinc-100/50 dark:bg-zinc-950/60"
+        className="relative flex-1 bg-zinc-100/50 dark:bg-card"
         style={{ height: isFullscreen ? 'calc(100vh - 58px)' : defaultHeight }}
       >
         {/* Loading Spinner */}
         {isLoading && viewerData.isEmbeddable && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-white/50 backdrop-blur-md dark:bg-zinc-950/50">
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-card dark:bg-card">
             <Loader2 className="size-7 animate-spin text-primary" />
             <p className="mt-2 text-xs font-medium text-zinc-600 dark:text-zinc-300">
               Memuat pratinjau materi...
@@ -307,7 +307,7 @@ export function MediaContentViewer({
         {/* 4. Audio Player */}
         {viewerData.kind === 'audio' && viewerData.previewUrl && (
           <div className="flex h-full w-full flex-col items-center justify-center p-8 text-center">
-            <div className="mb-4 flex size-16 items-center justify-center rounded-2xl border border-white/20 bg-primary/10 text-primary backdrop-blur-md">
+            <div className="mb-4 flex size-16 items-center justify-center rounded-xl border border-border bg-primary/10 text-primary">
               <Music className="size-8" />
             </div>
             <h4 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{viewerData.title}</h4>
@@ -323,8 +323,8 @@ export function MediaContentViewer({
 
         {/* 5. Image Viewer with Zoom Controls */}
         {viewerData.kind === 'image' && viewerData.previewUrl && (
-          <div className="relative flex h-full w-full items-center justify-center overflow-auto p-4 bg-zinc-950/5 dark:bg-zinc-950/50">
-            <div className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-xl border border-white/20 bg-white/70 p-1 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/70">
+          <div className="relative flex h-full w-full items-center justify-center overflow-auto p-4 bg-zinc-950/5 dark:bg-card">
+            <div className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-xl border border-border bg-card p-1 border-border dark:bg-card">
               <button
                 type="button"
                 onClick={() => setImageZoom((prev) => Math.min(prev + 0.25, 3))}
@@ -357,7 +357,7 @@ export function MediaContentViewer({
               src={viewerData.previewUrl}
               alt={viewerData.title}
               style={{ transform: `scale(${imageZoom})`, transition: 'transform 0.2s ease-out' }}
-              className="max-h-full max-w-full object-contain rounded-lg shadow-sm"
+              className="max-h-full max-w-full object-contain rounded-lg"
               onLoad={() => setIsLoading(false)}
             />
           </div>
@@ -380,9 +380,9 @@ export function MediaContentViewer({
                 }}
               />
             ) : (
-              <div className="flex flex-col items-center justify-center p-8 text-center max-w-lg rounded-2xl border border-white/40 bg-white/60 shadow-lg backdrop-blur-xl dark:border-white/10 dark:bg-zinc-900/60">
+              <div className="flex flex-col items-center justify-center p-8 text-center max-w-lg rounded-xl border border-border bg-card border-border dark:bg-card">
                 <div
-                  className={`mb-3 flex size-16 items-center justify-center rounded-2xl border border-white/20 p-4 shadow-sm backdrop-blur-md ${
+                  className={`mb-3 flex size-16 items-center justify-center rounded-xl border border-border p-4 ${
                     viewerData.subType === 'excel'
                       ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                       : viewerData.subType === 'powerpoint'
@@ -423,7 +423,7 @@ export function MediaContentViewer({
                     <Button
                       type="button"
                       size="sm"
-                      className="gap-1.5 text-xs rounded-xl shadow-sm"
+                      className="gap-1.5 text-xs rounded-xl"
                       onClick={() => {
                         if (onDownload) onDownload();
                         else if (viewerData.downloadUrl) window.open(viewerData.downloadUrl, '_blank');
@@ -457,7 +457,7 @@ export function MediaContentViewer({
         {/* 8. Compressed Archive (ZIP/RAR) */}
         {viewerData.kind === 'archive' && (
           <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-            <div className="mb-3 flex size-16 items-center justify-center rounded-2xl border border-white/20 bg-indigo-500/10 p-4 text-indigo-600 shadow-sm backdrop-blur-md dark:bg-indigo-950/30 dark:text-indigo-400">
+            <div className="mb-3 flex size-16 items-center justify-center rounded-xl border border-border bg-indigo-500/10 p-4 text-indigo-600 dark:bg-indigo-950/30 dark:text-indigo-400">
               <Archive className="size-8" />
             </div>
             <h4 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{viewerData.title}</h4>
@@ -486,7 +486,7 @@ export function MediaContentViewer({
         {/* 9. Non-embeddable or Download Only Card */}
         {viewerData.kind === 'download_only' && (
           <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-            <div className="mb-3 flex size-16 items-center justify-center rounded-2xl border border-white/20 bg-zinc-100 p-4 text-zinc-500 shadow-sm backdrop-blur-md dark:bg-zinc-900 dark:text-zinc-400">
+            <div className="mb-3 flex size-16 items-center justify-center rounded-xl border border-border bg-zinc-100 p-4 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
               <FileText className="size-8 text-primary" />
             </div>
             <h4 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{viewerData.title}</h4>
@@ -512,7 +512,7 @@ export function MediaContentViewer({
 
         {/* Error State Fallback */}
         {iframeError && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/95 p-6 text-center backdrop-blur-md dark:bg-zinc-950/95">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-white/95 p-6 text-center dark:bg-zinc-950/95">
             <AlertCircle className="size-10 text-amber-500 mb-2" />
             <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Pratinjau Tidak Dapat Ditampilkan</h4>
             <p className="mt-1 max-w-md text-xs text-zinc-500 dark:text-zinc-400">
@@ -546,7 +546,7 @@ export function MediaContentViewer({
 
       {/* Glass Bottom Hint Bar (Specifically for Google Drive & PDF notes) */}
       {viewerData.kind === 'google_drive' && (
-        <div className="flex items-center gap-2 border-t border-white/10 bg-white/30 px-4 py-2 text-[11px] text-zinc-500 backdrop-blur-md dark:border-white/5 dark:bg-zinc-900/30 dark:text-zinc-400">
+        <div className="flex items-center gap-2 border-t border-border bg-white/30 px-4 py-2 text-[11px] text-zinc-500 border-border dark:bg-zinc-900/30 dark:text-zinc-400">
           <HardDrive className="size-3.5 text-blue-500 shrink-0" />
           <span className="truncate">
             Pratinjau interaktif Google Drive. Jika pratinjau meminta izin login, pastikan akses file diset ke &quot;Siapa saja yang memiliki tautan&quot;.

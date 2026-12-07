@@ -32,7 +32,7 @@ Didukung oleh standarisasi 13 Kategori Menu Admin AMS yang memuat modul operasio
 2. **Proctoring Anomaly Detection Rate**: $\ge 98\%$ insiden pergantian tab (*tab switch*), keluar dari mode layar penuh, atau anomali jaringan terdeteksi dan tercatat di *Live Proctoring Grid* dalam latency $< 500\text{ ms}$.
 3. **Psychometric Recalculation Speed**: Eksekusi mesin analitik butir soal IRT/Classical untuk 1.000 peserta dengan 100 nomor soal selesai dalam waktu $< 15$ detik.
 4. **Automated Financial Reconciliation**: $100\%$ pemotongan saldo penarikan (*withdrawal*) menerapkan mekanisme *Hold Balance*, dan alokasi bagi hasil (Honor Mentor, Operasional Cabang, Kas Pusat) terdistribusi otomatis seketika sesi divalidasi.
-5. **Page Navigation & Render Latency**: Tampilan antarmuka Admin (Next.js Glassmorphism UI) merespons transisi menu dalam waktu $< 200\text{ ms}$ pada dataset 10.000 entitas.
+5. **Page Navigation & Render Latency**: Tampilan antarmuka Admin (Next.js Minimalist Editorial UI) merespons transisi menu dalam waktu $< 200\text{ ms}$ pada dataset 10.000 entitas.
 
 ---
 
@@ -208,7 +208,7 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 | | Gamification Point | `admin://view/store-points` | 🟡 Partial | `PointWallet`, `PointBurnPolicy` | Konfigurasi perolehan poin dari TryOut CBT, masa kedaluwarsa poin (6 bulan), serta event Flash Sale penukaran barang. |
 | | Shipment Logistics | `admin://view/store-shipments` | 🔴 Planned | `ShipmentOrder`, `CourierTracking` | Input resi pengiriman ekspedisi kurir (JNE/J&T/SiCepat), ongkos kirim, dan pelacakan status sampai ke rumah. |
 | **12. System** | Menu Management | `admin://view/menus` | 🟢 Ready | `Menu` | Pengaturan pohon hierarki menu admin/user, layout placement (Sidebar, Topbar, BottomNav), dan urutan drag-and-drop. |
-| | Appearance & Glass | `admin://view/colorpalette` | 🟢 Ready | `ColorPalette` | Pengaturan token tema visual (Glassmorphism, Light/Dark Mode, palet warna primer/aksen). |
+| | Appearance & Theme | `admin://view/colorpalette` | 🟢 Ready | `ColorPalette` | Pengaturan token tema visual (Minimalist Warm Monochrome, Light/Dark Mode, palet warna primer/aksen). |
 | | Documentation Hub | `admin://view/documentation` | 🟡 Partial | `SystemDocumentation` | Pusat panduan operasional pengguna (*user-guide*), panduan pengembang (*dev-guide*), dan spesifikasi API Markdown. |
 | **13. Database** | Data Manager | `admin://view/database-manager` | 🟢 Ready | `DatabaseTableMetric` | Pembersihan cache kadaluwarsa, re-indeks pencarian riwayat transaksi, inspeksi integritas tabel, vacuum, dan analisis database. |
 | | Backup & Snapshot | `admin://view/database-backup` | 🔴 Planned | `DatabaseBackupSnapshot` | Pencadangan otomatis terenkripsi harian/mingguan ke penyimpanan cloud (S3) dan pemulihan darurat (*disaster recovery*). |
@@ -592,10 +592,10 @@ Berikut adalah checklist eksekusi bertahap (*actionable engineering checklist*) 
   - [ ] Buat panduan pengguna: `docs/user-guide/schedule-and-link-guide.md`.
   - [ ] Buat panduan pengembang: `docs/dev-guide/schedule-and-link-dev.md`.
 
-- [ ] **Fase 4: Antarmuka Frontend Glassmorphism (`apps/web`)**
+- [ ] **Fase 4: Antarmuka Frontend Minimalist Editorial UI (`apps/web`)**
   - [ ] Tambahkan endpoint method di `apps/web/src/lib/api.ts` under `apiService.learning`.
   - [ ] Bangun View `ScheduleComponentsView` di `apps/web/src/components/admin/views/ComponentSchedules/view.tsx`:
-    - [ ] Glass header, KPI cards (Total Template, Sesi Aktif, Kehadiran Rata-rata).
+    - [ ] Minimalist editorial header, flat KPI cards (Total Template, Sesi Aktif, Kehadiran Rata-rata).
     - [ ] Form wizard: Nama Sesi, Mode (Online Live / Offline On-site), Durasi, Presensi (QR + PIN), Ambang Hadir 80%, Aturan Reschedule.
     - [ ] Modal Live Session Control: Dynamic QR display & 6-digit PIN badge untuk mentor.
     - [ ] Modal Reschedule & Override Attendance untuk admin cabang.

@@ -100,13 +100,13 @@ export function ProgramMentorAssignments({
   };
 
   return (
-    <div className="mt-4 grid gap-3 border-t border-border/60 pt-4">
+    <div className="mt-4 grid gap-3 border-t border-border pt-4">
       <div className="flex flex-wrap gap-2">
         {(session.mentor_assignments ?? []).map((assignment) => (
           <Badge
             key={assignment.id}
             variant="secondary"
-            className="min-h-8 gap-2 pl-3 bg-muted/60 text-foreground border-border/60"
+            className="min-h-8 gap-2 pl-3 bg-muted text-foreground border-border"
           >
             <span>
               {assignment.mentor.name}
@@ -134,10 +134,10 @@ export function ProgramMentorAssignments({
           <div className="grid gap-2">
             <Label htmlFor={`mentor-${session.id}`} className="text-foreground">Tambah mentor</Label>
             <Select value={mentorId} onValueChange={setMentorId}>
-              <SelectTrigger id={`mentor-${session.id}`} className="h-10 bg-background/70 border-input/60 text-foreground">
+              <SelectTrigger id={`mentor-${session.id}`} className="h-10 bg-background border-input text-foreground">
                 <SelectValue placeholder="Pilih mentor aktif" />
               </SelectTrigger>
-              <SelectContent className="bg-card/95 border-border/60">
+              <SelectContent className="bg-card border-border">
                 {available.map((mentor) => (
                   <SelectItem key={mentor.id} value={String(mentor.id)}>
                     {mentor.name}
@@ -156,7 +156,7 @@ export function ProgramMentorAssignments({
               value={capacity}
               onChange={(event) => setCapacity(event.target.value)}
               placeholder="Tanpa batas"
-              className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+              className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground"
             />
           </div>
           <Button

@@ -143,9 +143,9 @@ export default function OtpVerificationModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-6 rounded-2xl border-border">
+      <DialogContent className="sm:max-w-md p-6 rounded-xl border-border">
         <DialogHeader className="space-y-1.5 pb-2">
-          <div className="size-11 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mb-1">
+          <div className="size-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-1">
             <Icon className="size-5" />
           </div>
           <DialogTitle className="text-lg font-bold tracking-tight text-foreground">{title}</DialogTitle>
@@ -162,7 +162,7 @@ export default function OtpVerificationModal({
               <Label className="text-xs text-muted-foreground">
                 {isEmail ? 'Email Saat Ini' : 'Nomor WhatsApp Saat Ini'}
               </Label>
-              <div className="text-sm font-medium p-2.5 bg-muted/50 rounded-xl border border-border/50 truncate">
+              <div className="text-sm font-medium p-2.5 bg-muted rounded-xl border border-border truncate">
                 {currentValue || 'Belum diisi'}
               </div>
             </div>
@@ -274,7 +274,7 @@ export default function OtpVerificationModal({
               <Button
                 type="submit"
                 disabled={loading || otp.length < 6}
-                className="rounded-xl text-xs gap-1.5 font-semibold shadow-md shadow-primary/20"
+                className="rounded-xl text-xs gap-1.5 font-semibold"
               >
                 {loading ? (
                   <>

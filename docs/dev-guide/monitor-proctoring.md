@@ -75,7 +75,7 @@ DB::transaction(function () use ($packageId, $questionId) {
 
 ## 4. Frontend Views (`apps/web`)
 
-Tiga tampilan antarmuka dibangun dengan gaya Glassmorphism:
+Tiga tampilan antarmuka dibangun dengan gaya **Minimalist Editorial UI** (permukaan datar `bg-card`, border `1px`, dan badge status pastel):
 1. `admin://view/monitor-proctoring`: Grid live proctoring, generator token modal, dan tombol kontrol siswa.
 2. `admin://view/monitor-analysis`: Dashboard kurva butir, parameter kesukaran & pembeda, tombol anulir soal.
 3. `admin://view/monitor-assessment-results`: Papan peringkat (scoreboard), filter performa, dan ekspor CSV.

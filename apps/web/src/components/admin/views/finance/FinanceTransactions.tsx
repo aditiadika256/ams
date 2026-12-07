@@ -61,10 +61,10 @@ export default function FinanceTransactions() {
           </div>
         </GlassCardHeader>
         <GlassCardContent className="relative z-10">
-          <div className="rounded-xl border border-border/60 bg-card/50 backdrop-blur-sm overflow-hidden">
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
             <Table>
-              <TableHeader className="bg-muted/30">
-                <TableRow className="border-border/20 hover:bg-muted/40">
+              <TableHeader className="bg-muted">
+                <TableRow className="border-border hover:bg-muted">
                   <TableHead className="text-muted-foreground">Date</TableHead>
                   <TableHead className="text-muted-foreground">Ref</TableHead>
                   <TableHead className="text-muted-foreground">Type</TableHead>
@@ -76,16 +76,16 @@ export default function FinanceTransactions() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow className="border-border/20 hover:bg-muted/40">
+                  <TableRow className="border-border hover:bg-muted">
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading...</TableCell>
                   </TableRow>
                 ) : transactions.length === 0 ? (
-                  <TableRow className="border-border/20 hover:bg-muted/40">
+                  <TableRow className="border-border hover:bg-muted">
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No transactions found.</TableCell>
                   </TableRow>
                 ) : (
                   paginatedTransactions.map((trx) => (
-                    <TableRow key={trx.id} className="border-border/20 hover:bg-muted/40 transition-colors">
+                    <TableRow key={trx.id} className="border-border hover:bg-muted transition-colors">
                       <TableCell>{formatDate(trx.transaction_date)}</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">{trx.reference_number}</TableCell>
                       <TableCell>

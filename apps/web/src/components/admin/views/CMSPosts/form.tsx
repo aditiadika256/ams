@@ -79,7 +79,7 @@ export function CMSPostForm({ editingId, initialData, onCancel, onSave }: CMSPos
             value="Draft"
             disabled={isSaving}
             variant="outline" 
-            className="border-border/70 hover:bg-accent hover:text-accent-foreground min-h-11 sm:min-h-10 text-xs font-medium"
+            className="border-border hover:bg-accent hover:text-accent-foreground min-h-11 sm:min-h-10 text-xs font-medium"
           >
             Save Draft
           </Button>
@@ -88,7 +88,7 @@ export function CMSPostForm({ editingId, initialData, onCancel, onSave }: CMSPos
             name="status"
             value="Published"
             disabled={isSaving}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground min-h-11 sm:min-h-10 text-xs font-semibold shadow-xs"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground min-h-11 sm:min-h-10 text-xs font-semibold"
           >
             <Save className="h-4 w-4 mr-2" />
             <span>Publish</span>
@@ -107,7 +107,7 @@ export function CMSPostForm({ editingId, initialData, onCancel, onSave }: CMSPos
                   value={title} 
                   onChange={(e) => setTitle(e.target.value)} 
                   required
-                  className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" 
+                  className="bg-background border-input text-foreground placeholder:text-muted-foreground" 
                 />
               </div>
               <div className="space-y-2">
@@ -115,7 +115,7 @@ export function CMSPostForm({ editingId, initialData, onCancel, onSave }: CMSPos
                 <Input 
                   value={initialData?.slug || 'Dibuat otomatis setelah post disimpan'}
                   disabled
-                  className="bg-muted/40 border-input/60 text-muted-foreground" 
+                  className="bg-muted border-input text-muted-foreground" 
                 />
                 <p className="text-xs text-muted-foreground">
                   Slug dibuat otomatis dari judul untuk menjaga URL tetap konsisten.
@@ -127,7 +127,7 @@ export function CMSPostForm({ editingId, initialData, onCancel, onSave }: CMSPos
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder="Write your article content here..."
-                  className="w-full min-h-[400px] p-4 rounded-xl border border-input/60 bg-background/70 font-mono text-sm focus:ring-2 focus:ring-ring/40 focus:outline-none text-foreground placeholder:text-muted-foreground leading-relaxed"
+                  className="w-full min-h-[400px] p-4 rounded-xl border border-input bg-background font-mono text-sm focus:ring-2 focus:ring-ring/40 focus:outline-none text-foreground placeholder:text-muted-foreground leading-relaxed"
                 />
               </div>
             </GlassCardContent>
@@ -164,7 +164,7 @@ export function CMSPostForm({ editingId, initialData, onCancel, onSave }: CMSPos
               <GlassCardTitle>Featured Image</GlassCardTitle>
             </GlassCardHeader>
             <GlassCardContent>
-              <div className="aspect-video rounded-xl border-2 border-dashed border-border/60 flex flex-col items-center justify-center text-muted-foreground hover:bg-muted/30 cursor-pointer transition-colors">
+              <div className="aspect-video rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground hover:bg-muted cursor-pointer transition-colors">
                 <ImageIcon className="h-8 w-8 mb-2 text-primary" />
                 <span className="text-xs font-medium">Click to upload</span>
               </div>

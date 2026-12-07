@@ -64,7 +64,7 @@ export default function PasswordForm() {
   };
 
   return (
-    <Card className="border-border/60 shadow-sm max-w-xl mx-auto">
+    <Card className="border-border max-w-xl mx-auto">
       <CardHeader className="pb-4">
         <CardTitle className="text-base font-semibold flex items-center gap-2">
           <ShieldCheck className="size-5 text-primary" />
@@ -155,7 +155,7 @@ export default function PasswordForm() {
           </div>
 
           {/* Validasi Kriteria */}
-          <div className="p-3 bg-muted/40 rounded-xl space-y-2 border border-border/40 text-xs">
+          <div className="p-3 bg-muted rounded-xl space-y-2 border border-border text-xs">
             <span className="font-semibold text-foreground block mb-1">Ketentuan Kata Sandi:</span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               <div className="flex items-center gap-1.5">
@@ -196,7 +196,7 @@ export default function PasswordForm() {
             <Button
               type="submit"
               disabled={loading || !hasMinLength || !passwordsMatch}
-              className="w-full sm:w-auto h-11 px-8 rounded-xl text-sm font-semibold shadow-md shadow-primary/20"
+              className="w-full sm:w-auto h-11 px-8 rounded-xl text-sm font-semibold"
             >
               {loading ? (
                 <>
