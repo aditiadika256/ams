@@ -4,55 +4,49 @@ import { Facebook, Twitter, Instagram, Linkedin, Mail, Phone } from 'lucide-reac
 
 export function Footer() {
   return (
-    <footer className="relative w-full pt-40 pb-8 px-4 sm:px-6 lg:px-8 mt-auto overflow-hidden">
-      {/* Decorative background grid for the footer area */}
-      <div className="absolute inset-0 bg-grid-white/[0.02] bg-[size:60px_60px] pointer-events-none -z-10" />
+    <footer className="relative w-full pt-12 pb-10 px-4 sm:px-6 lg:px-8 mt-auto border-t border-border bg-background">
 
-      {/* CTA Banner (Overlapping) */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-6xl px-4 z-20">
-        <div className="bg-primary rounded-[2rem] p-8 md:p-12 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-8 text-primary-foreground relative overflow-hidden">
-          {/* Decorative circles */}
-          <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-white/10 blur-3xl" />
-          <div className="absolute bottom-0 left-0 -ml-16 -mb-16 w-48 h-48 rounded-full bg-black/10 blur-2xl" />
-          
-          <div className="relative z-10 space-y-4 max-w-xl">
-            <h3 className="text-3xl md:text-4xl font-bold tracking-tight">Mulai Perjalanan Belajar Anda!</h3>
-            <p className="text-primary-foreground/80 text-lg leading-relaxed">
-              Daftar sebagai student atau member premium untuk mengakses kelas eksklusif, atau telusuri produk digital kami untuk mempercepat peningkatan karir Anda.
+      {/* CTA Banner */}
+      <div className="mx-auto w-full max-w-6xl px-4 mb-10">
+        <div className="bg-card border border-border rounded-xl p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-8 text-card-foreground">
+          <div className="space-y-3 max-w-xl">
+            <h3 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight text-foreground">Mulai Perjalanan Belajar Anda</h3>
+            <p className="text-muted-foreground text-base leading-relaxed">
+              Daftar sebagai student atau member untuk mengakses kelas terstruktur, atau telusuri katalog program kami sesuai kebutuhan belajar Anda.
             </p>
           </div>
           
-          <div className="relative z-10 flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
-            <Button size="lg" variant="secondary" asChild className="font-bold rounded-full w-full sm:w-auto shadow-lg hover:shadow-xl transition-all">
+          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
+            <Button size="lg" asChild className="font-medium rounded-md w-full sm:w-auto">
               <Link href="/auth/register">Daftar Sekarang</Link>
             </Button>
-            <Button size="lg" variant="outline" className="border-primary-foreground/30 hover:bg-primary-foreground/10 text-primary-foreground rounded-full w-full sm:w-auto backdrop-blur-sm" asChild>
-              <Link href="/products">Lihat Produk</Link>
+            <Button size="lg" variant="outline" className="rounded-md w-full sm:w-auto" asChild>
+              <Link href="/programs">Lihat Program</Link>
             </Button>
           </div>
         </div>
       </div>
 
       {/* Main Footer Body */}
-      <div className="mx-auto w-full max-w-7xl pt-32 pb-8 md:pt-40 border border-border/50 bg-card/40 backdrop-blur-2xl rounded-[2.5rem] shadow-xl px-8 md:px-12 relative z-10">
+      <div className="mx-auto w-full max-w-7xl py-12 border border-border bg-card rounded-xl px-8 md:px-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 lg:gap-8 mb-16">
           
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-6">
             <div className="flex items-center gap-3">
-              <div className="p-3 rounded-2xl bg-primary/10 border border-primary/20 shadow-sm">
-                <img src="/logo/arkanin-logo.png" alt="Arkanin" className="h-8 w-8 object-contain" />
+              <div className="p-2.5 rounded-lg bg-muted border border-border">
+                <img src="/logo/arkanin-logo.png" alt="Arkanin" className="h-7 w-7 object-contain" />
               </div>
-              <span className="text-3xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70">Arkanin</span>
+              <span className="font-serif text-2xl font-semibold tracking-tight text-foreground">Arkanin</span>
             </div>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-sm">
-              Platform Edutech modern tempat pelajar, inovator, dan profesional berkumpul untuk berbagi pengetahuan, berkolaborasi, dan tumbuh bersama membangun masa depan.
+              Platform pembelajaran dan manajemen asesmen tempat pelajar, pengajar, dan pengelola program berkolaborasi secara terstruktur.
             </p>
-            <div className="flex items-center gap-3">
-              <Link href="#" className="p-2.5 rounded-full bg-background border border-border hover:bg-primary hover:text-primary-foreground transition-all duration-300 text-muted-foreground shadow-sm hover:shadow-md hover:-translate-y-1"><Facebook className="h-4 w-4" /></Link>
-              <Link href="#" className="p-2.5 rounded-full bg-background border border-border hover:bg-primary hover:text-primary-foreground transition-all duration-300 text-muted-foreground shadow-sm hover:shadow-md hover:-translate-y-1"><Instagram className="h-4 w-4" /></Link>
-              <Link href="#" className="p-2.5 rounded-full bg-background border border-border hover:bg-primary hover:text-primary-foreground transition-all duration-300 text-muted-foreground shadow-sm hover:shadow-md hover:-translate-y-1"><Twitter className="h-4 w-4" /></Link>
-              <Link href="#" className="p-2.5 rounded-full bg-background border border-border hover:bg-primary hover:text-primary-foreground transition-all duration-300 text-muted-foreground shadow-sm hover:shadow-md hover:-translate-y-1"><Linkedin className="h-4 w-4" /></Link>
+            <div className="flex items-center gap-2">
+              <Link href="#" className="p-2 rounded-md bg-background border border-border hover:bg-muted hover:text-foreground transition-colors text-muted-foreground"><Facebook className="h-4 w-4" /></Link>
+              <Link href="#" className="p-2 rounded-md bg-background border border-border hover:bg-muted hover:text-foreground transition-colors text-muted-foreground"><Instagram className="h-4 w-4" /></Link>
+              <Link href="#" className="p-2 rounded-md bg-background border border-border hover:bg-muted hover:text-foreground transition-colors text-muted-foreground"><Twitter className="h-4 w-4" /></Link>
+              <Link href="#" className="p-2 rounded-md bg-background border border-border hover:bg-muted hover:text-foreground transition-colors text-muted-foreground"><Linkedin className="h-4 w-4" /></Link>
             </div>
           </div>
 

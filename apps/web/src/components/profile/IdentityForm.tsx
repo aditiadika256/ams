@@ -166,7 +166,7 @@ export default function IdentityForm() {
       </Card>
 
       {/* 1. Biodata Pribadi */}
-      <Card className="border-border/60 shadow-sm">
+      <Card className="border-border">
         <CardHeader className="pb-4">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <User className="size-4 text-primary" />
@@ -235,7 +235,7 @@ export default function IdentityForm() {
       </Card>
 
       {/* 2. Data Orang Tua / Wali */}
-      <Card className="border-border/60 shadow-sm">
+      <Card className="border-border">
         <CardHeader className="pb-4">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <Users className="size-4 text-primary" />
@@ -276,7 +276,7 @@ export default function IdentityForm() {
       </Card>
 
       {/* 3. Riwayat Sekolah */}
-      <Card className="border-border/60 shadow-sm">
+      <Card className="border-border">
         <CardHeader className="pb-4">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -294,7 +294,7 @@ export default function IdentityForm() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="p-3 bg-muted/40 rounded-xl flex items-start gap-2.5 text-xs text-muted-foreground border border-border/40">
+          <div className="p-3 bg-muted rounded-xl flex items-start gap-2.5 text-xs text-muted-foreground border border-border">
             <Info className="size-4 text-primary shrink-0 mt-0.5" />
             <p>
               Data riwayat sekolah ini akan diminta mengisi jika Anda mendaftar ke program bimbingan belajar atau seleksi kedinasan/CPNS tertentu.
@@ -350,7 +350,7 @@ export default function IdentityForm() {
       </Card>
 
       {/* 4. Lokasi & Foto Depan Rumah */}
-      <Card className="border-border/60 shadow-sm">
+      <Card className="border-border">
         <CardHeader className="pb-4">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <MapPin className="size-4 text-primary" />
@@ -426,7 +426,7 @@ export default function IdentityForm() {
           </div>
 
           {/* Foto Depan Rumah */}
-          <div className="space-y-2 pt-2 border-t border-border/40">
+          <div className="space-y-2 pt-2 border-t border-border">
             <Label className="text-xs font-medium flex items-center justify-between">
               <span>Foto Depan Rumah</span>
               {formData.house_photo_url && (
@@ -438,12 +438,12 @@ export default function IdentityForm() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
               {/* Preview image */}
-              <div className="relative h-36 rounded-2xl border-2 border-dashed border-border/80 bg-muted/20 flex flex-col items-center justify-center overflow-hidden">
+              <div className="relative h-36 rounded-xl border-2 border-dashed border-border bg-muted flex flex-col items-center justify-center overflow-hidden">
                 {formData.house_photo_url ? (
                   <img
                     src={formData.house_photo_url}
                     alt="Foto Depan Rumah"
-                    className="w-full h-full object-cover rounded-2xl"
+                    className="w-full h-full object-cover rounded-xl"
                   />
                 ) : (
                   <div className="flex flex-col items-center text-muted-foreground p-3 text-center">
@@ -453,7 +453,7 @@ export default function IdentityForm() {
                   </div>
                 )}
                 {uploadingPhoto && (
-                  <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+                  <div className="absolute inset-0 bg-background flex items-center justify-center">
                     <Loader2 className="size-6 animate-spin text-primary" />
                   </div>
                 )}
@@ -506,11 +506,11 @@ export default function IdentityForm() {
       </Card>
 
       {/* Submit Button */}
-      <div className="sticky bottom-20 md:static z-20 flex justify-end p-2 md:p-0 bg-background/80 md:bg-transparent backdrop-blur-md md:backdrop-blur-none rounded-xl">
+      <div className="sticky bottom-20 md:static z-20 flex justify-end p-2 md:p-0 bg-background md:bg-transparent md:-none rounded-xl">
         <Button
           type="submit"
           disabled={loading}
-          className="w-full sm:w-auto px-8 h-11 rounded-xl text-sm font-semibold shadow-md shadow-primary/20"
+          className="w-full sm:w-auto px-8 h-11 rounded-xl text-sm font-semibold"
         >
           {loading ? (
             <>

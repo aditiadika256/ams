@@ -61,11 +61,11 @@ export default function HelpCenter() {
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
       {/* Help Banner / Direct Contact */}
-      <Card className="border-primary/30 bg-gradient-to-br from-primary/10 via-background to-primary/5 shadow-sm overflow-hidden">
+      <Card className="border-border bg-card overflow-hidden">
         <CardContent className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#EDF3EC] text-[#346538] border border-[#D5E5D3] dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60">
+              <span className="size-1.5 rounded-full bg-[#346538] dark:bg-emerald-400" />
               Layanan Bantuan Aktif
             </div>
             <h2 className="text-lg font-bold tracking-tight text-foreground">
@@ -78,7 +78,7 @@ export default function HelpCenter() {
 
           <Button
             onClick={handleOpenWhatsApp}
-            className="w-full sm:w-auto shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-2 font-semibold shadow-md shadow-emerald-600/20 h-11 px-5"
+            className="w-full sm:w-auto shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-2 font-semibold h-11 px-5"
           >
             <MessageCircle className="size-4" />
             Chat WhatsApp CS
@@ -88,7 +88,7 @@ export default function HelpCenter() {
 
       {/* Info Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card className="border-border/60 p-4 space-y-1.5">
+        <Card className="border-border p-4 space-y-1.5">
           <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-2">
             <Clock className="size-4" />
           </div>
@@ -96,7 +96,7 @@ export default function HelpCenter() {
           <p className="text-[11px] text-muted-foreground">Senin - Sabtu: 08:00 - 20:00 WIB</p>
         </Card>
 
-        <Card className="border-border/60 p-4 space-y-1.5">
+        <Card className="border-border p-4 space-y-1.5">
           <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-2">
             <Mail className="size-4" />
           </div>
@@ -104,7 +104,7 @@ export default function HelpCenter() {
           <p className="text-[11px] text-muted-foreground truncate">support@arkanin.my.id</p>
         </Card>
 
-        <Card className="border-border/60 p-4 space-y-1.5">
+        <Card className="border-border p-4 space-y-1.5">
           <div className="size-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-2">
             <BookOpen className="size-4" />
           </div>
@@ -114,7 +114,7 @@ export default function HelpCenter() {
       </div>
 
       {/* FAQ Accordion */}
-      <Card className="border-border/60 shadow-sm">
+      <Card className="border-border">
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <FileQuestion className="size-5 text-primary" />
@@ -127,7 +127,7 @@ export default function HelpCenter() {
         <CardContent>
           <Accordion type="single" collapsible className="w-full">
             {FAQS.map((faq, index) => (
-              <AccordionItem key={index} value={`item-${index}`} className="border-border/40">
+              <AccordionItem key={index} value={`item-${index}`} className="border-border">
                 <AccordionTrigger className="text-xs sm:text-sm font-medium text-left hover:text-primary">
                   {faq.question}
                 </AccordionTrigger>

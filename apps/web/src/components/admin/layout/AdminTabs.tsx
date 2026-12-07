@@ -129,7 +129,7 @@ export function AdminTabs() {
     tabs.length > 1 || (tabs.length === 1 && tabs[0]?.view !== 'dashboard');
 
   return (
-    <div className="flex items-center justify-between w-full bg-muted/30 border-b border-border/20 px-2 pt-1.5 backdrop-blur-sm select-none">
+    <div className="flex items-center justify-between w-full bg-muted/50 border-b border-border px-2 pt-1.5 select-none">
       {/* Scrollable Tab List */}
       <div className="flex items-center flex-1 overflow-x-auto scrollbar-hide mr-2">
         <AnimatePresence initial={false}>
@@ -145,10 +145,10 @@ export function AdminTabs() {
                 exit={{ opacity: 0, scale: 0.9, width: 0 }}
                 transition={{ duration: 0.2 }}
                 className={cn(
-                  'group relative flex items-center gap-2 px-3.5 py-1.5 mr-1 rounded-t-lg border-t border-l border-r text-xs sm:text-sm font-medium cursor-pointer transition-all select-none min-w-[130px] max-w-[200px]',
+                  'group relative flex items-center gap-2 px-3.5 py-1.5 mr-1 rounded-t-md border-t border-l border-r text-xs sm:text-sm font-medium cursor-pointer transition-colors select-none min-w-[130px] max-w-[200px]',
                   isActive
-                    ? 'bg-background text-foreground border-border/30 shadow-sm z-10 backdrop-blur-sm'
-                    : 'bg-muted/20 text-muted-foreground border-transparent hover:bg-muted/40 hover:text-foreground'
+                    ? 'bg-background text-foreground border-border z-10'
+                    : 'bg-transparent text-muted-foreground border-transparent hover:bg-card hover:text-foreground'
                 )}
                 onClick={() => setActiveTab(tab.id)}
               >
@@ -176,7 +176,7 @@ export function AdminTabs() {
                 {isActive && (
                   <motion.div
                     layoutId="activeTabIndicator"
-                    className="absolute top-0 left-0 right-0 h-0.5 bg-primary shadow-[0_0_10px_var(--color-primary-shadow,rgba(59,130,246,0.5))]"
+                    className="absolute top-0 left-0 right-0 h-0.5 bg-primary"
                   />
                 )}
               </motion.div>

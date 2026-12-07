@@ -89,8 +89,8 @@ export function GenericContentEditor({ programId, component, canManage, canPubli
   };
 
   return (
-    <Card className="border border-border/60 bg-card/85 backdrop-blur-xl rounded-2xl shadow-sm">
-      <CardHeader className="gap-4 border-b border-border/60 sm:flex-row sm:items-center sm:justify-between">
+    <Card className="border border-border bg-card rounded-xl">
+      <CardHeader className="gap-4 border-b border-border sm:flex-row sm:items-center sm:justify-between">
         <div>
           <CardTitle className="text-lg text-foreground">Isi {component.label || component.name}</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">Template {handler}. Item baru dimulai sebagai draft bila belum siap.</p>
@@ -115,7 +115,7 @@ export function GenericContentEditor({ programId, component, canManage, canPubli
         ) : (
           <div className="divide-y divide-border/40">
             {contents.map((content) => (
-              <article key={content.id} className="flex items-center gap-4 p-4 sm:px-6 hover:bg-muted/30 transition-colors">
+              <article key={content.id} className="flex items-center gap-4 p-4 sm:px-6 hover:bg-muted transition-colors">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="truncate font-medium text-foreground">{content.title}</h3>
@@ -132,7 +132,7 @@ export function GenericContentEditor({ programId, component, canManage, canPubli
                         <MoreHorizontal className="size-4" />
                       </Button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="bg-card/95 border-border/60">
+                    <DropdownMenuContent align="end" className="bg-card border-border">
                       {!content.deleted_at && (content.status !== 'PUBLISHED' || canPublish) && (
                         <DropdownMenuItem onClick={() => { setSelected(content); setDialogOpen(true); }}>
                           <Edit3 className="mr-2 size-4" />Edit
@@ -157,7 +157,7 @@ export function GenericContentEditor({ programId, component, canManage, canPubli
       </CardContent>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => !loading && setDialogOpen(open)}>
-        <DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto border border-border bg-card">
           <DialogHeader>
             <DialogTitle className="text-foreground">{selected ? `Edit ${selected.title}` : `Tambah isi ${component.label || component.name}`}</DialogTitle>
           </DialogHeader>
@@ -166,14 +166,14 @@ export function GenericContentEditor({ programId, component, canManage, canPubli
       </Dialog>
 
       <Dialog open={Boolean(archiving)} onOpenChange={(open) => !loading && !open && setArchiving(null)}>
-        <DialogContent className="border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="border border-border bg-card">
           <DialogHeader>
             <DialogTitle className="text-foreground">{archiving?.deleted_at ? 'Pulihkan isi' : 'Arsipkan isi'}</DialogTitle>
           </DialogHeader>
           <form onSubmit={changeArchive} className="grid gap-5">
             <div className="grid gap-2">
               <Label htmlFor="content-archive-reason" className="text-foreground">Alasan</Label>
-              <Input id="content-archive-reason" required minLength={5} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+              <Input id="content-archive-reason" required minLength={5} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground" />
             </div>
             <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
               <Button type="button" variant="ghost" onClick={() => setArchiving(null)} className="w-full sm:w-auto min-h-11 sm:min-h-10 text-xs">Batal</Button>

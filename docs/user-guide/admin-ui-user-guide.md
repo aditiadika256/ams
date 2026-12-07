@@ -6,7 +6,7 @@ Panduan ini ditujukan bagi Administrator, Mentor, dan Operator dalam menggunakan
 
 ## 1. Tampilan Modern & Tema Fleksibel
 
-Panel Admin AMS dirancang dengan antarmuka modern semi-transparan (*glassmorphism*) yang nyaman dilihat baik di siang maupun malam hari:
+Panel Admin AMS dirancang dengan antarmuka modern **Minimalist Editorial** (*Warm Monochrome*) yang bersih, kontras tinggi, bebas distraksi, dan nyaman dilihat baik di siang maupun malam hari:
 
 - **Mode Terang (Light Mode)**: Menggunakan kontras tinggi untuk seluruh teks, label, dan lencana status sehingga mudah dibaca di lingkungan ruangan terang tanpa silau.
 - **Mode Gelap (Dark Mode)**: Mengurangi kelelahan mata saat bekerja di malam hari dengan latar belakang gelap lembut dan aksen warna neon halus.

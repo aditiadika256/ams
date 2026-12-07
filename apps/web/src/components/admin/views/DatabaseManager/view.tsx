@@ -106,14 +106,14 @@ export default function DatabaseManagerView() {
           size="sm"
           onClick={fetchMetrics}
           disabled={isLoading}
-          className="text-xs h-9 bg-card/60 backdrop-blur-md border-border/40 hover:bg-card/90"
+          className="text-xs h-9 bg-card border-border hover:bg-card"
         >
           <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
         </Button>
       </div>
 
       {/* Quick Action Control Bar */}
-      <div className="p-5 rounded-xl border border-border/50 bg-card/40 backdrop-blur-md flex flex-wrap items-center justify-between gap-4">
+      <div className="p-5 rounded-xl border border-border bg-card flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="text-xs font-semibold text-foreground flex items-center gap-1.5">
             <Zap className="size-4 text-primary" /> Pemeliharaan Rutin Server
@@ -129,7 +129,7 @@ export default function DatabaseManagerView() {
             variant="outline"
             onClick={() => handleAction('clear_cache')}
             disabled={isExecutingAction !== null}
-            className="text-xs h-8 bg-card hover:bg-card/80 border-border/40"
+            className="text-xs h-8 bg-card hover:bg-card border-border"
           >
             <RotateCw className={`size-3 mr-1.5 ${isExecutingAction === 'clear_cache' ? 'animate-spin' : ''}`} />
             Bersihkan Cache
@@ -140,7 +140,7 @@ export default function DatabaseManagerView() {
             variant="outline"
             onClick={() => handleAction('reindex_transactions')}
             disabled={isExecutingAction !== null}
-            className="text-xs h-8 bg-card hover:bg-card/80 border-border/40"
+            className="text-xs h-8 bg-card hover:bg-card border-border"
           >
             <Zap className={`size-3 mr-1.5 ${isExecutingAction === 'reindex_transactions' ? 'animate-spin' : ''}`} />
             Re-indeks Transaksi
@@ -151,7 +151,7 @@ export default function DatabaseManagerView() {
             variant="outline"
             onClick={() => handleAction('vacuum_analyze')}
             disabled={isExecutingAction !== null}
-            className="text-xs h-8 bg-card hover:bg-card/80 border-border/40"
+            className="text-xs h-8 bg-card hover:bg-card border-border"
           >
             <HardDrive className={`size-3 mr-1.5 ${isExecutingAction === 'vacuum_analyze' ? 'animate-spin' : ''}`} />
             Vacuum Analyze
@@ -161,7 +161,7 @@ export default function DatabaseManagerView() {
             size="sm"
             onClick={() => handleAction('backup_snapshot')}
             disabled={isExecutingAction !== null}
-            className="text-xs h-8 bg-primary/90 hover:bg-primary text-primary-foreground shadow-sm"
+            className="text-xs h-8 bg-primary/90 hover:bg-primary text-primary-foreground"
           >
             <FileCheck className="size-3 mr-1.5" />
             Buat Snapshot Backup
@@ -179,7 +179,7 @@ export default function DatabaseManagerView() {
           {tables.map((t) => (
             <div
               key={t.table_name}
-              className="p-3.5 rounded-xl border border-border/40 bg-card/30 backdrop-blur-md flex items-center justify-between"
+              className="p-3.5 rounded-xl border border-border bg-card flex items-center justify-between"
             >
               <div>
                 <div className="font-mono font-semibold text-xs text-foreground truncate max-w-[140px]">
@@ -211,10 +211,10 @@ export default function DatabaseManagerView() {
           <Clock className="size-4 text-primary" /> Riwayat Log Pemeliharaan
         </h2>
 
-        <div className="rounded-xl border border-border/40 bg-card/30 backdrop-blur-md overflow-hidden">
+        <div className="rounded-xl border border-border bg-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-muted/40 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border/40">
+              <thead className="bg-muted text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border">
                 <tr>
                   <th className="px-4 py-3">Waktu Eksekusi</th>
                   <th className="px-4 py-3">Aksi Pemeliharaan</th>
@@ -233,7 +233,7 @@ export default function DatabaseManagerView() {
                   </tr>
                 ) : (
                   logs.map((log) => (
-                    <tr key={log.id} className="hover:bg-card/50 transition-colors">
+                    <tr key={log.id} className="hover:bg-card transition-colors">
                       <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                         {new Date(log.created_at).toLocaleString([], {
                           day: '2-digit',

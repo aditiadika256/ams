@@ -122,7 +122,7 @@ export default function ConsolidationView() {
 
       {/* Global Stat Cards */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="rounded-2xl border-border/60 bg-card/70 shadow-sm backdrop-blur-xl">
+        <Card className="rounded-xl border-border bg-card">
           <CardHeader className="p-5 pb-2">
             <span className="text-xs font-semibold text-muted-foreground">Total Arus Kas Masuk</span>
             <CardTitle className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
@@ -134,7 +134,7 @@ export default function ConsolidationView() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border/60 bg-card/70 shadow-sm backdrop-blur-xl">
+        <Card className="rounded-xl border-border bg-card">
           <CardHeader className="p-5 pb-2">
             <span className="text-xs font-semibold text-muted-foreground">Total Siswa Terdaftar</span>
             <CardTitle className="text-2xl font-black text-primary">
@@ -146,7 +146,7 @@ export default function ConsolidationView() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border/60 bg-card/70 shadow-sm backdrop-blur-xl">
+        <Card className="rounded-xl border-border bg-card">
           <CardHeader className="p-5 pb-2">
             <span className="text-xs font-semibold text-muted-foreground">Tingkat Retensi Multi-Program</span>
             <CardTitle className="text-2xl font-black text-primary">
@@ -158,7 +158,7 @@ export default function ConsolidationView() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-border/60 bg-card/70 shadow-sm backdrop-blur-xl">
+        <Card className="rounded-xl border-border bg-card">
           <CardHeader className="p-5 pb-2">
             <span className="text-xs font-semibold text-muted-foreground">Sertifikat Kelulusan Diterbitkan</span>
             <CardTitle className="text-2xl font-black text-amber-600 dark:text-amber-400">
@@ -172,8 +172,8 @@ export default function ConsolidationView() {
       </div>
 
       {/* Branch Breakdown Table */}
-      <Card className="overflow-hidden rounded-2xl border-border/60 bg-card/70 shadow-sm backdrop-blur-xl">
-        <CardHeader className="border-b border-border/50 p-5">
+      <Card className="overflow-hidden rounded-xl border-border bg-card">
+        <CardHeader className="border-b border-border p-5">
           <CardTitle className="text-base font-bold">Kinerja Finansial & Operasional Per Cabang</CardTitle>
           <CardDescription className="text-xs">
             Perbandingan omzet, populasi siswa, dan kelulusan antar cabang secara terisolasi (`branch_id`).
@@ -182,7 +182,7 @@ export default function ConsolidationView() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-border/60 bg-muted/40 text-xs uppercase tracking-wider text-muted-foreground">
+            <thead className="border-b border-border bg-muted text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
                 <th className="px-6 py-4">Cabang</th>
                 <th className="px-6 py-4">Kode Cabang</th>
@@ -201,7 +201,7 @@ export default function ConsolidationView() {
                 </tr>
               ) : (
                 data.branches.map((br) => (
-                  <tr key={br.id} className="hover:bg-muted/40 transition-colors">
+                  <tr key={br.id} className="hover:bg-muted transition-colors">
                     <td className="px-6 py-4 font-bold text-foreground">
                       <div className="flex items-center gap-2">
                         <Building2 className="size-4 text-muted-foreground" />

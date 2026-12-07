@@ -22,7 +22,7 @@ Pada pembaruan ini, seluruh pengaturan materi, unggah file modul, penautan Media
 
 ### B. Mengatur Isi & Materi Komponen Secara Langsung
 1. Pada kartu komponen yang ditambahkan, klik tombol **[+ Atur Isi & Materi]** (atau **[Edit Isi & Materi]**).
-2. Panel kaca (*glassmorphism expansion drawer*) akan terbuka tepat di bawah kartu komponen tersebut.
+2. Panel drawer datar minimalis (*inline expansion drawer*) akan terbuka tepat di bawah kartu komponen tersebut.
 3. Pilih **Jenis Materi / Sumber Konten**:
    - **File Privat / Modul**: Untuk mengunggah dokumen PDF, slide PPTX, modul DOCX, atau arsip ZIP materi.
    - **Video Streaming**: Untuk menyematkan URL video YouTube, Vimeo, atau HLS stream aman.

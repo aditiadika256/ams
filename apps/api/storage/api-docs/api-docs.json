@@ -5191,6 +5191,343 @@
                 ]
             }
         },
+        "/api/v1/admin/certificates/templates": {
+            "get": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "List certificate templates with program & search filter",
+                "operationId": "3fe16b491f0c6d4a3d0e12298fb75689",
+                "parameters": [
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Templates retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Create a certificate template",
+                "operationId": "93a3fe8f83c87d3393150e04ee108c70",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "signer_name"
+                                ],
+                                "properties": {
+                                    "program_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "serial_prefix": {
+                                        "type": "string",
+                                        "example": "ARK/PRG"
+                                    },
+                                    "signer_name": {
+                                        "type": "string"
+                                    },
+                                    "signer_title": {
+                                        "type": "string"
+                                    },
+                                    "background_image_url": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "min_cbt_score": {
+                                        "type": "number",
+                                        "example": 60
+                                    },
+                                    "min_attendance_percentage": {
+                                        "type": "number",
+                                        "example": 80
+                                    },
+                                    "requires_manual_approval": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Template created successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/templates/{id}": {
+            "put": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Update a certificate template",
+                "operationId": "89480d372e16a1409ff8180325b37842",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Template updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Soft delete a certificate template",
+                "operationId": "e8ab65b2343f22b68aad624c75705fb1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Template deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates": {
+            "get": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "List issued & pending certificates for admin validation",
+                "operationId": "f09a800bfc33838c8f3af2e61768ab12",
+                "parameters": [
+                    {
+                        "name": "approval_status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "approved",
+                                "revoked"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificates validation queue retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/issue-manual": {
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Manually issue and approve a certificate for a student program access",
+                "operationId": "7cd3b062ab73ac8d83ac2d73a28c270d",
+                "responses": {
+                    "201": {
+                        "description": "Certificate issued manually"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/{id}/approve": {
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Approve a pending certificate so student can download and verify publicly",
+                "operationId": "3d393fce028da436e819a1f1e4dda846",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificate approved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/{id}/revoke": {
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Revoke a certificate with reason",
+                "operationId": "8ac2efc19c20cbf92f66970b55b7a528",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificate revoked"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/{id}/restore": {
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Restore a revoked certificate back to approved status",
+                "operationId": "13eeab95c2dc8bd1912528143da7ae55",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificate restored"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/finance/invoices": {
             "get": {
                 "tags": [
@@ -5987,6 +6324,190 @@
                 ]
             }
         },
+        "/api/v1/learning/components/links": {
+            "get": {
+                "tags": [
+                    "Learning - External Links Component"
+                ],
+                "summary": "List external links with program and search filters",
+                "operationId": "080745755ac3d323c8d704e7f9ca9766",
+                "parameters": [
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "is_locked_by_installment",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "External links retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Learning - External Links Component"
+                ],
+                "summary": "Create a free-form external link resource",
+                "operationId": "12d2e013cd079ac9952ccd003f015c67",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "title",
+                                    "target_url"
+                                ],
+                                "properties": {
+                                    "program_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "program_section_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "title": {
+                                        "type": "string",
+                                        "example": "Google Drive Pengumpulan Tugas 1"
+                                    },
+                                    "target_url": {
+                                        "type": "string",
+                                        "example": "https://drive.google.com/drive/folders/abc"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "is_open_new_tab": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "sort_order": {
+                                        "type": "integer",
+                                        "example": 0
+                                    },
+                                    "is_locked_by_installment": {
+                                        "type": "boolean",
+                                        "example": false
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "External link created successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/components/links/{id}": {
+            "put": {
+                "tags": [
+                    "Learning - External Links Component"
+                ],
+                "summary": "Update an external link resource",
+                "operationId": "6adb92eb04d8b4c2f598714e365061b7",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "External link updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Learning - External Links Component"
+                ],
+                "summary": "Soft delete an external link resource",
+                "operationId": "9a660b0c164fc9410fc5bae200b5e5c7",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "External link deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/learning/mentors": {
             "get": {
                 "tags": [
@@ -6078,6 +6599,777 @@
                 }
             }
         },
+        "/api/v1/learning/components/schedules": {
+            "get": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "List schedule component template definitions",
+                "operationId": "30809e7c43903f9959771ad2b5e0049f",
+                "parameters": [
+                    {
+                        "name": "session_mode",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "online_live",
+                                "offline_onsite",
+                                "hybrid"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Schedule definitions retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Create a schedule component definition template",
+                "operationId": "6f9dc7f80cb2b2d538dbf4e5ef163d81",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "title",
+                                    "session_mode"
+                                ],
+                                "properties": {
+                                    "title": {
+                                        "type": "string",
+                                        "example": "Bimbingan Intensif Tatap Muka 8x"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "session_mode": {
+                                        "type": "string",
+                                        "enum": [
+                                            "online_live",
+                                            "offline_onsite",
+                                            "hybrid"
+                                        ]
+                                    },
+                                    "duration_minutes": {
+                                        "type": "integer",
+                                        "example": 90
+                                    },
+                                    "total_meetings": {
+                                        "type": "integer",
+                                        "example": 8
+                                    },
+                                    "min_attendance_percentage": {
+                                        "type": "number",
+                                        "example": 80
+                                    },
+                                    "reschedule_deadline_hours": {
+                                        "type": "integer",
+                                        "example": 24
+                                    },
+                                    "max_reschedule_count": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "allow_dynamic_qr": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "allow_pin_checkin": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Schedule definition created successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/components/schedules/{id}": {
+            "get": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Show single schedule component definition",
+                "operationId": "91e4d0d7ff6efbd17c8e77efb1f0a52d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Definition details"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Update a schedule component definition",
+                "operationId": "cb2b9716a7efe55f6d005a9a69e1c055",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Soft delete a schedule component definition",
+                "operationId": "5d06d799527ad6de776e1c3f284473f6",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/class-sessions": {
+            "get": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "List scheduled class sessions with attendance summary",
+                "operationId": "66b4e6e9532d5fbd31fdd411cbfe4805",
+                "parameters": [
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Class sessions retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Create a scheduled class session with strict same-branch and overlap validation",
+                "operationId": "21b7aebcadac24982161b5d4bd2724c0",
+                "responses": {
+                    "201": {
+                        "description": "Session created successfully"
+                    },
+                    "422": {
+                        "description": "Same-branch or schedule conflict detected"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/sessions/{sessionId}/start": {
+            "post": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Start class session and generate dynamic QR payload & 6-digit PIN",
+                "operationId": "57094d79c006afa7097981845a376376",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Session started with QR and PIN"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/sessions/{sessionId}/check-in": {
+            "post": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Student check-in via 6-digit PIN or QR token scan",
+                "operationId": "92ca3d48e0d776cdae374b0e4965fdd5",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Check-in successful"
+                    },
+                    "422": {
+                        "description": "Invalid PIN/token or inactive session"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/sessions/{sessionId}/reschedule": {
+            "post": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Request student reschedule enforcing H-1 (24h) and max 1x limit unless admin_override is true",
+                "operationId": "f73f855aa769c652f68f6a7b8d9e3bb3",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reschedule recorded"
+                    },
+                    "422": {
+                        "description": "Reschedule blocked by H-1 or quota policy"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/sessions/{sessionId}/override-attendance": {
+            "post": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Admin or mentor manual attendance override",
+                "operationId": "edfc7c4b5a623c004964314b891ebdc8",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Attendance updated manually"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/sessions/{sessionId}/documentation": {
+            "post": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Upload documentation photo (R2/CDN) or set photo URL & complete session",
+                "operationId": "e04d31d5a8b3f7b8d2c8299c16e32d7a",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Session documentation saved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/sessions/{sessionId}/feedback": {
+            "post": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Submit 2-way Likert (1-10) student feedback & mentor evaluation notes",
+                "operationId": "149ab417727936f71626fc873f8ba51f",
+                "parameters": [
+                    {
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Feedback saved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/schedule-evaluations": {
+            "get": {
+                "tags": [
+                    "Learning - Schedule Component & Evaluations"
+                ],
+                "summary": "Consolidated attendance & 2-way feedback evaluation recap for Monitor > Schedule Evaluation",
+                "operationId": "cf7c7036af0059a55cefa60e8cd93aec",
+                "parameters": [
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Schedule evaluations recap retrieved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/available-times": {
+            "get": {
+                "tags": [
+                    "Learning - Available Time & Schedules"
+                ],
+                "summary": "Admin list of all mentor available time slots with filters",
+                "operationId": "b4bf24f5b47061317370a36621a0107f",
+                "parameters": [
+                    {
+                        "name": "mentor_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "branch_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "slot_status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "available",
+                                "booked",
+                                "blocked"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "learning_topic",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Available time slots retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/available-times/bulk-generate": {
+            "post": {
+                "tags": [
+                    "Learning - Available Time & Schedules"
+                ],
+                "summary": "Bulk generate mentor available time slots with strict overlap & same-branch validation",
+                "operationId": "5afb1db250db35fbe9aa1bd5a2d6da0b",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "mentor_id",
+                                    "learning_topic",
+                                    "start_date",
+                                    "end_date",
+                                    "days_of_week",
+                                    "start_time",
+                                    "end_time",
+                                    "duration_minutes"
+                                ],
+                                "properties": {
+                                    "mentor_id": {
+                                        "type": "integer"
+                                    },
+                                    "branch_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "physical_room_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "learning_topic": {
+                                        "type": "string",
+                                        "example": "Matematika UTBK"
+                                    },
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "end_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "days_of_week": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "start_time": {
+                                        "type": "string",
+                                        "example": "09:00"
+                                    },
+                                    "end_time": {
+                                        "type": "string",
+                                        "example": "15:00"
+                                    },
+                                    "duration_minutes": {
+                                        "type": "integer",
+                                        "example": 60
+                                    },
+                                    "break_minutes": {
+                                        "type": "integer",
+                                        "example": 15
+                                    },
+                                    "location": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Bulk slots generated successfully"
+                    },
+                    "422": {
+                        "description": "Same-branch or validation error"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/learning/available-times/{id}": {
+            "delete": {
+                "tags": [
+                    "Learning - Available Time & Schedules"
+                ],
+                "summary": "Soft delete an available time slot",
+                "operationId": "3ad79f91ae8942ca33e7ba691dc3c6f0",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Slot deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Learning - Available Time & Schedules"
+                ],
+                "summary": "Update status or metadata of an available time slot",
+                "operationId": "88a88c8cc9b2610d1f16f7e92ecee8b7",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Slot updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/learning/mentors/{mentor}/schedules": {
             "get": {
                 "tags": [
@@ -6119,60 +7411,6 @@
                 ],
                 "summary": "Create a new mentor schedule session",
                 "operationId": "6bc9342dd01b15f2fde84cfe34714e19",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "required": [
-                                    "start_time",
-                                    "end_time"
-                                ],
-                                "properties": {
-                                    "title": {
-                                        "type": "string",
-                                        "example": "PPC2+] 1SMP Athaya"
-                                    },
-                                    "description": {
-                                        "type": "string",
-                                        "example": "B.Ing - P3"
-                                    },
-                                    "subject": {
-                                        "type": "string",
-                                        "example": "B.Ing"
-                                    },
-                                    "location": {
-                                        "type": "string",
-                                        "example": "Rumah Ibu Wiwik"
-                                    },
-                                    "status": {
-                                        "type": "string",
-                                        "example": "scheduled"
-                                    },
-                                    "guest_email": {
-                                        "type": "string",
-                                        "example": "student@example.com"
-                                    },
-                                    "color_hex": {
-                                        "type": "string",
-                                        "example": "#5cda1c"
-                                    },
-                                    "start_time": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "example": "2024-10-24 19:00:00"
-                                    },
-                                    "end_time": {
-                                        "type": "string",
-                                        "format": "date-time",
-                                        "example": "2024-10-24 20:30:00"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "201": {
                         "description": "Schedule created"
@@ -6197,47 +7435,6 @@
                         }
                     }
                 ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "properties": {
-                                    "title": {
-                                        "type": "string"
-                                    },
-                                    "description": {
-                                        "type": "string"
-                                    },
-                                    "subject": {
-                                        "type": "string"
-                                    },
-                                    "location": {
-                                        "type": "string"
-                                    },
-                                    "status": {
-                                        "type": "string"
-                                    },
-                                    "guest_email": {
-                                        "type": "string"
-                                    },
-                                    "color_hex": {
-                                        "type": "string"
-                                    },
-                                    "start_time": {
-                                        "type": "string",
-                                        "format": "date-time"
-                                    },
-                                    "end_time": {
-                                        "type": "string",
-                                        "format": "date-time"
-                                    }
-                                },
-                                "type": "object"
-                            }
-                        }
-                    }
-                },
                 "responses": {
                     "200": {
                         "description": "Schedule updated"
@@ -6435,6 +7632,155 @@
                 ]
             }
         },
+        "/api/v1/finance/orders": {
+            "get": {
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Admin list all student program orders with status and search filters",
+                "operationId": "e93fa63688712af269f795bb19073d09",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "paid",
+                                "failed",
+                                "expired"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Admin orders retrieved successfully"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/finance/orders/{id}/confirm": {
+            "post": {
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Confirm pending order as paid and grant program access",
+                "operationId": "065c368725b94374f32ebb9bde64d8d5",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Order confirmed and access granted"
+                    },
+                    "422": {
+                        "description": "Order already paid or invalid state"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/finance/orders/{id}/status": {
+            "patch": {
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Update pending/unpaid order status (failed, expired, pending)",
+                "operationId": "190a354dda6daee792eb8730707fdf92",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "status"
+                                ],
+                                "properties": {
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "pending",
+                                            "failed",
+                                            "expired"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Order status updated"
+                    },
+                    "422": {
+                        "description": "Paid orders cannot be reverted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/payments/webhook": {
             "post": {
                 "tags": [
@@ -6471,6 +7817,279 @@
                         "description": "Invalid signature or order not found"
                     }
                 }
+            }
+        },
+        "/api/v1/admin/store/products": {
+            "get": {
+                "tags": [
+                    "Store Admin"
+                ],
+                "summary": "List store products with category and search filters",
+                "operationId": "576165d846e095fcfaeddf17d7f117ca",
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "book",
+                                "merchandise",
+                                "module"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Store products retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Store Admin"
+                ],
+                "summary": "Create a store product",
+                "operationId": "cdee569b7aea5708dc267de6a2ca7305",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "price_points",
+                                    "stock"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "image_url": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "price_points": {
+                                        "type": "integer"
+                                    },
+                                    "price_cash": {
+                                        "type": "number",
+                                        "nullable": true
+                                    },
+                                    "stock": {
+                                        "type": "integer"
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    },
+                                    "category": {
+                                        "type": "string",
+                                        "enum": [
+                                            "book",
+                                            "merchandise",
+                                            "module"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Product created"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/store/products/{id}": {
+            "put": {
+                "tags": [
+                    "Store Admin"
+                ],
+                "summary": "Update a store product",
+                "operationId": "87f61b373e072d42a14181182c7ae3b7",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Product updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Store Admin"
+                ],
+                "summary": "Soft delete a store product",
+                "operationId": "65a9fdc2ee73e3c516b461ac6092cd0b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Product deleted"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/store/orders": {
+            "get": {
+                "tags": [
+                    "Store Admin"
+                ],
+                "summary": "List store shipment orders",
+                "operationId": "cccb43f3c5cb485f50e56fbf1682abcd",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "confirmed",
+                                "shipped",
+                                "completed",
+                                "cancelled"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Store orders retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/store/orders/{id}/status": {
+            "patch": {
+                "tags": [
+                    "Store Admin"
+                ],
+                "summary": "Update store order shipment status and tracking number (auto-refunds points on cancel)",
+                "operationId": "3c415fd2e9d99fe311c0fece24bb8857",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "status"
+                                ],
+                                "properties": {
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "confirmed",
+                                            "shipped",
+                                            "completed",
+                                            "cancelled"
+                                        ]
+                                    },
+                                    "tracking_number": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Store order status updated"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
             }
         },
         "/api/v1/admin/theme/palettes": {
@@ -7208,6 +8827,10 @@
             "description": "Content Management System - Post Management"
         },
         {
+            "name": "Admin - Certificates & Validation",
+            "description": "Master certificate templates and manual issuance/approval/revocation queue"
+        },
+        {
             "name": "Finance - Invoices",
             "description": "Invoice Management System"
         },
@@ -7224,12 +8847,28 @@
             "description": "Endpoints for managing hold balances, dispute escrow, and refund protections"
         },
         {
+            "name": "Learning - External Links Component",
+            "description": "Endpoints for free-form HTTPS curated resource links with optional installment drip lock"
+        },
+        {
+            "name": "Learning - Schedule Component & Evaluations",
+            "description": "Endpoints for Schedule Component templates, class sessions (QR/PIN), reschedule policies, R2 photo docs, and 2-way evaluations"
+        },
+        {
+            "name": "Learning - Available Time & Schedules",
+            "description": "Endpoints for mentor availability slots, bulk slot generation, and branch-isolated matching"
+        },
+        {
             "name": "Orders",
             "description": "Sales orders endpoints"
         },
         {
             "name": "Payments",
             "description": "Payment webhook endpoints"
+        },
+        {
+            "name": "Store Admin",
+            "description": "Admin Store catalog products and physical shipment order management"
         },
         {
             "name": "Theme - Color Palettes",

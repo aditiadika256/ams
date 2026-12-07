@@ -226,7 +226,7 @@ export default function MediaLibraryView() {
             size="sm"
             onClick={() => void loadAssets()}
             disabled={loading}
-            className="h-9 gap-1.5 rounded-xl border-zinc-200 bg-white/70 backdrop-blur-md hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-950/70"
+            className="h-9 gap-1.5 rounded-xl border-zinc-200 bg-card hover:bg-zinc-100 dark:border-zinc-800 dark:bg-card"
           >
             <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -235,7 +235,7 @@ export default function MediaLibraryView() {
           <Button
             type="button"
             onClick={() => setUploadOpen(true)}
-            className="h-9 gap-1.5 rounded-xl bg-primary shadow-sm shadow-primary/25"
+            className="h-9 gap-1.5 rounded-xl bg-primary"
           >
             <Plus className="size-4" />
             Unggah Berkas Baru
@@ -246,7 +246,7 @@ export default function MediaLibraryView() {
       {/* Metrics Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Total Assets */}
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="relative overflow-hidden rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider dark:text-zinc-400">Total Berkas</span>
             <div className="rounded-xl bg-blue-500/10 p-2 text-blue-600 dark:text-blue-400">
@@ -258,7 +258,7 @@ export default function MediaLibraryView() {
         </div>
 
         {/* Total Storage */}
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="relative overflow-hidden rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider dark:text-zinc-400">Kapasitas Storage</span>
             <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
@@ -270,7 +270,7 @@ export default function MediaLibraryView() {
         </div>
 
         {/* Cloudflare CDN Status */}
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="relative overflow-hidden rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider dark:text-zinc-400">Edge CDN Delivery</span>
             <div className="rounded-xl bg-purple-500/10 p-2 text-purple-600 dark:text-purple-400">
@@ -285,7 +285,7 @@ export default function MediaLibraryView() {
         </div>
 
         {/* Programs Connected */}
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="relative overflow-hidden rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider dark:text-zinc-400">Program Terhubung</span>
             <div className="rounded-xl bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400">
@@ -298,7 +298,7 @@ export default function MediaLibraryView() {
       </div>
 
       {/* Control Filter Bar */}
-      <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Search Bar */}
           <div className="relative flex-1">
@@ -319,7 +319,7 @@ export default function MediaLibraryView() {
               aria-label="Filter berdasarkan Program"
               value={selectedProgramId}
               onChange={(e) => setSelectedProgramId(e.target.value)}
-              className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-900 shadow-xs transition hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-900 transition hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             >
               <option value="all">Semua Program ({adminPrograms.length})</option>
               <option value="none">Tanpa Program (Global Library)</option>
@@ -335,7 +335,7 @@ export default function MediaLibraryView() {
               aria-label="Filter berdasarkan Tipe File"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value as MediaTypeFilter)}
-              className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-900 shadow-xs transition hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+              className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-900 transition hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             >
               <option value="all">Semua Tipe Berkas</option>
               <option value="pdf">Dokumen PDF</option>
@@ -351,7 +351,7 @@ export default function MediaLibraryView() {
                 aria-label="Filter berdasarkan Folder"
                 value={selectedFolder}
                 onChange={(e) => setSelectedFolder(e.target.value)}
-                className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-900 shadow-xs transition hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs font-medium text-zinc-900 transition hover:border-zinc-300 focus:outline-none focus:ring-2 focus:ring-primary/40 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
               >
                 <option value="all">Semua Folder</option>
                 {availableFolders.map((f) => (
@@ -369,7 +369,7 @@ export default function MediaLibraryView() {
                 onClick={() => setViewMode('grid')}
                 className={`rounded-lg p-2 transition ${
                   viewMode === 'grid'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
                 title="Tampilan Grid Kartu"
@@ -381,7 +381,7 @@ export default function MediaLibraryView() {
                 onClick={() => setViewMode('table')}
                 className={`rounded-lg p-2 transition ${
                   viewMode === 'table'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-primary text-primary-foreground'
                     : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
                 title="Tampilan Tabel Rinci"
@@ -395,15 +395,15 @@ export default function MediaLibraryView() {
 
       {/* Main Asset List / Grid */}
       {loading ? (
-        <div className="flex min-h-64 items-center justify-center rounded-2xl border border-white/20 bg-white/40 backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/40">
+        <div className="flex min-h-64 items-center justify-center rounded-xl border border-border bg-card border-border dark:bg-card">
           <div className="flex flex-col items-center gap-2">
             <Loader2 className="size-8 animate-spin text-primary" />
             <p className="text-xs text-zinc-500">Memuat koleksi media Cloudflare...</p>
           </div>
         </div>
       ) : assets.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 p-12 text-center dark:border-zinc-800">
-          <div className="rounded-2xl bg-primary/10 p-4 text-primary dark:bg-primary/20 mb-3">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 p-12 text-center dark:border-zinc-800">
+          <div className="rounded-xl bg-primary/10 p-4 text-primary dark:bg-primary/20 mb-3">
             <FolderOpen className="size-8" />
           </div>
           <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
@@ -431,12 +431,12 @@ export default function MediaLibraryView() {
             return (
               <div
                 key={asset.id}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-white/50 bg-white/80 p-4 shadow-[0_8px_30px_rgba(0,0,0,0.03)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-zinc-950/70"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-border bg-card p-4 transition hover:-translate-y-0.5 border-border dark:bg-card"
               >
                 <div>
                   {/* Top card bar */}
                   <div className="flex items-start justify-between gap-2">
-                    <div className="rounded-xl border border-zinc-200/60 bg-zinc-100/80 p-2.5 dark:border-zinc-800 dark:bg-zinc-900/80 shrink-0">
+                    <div className="rounded-xl border border-zinc-200/60 bg-zinc-100/80 p-2.5 dark:border-zinc-800 dark:bg-card shrink-0">
                       {getMediaIcon(asset.mime_type, asset.extension)}
                     </div>
 
@@ -510,10 +510,10 @@ export default function MediaLibraryView() {
         </div>
       ) : (
         /* Table View */
-        <div className="overflow-hidden rounded-2xl border border-white/40 bg-white/70 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70">
+        <div className="overflow-hidden rounded-xl border border-border bg-card border-border dark:bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-zinc-200/80 bg-zinc-50/70 font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300">
+              <thead className="border-b border-border bg-zinc-50/70 font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-card dark:text-zinc-300">
                 <tr>
                   <th className="px-4 py-3">Nama Berkas</th>
                   <th className="px-4 py-3">Program</th>
@@ -596,7 +596,7 @@ export default function MediaLibraryView() {
 
       {/* Upload File Modal (Separated Component) */}
       <Dialog open={uploadOpen} onOpenChange={setUploadOpen}>
-        <DialogContent className="max-w-2xl p-0 bg-transparent border-0 shadow-none">
+        <DialogContent className="max-w-2xl p-0 bg-transparent border-0">
           <DialogTitle className="sr-only">Formulir Unggah Media Library</DialogTitle>
           <DialogDescription className="sr-only">Formulir untuk mengunggah materi pembelajaran baru ke Cloud Storage</DialogDescription>
           <MediaLibraryForm
@@ -611,11 +611,11 @@ export default function MediaLibraryView() {
 
       {/* Interactive Media Viewer & Detail Modal */}
       <Dialog open={Boolean(previewAsset)} onOpenChange={(open) => !open && setPreviewAsset(null)}>
-        <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col rounded-2xl border border-border/60 bg-card/95 p-6 shadow-2xl backdrop-blur-xl overflow-hidden">
+        <DialogContent className="max-w-4xl max-h-[92vh] flex flex-col rounded-xl border border-border bg-card p-6 overflow-hidden">
           <DialogHeader className="shrink-0">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="rounded-xl border border-border/60 bg-muted/50 p-2.5 shrink-0">
+                <div className="rounded-xl border border-border bg-muted p-2.5 shrink-0">
                   {previewAsset ? getMediaIcon(previewAsset.mime_type, previewAsset.extension) : null}
                 </div>
                 <div className="min-w-0">
@@ -666,19 +666,19 @@ export default function MediaLibraryView() {
               />
 
               {/* Technical Details & Audit Trail Card */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs rounded-2xl border border-border/60 bg-muted/30 p-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs rounded-xl border border-border bg-muted p-4">
                 <div className="space-y-2">
-                  <div className="flex justify-between border-b border-border/40 pb-1.5">
+                  <div className="flex justify-between border-b border-border pb-1.5">
                     <span className="text-muted-foreground">Nama Asli Berkas:</span>
                     <span className="font-semibold text-foreground truncate max-w-48" title={previewAsset.original_name}>
                       {previewAsset.original_name}
                     </span>
                   </div>
-                  <div className="flex justify-between border-b border-border/40 pb-1.5">
+                  <div className="flex justify-between border-b border-border pb-1.5">
                     <span className="text-muted-foreground">Tipe MIME:</span>
                     <span className="font-mono text-foreground">{previewAsset.mime_type}</span>
                   </div>
-                  <div className="flex justify-between border-b border-border/40 pb-1.5">
+                  <div className="flex justify-between border-b border-border pb-1.5">
                     <span className="text-muted-foreground">Kapasitas Penyimpanan:</span>
                     <span className="font-semibold text-foreground">
                       {formatBytes(previewAsset.size_bytes)} ({previewAsset.size_bytes ? previewAsset.size_bytes.toLocaleString() : '0'} bytes)
@@ -691,19 +691,19 @@ export default function MediaLibraryView() {
                 </div>
 
                 <div className="space-y-2">
-                  <div className="flex justify-between border-b border-border/40 pb-1.5">
+                  <div className="flex justify-between border-b border-border pb-1.5">
                     <span className="text-muted-foreground">Diunggah Oleh:</span>
                     <span className="font-semibold text-foreground">
                       {previewAsset.uploader_name || (previewAsset.created_by ? `User #${previewAsset.created_by}` : 'Administrator')}
                     </span>
                   </div>
-                  <div className="flex justify-between border-b border-border/40 pb-1.5">
+                  <div className="flex justify-between border-b border-border pb-1.5">
                     <span className="text-muted-foreground">Waktu Dibuat:</span>
                     <span className="text-foreground">
                       {previewAsset.created_at ? new Date(previewAsset.created_at).toLocaleString('id-ID') : '-'}
                     </span>
                   </div>
-                  <div className="flex justify-between border-b border-border/40 pb-1.5">
+                  <div className="flex justify-between border-b border-border pb-1.5">
                     <span className="text-muted-foreground">Pembaruan Terakhir:</span>
                     <span className="text-foreground">
                       {previewAsset.updated_at ? new Date(previewAsset.updated_at).toLocaleString('id-ID') : '-'}
@@ -717,7 +717,7 @@ export default function MediaLibraryView() {
 
                 {/* Checksum SHA-256 Full Width */}
                 {previewAsset.checksum_sha256 && (
-                  <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 pt-2 border-t border-border/50">
+                  <div className="md:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 pt-2 border-t border-border">
                     <div className="flex items-center gap-1.5">
                       <ShieldCheck className="size-3.5 text-emerald-500 shrink-0" />
                       <span className="text-muted-foreground font-medium">Integritas Hash SHA-256:</span>
@@ -730,7 +730,7 @@ export default function MediaLibraryView() {
               </div>
 
               {/* Bottom Actions Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
@@ -783,7 +783,7 @@ export default function MediaLibraryView() {
 
       {/* Delete Confirmation Modal */}
       <Dialog open={Boolean(deletingAsset)} onOpenChange={(open) => !isDeleting && setDeletingAsset(null)}>
-        <DialogContent className="max-w-md rounded-2xl border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="max-w-md rounded-xl border border-border bg-card">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold text-destructive">
               Konfirmasi Hapus Berkas Media

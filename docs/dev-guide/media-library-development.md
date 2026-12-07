@@ -110,7 +110,7 @@ export type MediaViewKind =
 - Menyediakan modal detail pratinjau lengkap dengan `MediaContentViewer`, kartu teknis & audit trail (SHA-256 hash, pengunggah, tanggal dibuat/diperbarui, storage disk, tombol salin CDN, tombol unduh, dan tombol hapus).
 
 ### B. Media Library Form (`apps/web/src/components/admin/views/MediaLibrary/form.tsx`)
-- Modul formulir mandiri dengan antarmuka bergaya *Glassmorphism*.
+- Modul formulir mandiri dengan antarmuka **Minimalist Editorial UI** yang bersih dan terstruktur.
 - Area interaktif Drag & Drop berkas dengan deteksi ikon format file visual.
 - Pilihan penautan ke program pembelajaran atau penetapan sebagai berkas global.
 - Input folder kategori dengan tombol rekomendasi cepat (`materials`, `documents`, `curriculum`, `slides`, `videos`, `audio`, `exams`).

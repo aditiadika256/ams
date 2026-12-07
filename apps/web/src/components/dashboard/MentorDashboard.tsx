@@ -145,7 +145,7 @@ export default function MentorDashboard() {
       {/* Stats Overview */}
       <div className="grid gap-4 md:grid-cols-4">
         <motion.div variants={item}>
-          <GlassCard gradient className="hover:bg-white/10 transition-colors">
+          <GlassCard gradient className="hover:bg-card transition-colors">
             <GlassCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <GlassCardTitle className="text-sm font-medium">Total Sesi Bulan Ini</GlassCardTitle>
               <div className="p-2 rounded-full bg-primary/20 text-primary">
@@ -160,7 +160,7 @@ export default function MentorDashboard() {
         </motion.div>
 
         <motion.div variants={item}>
-          <GlassCard gradient className="hover:bg-white/10 transition-colors">
+          <GlassCard gradient className="hover:bg-card transition-colors">
             <GlassCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <GlassCardTitle className="text-sm font-medium">Jam Mengajar</GlassCardTitle>
               <div className="p-2 rounded-full bg-primary/20 text-primary">
@@ -175,7 +175,7 @@ export default function MentorDashboard() {
         </motion.div>
 
         <motion.div variants={item}>
-          <GlassCard gradient className="hover:bg-white/10 transition-colors">
+          <GlassCard gradient className="hover:bg-card transition-colors">
             <GlassCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <GlassCardTitle className="text-sm font-medium">Siswa Bimbingan</GlassCardTitle>
               <div className="p-2 rounded-full bg-primary/20 text-primary">
@@ -190,7 +190,7 @@ export default function MentorDashboard() {
         </motion.div>
 
         <motion.div variants={item}>
-          <GlassCard gradient className="hover:bg-white/10 transition-colors">
+          <GlassCard gradient className="hover:bg-card transition-colors">
             <GlassCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <GlassCardTitle className="text-sm font-medium">Sesi Selesai</GlassCardTitle>
               <div className="p-2 rounded-full bg-green-500/20 text-green-500">
@@ -225,14 +225,14 @@ export default function MentorDashboard() {
 
                 <TabsContent value="today" className="max-h-[500px] overflow-y-auto custom-scrollbar">
                   {todaySchedules.length === 0 ? (
-                    <div className="text-center py-10 text-muted-foreground border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50 dark:bg-zinc-900/50">
+                    <div className="text-center py-10 text-muted-foreground border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50 dark:bg-card">
                       <Calendar className="h-8 w-8 mx-auto mb-3 opacity-50" />
                       <p>Tidak ada sesi mengajar hari ini.</p>
                     </div>
                   ) : (
                     <div className="space-y-4 pb-2">
                       {todaySchedules.map((session, i) => (
-                          <div key={session.id || i} onClick={() => openEditSchedule(session)} className="cursor-pointer flex items-center justify-between p-4 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors relative overflow-hidden group">
+                          <div key={session.id || i} onClick={() => openEditSchedule(session)} className="cursor-pointer flex items-center justify-between p-4 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50 dark:bg-card hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors relative overflow-hidden group">
                             <div className="absolute left-0 top-0 bottom-0 w-1 transition-transform group-hover:scale-y-110" style={{ backgroundColor: session.color_hex || '#3b82f6' }} />
                             <div className="flex gap-4 items-center pl-2">
                               <div className="flex flex-col items-center justify-center h-12 w-16 bg-background rounded-lg text-foreground text-xs font-medium p-1 border" style={{ borderColor: `${session.color_hex}40` || '#3b82f640' }}>
@@ -261,13 +261,13 @@ export default function MentorDashboard() {
 
                 <TabsContent value="week" className="max-h-[500px] overflow-y-auto custom-scrollbar">
                   {weekSchedules.length === 0 ? (
-                    <div className="text-center py-10 text-muted-foreground border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50 dark:bg-zinc-900/50">
+                    <div className="text-center py-10 text-muted-foreground border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50 dark:bg-card">
                       <p>Tidak ada sesi mengajar lainnya yang dijadwalkan.</p>
                     </div>
                   ) : (
                     <div className="space-y-4 pb-2">
                       {weekSchedules.map((session, i) => (
-                          <div key={session.id || i} onClick={() => openEditSchedule(session)} className="cursor-pointer flex items-center justify-between p-4 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors relative overflow-hidden group">
+                          <div key={session.id || i} onClick={() => openEditSchedule(session)} className="cursor-pointer flex items-center justify-between p-4 border border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50 dark:bg-card hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors relative overflow-hidden group">
                             <div className="absolute left-0 top-0 bottom-0 w-1 transition-transform group-hover:scale-y-110" style={{ backgroundColor: session.color_hex || '#3b82f6' }} />
                             <div className="flex gap-4 items-center pl-2">
                               <div className="flex flex-col items-center justify-center h-12 w-16 bg-background rounded-lg text-foreground text-xs font-medium p-1 border" style={{ borderColor: `${session.color_hex}40` || '#3b82f640' }}>
@@ -278,7 +278,7 @@ export default function MentorDashboard() {
                                 <div className="flex items-center gap-2">
                                   <h4 className="font-semibold text-foreground truncate max-w-[150px] sm:max-w-none">{session.subject}</h4>
                                   {session.status !== 'scheduled' && (
-                                    <Badge variant="secondary" className="bg-white/10 hover:bg-white/20 text-[10px] h-5 py-0 backdrop-blur-md">
+                                    <Badge variant="secondary" className="bg-card hover:bg-card text-[10px] h-5 py-0">
                                       {session.status}
                                     </Badge>
                                   )}

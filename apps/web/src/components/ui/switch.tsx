@@ -53,7 +53,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         <span
           data-state={checked ? 'checked' : 'unchecked'}
           className={cn(
-            'pointer-events-none block size-5 rounded-full bg-white shadow-lg ring-0 transition-transform duration-200 dark:bg-zinc-100',
+            'pointer-events-none block size-5 rounded-full bg-white border border-border/50 ring-0 transition-transform duration-200 dark:bg-zinc-100',
             checked ? 'translate-x-5' : 'translate-x-0'
           )}
         />

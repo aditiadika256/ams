@@ -182,7 +182,7 @@ export default function SchedulePhysicalRoomView() {
   return (
     <div className="space-y-6 p-4 sm:p-6 md:p-8 max-w-7xl mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20 text-primary">
@@ -208,7 +208,7 @@ export default function SchedulePhysicalRoomView() {
             size="sm"
             onClick={fetchRooms}
             disabled={isLoading}
-            className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-card/85 backdrop-blur-xl border-border/60 hover:bg-muted"
+            className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-card border-border hover:bg-muted"
           >
             <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
           </Button>
@@ -216,7 +216,7 @@ export default function SchedulePhysicalRoomView() {
           <Button
             size="sm"
             onClick={openCreateModal}
-            className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm"
+            className="w-full sm:w-auto min-h-11 sm:min-h-9 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <Plus className="size-3.5 mr-1.5" /> Tambah Ruangan Baru
           </Button>
@@ -231,7 +231,7 @@ export default function SchedulePhysicalRoomView() {
             placeholder="Cari nomor atau nama ruangan..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40"
+            className="pl-9 h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-ring/40"
           />
         </div>
 
@@ -239,7 +239,7 @@ export default function SchedulePhysicalRoomView() {
           value={selectedBranchId}
           aria-label="Filter kantor cabang"
           onChange={(e) => setSelectedBranchId(e.target.value)}
-          className="h-10 px-3 rounded-xl text-xs bg-background/70 border border-input/60 text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 w-full sm:w-auto min-w-[200px]"
+          className="h-10 px-3 rounded-xl text-xs bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 w-full sm:w-auto min-w-[200px]"
         >
           <option value="all">Semua Kantor Cabang</option>
           {branches.map((b) => (
@@ -257,7 +257,7 @@ export default function SchedulePhysicalRoomView() {
           Memuat inventaris ruangan fisik…
         </div>
       ) : rooms.length === 0 ? (
-        <div className="p-8 sm:p-12 text-center rounded-2xl border border-dashed border-border/80 bg-card/40 backdrop-blur-sm">
+        <div className="p-8 sm:p-12 text-center rounded-xl border border-dashed border-border bg-card">
           <DoorClosed className="size-10 mx-auto text-muted-foreground/40 mb-3" />
           <div className="text-sm font-semibold text-foreground">Belum Ada Ruang Kelas</div>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
@@ -272,7 +272,7 @@ export default function SchedulePhysicalRoomView() {
           {rooms.map((room) => (
             <div
               key={room.id}
-              className="p-5 rounded-2xl border border-border/60 bg-card/85 backdrop-blur-xl hover:border-primary/40 transition-all shadow-sm flex flex-col justify-between gap-4 group"
+              className="p-5 rounded-xl border border-border bg-card hover:border-primary/40 transition-all flex flex-col justify-between gap-4 group"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
@@ -290,7 +290,7 @@ export default function SchedulePhysicalRoomView() {
                     className={`text-[10px] ${
                       room.is_active
                         ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                        : 'bg-muted text-muted-foreground border-border/60'
+                        : 'bg-muted text-muted-foreground border-border'
                     }`}
                   >
                     {room.is_active ? 'TERSEDIA' : 'NON-AKTIF'}
@@ -307,11 +307,11 @@ export default function SchedulePhysicalRoomView() {
                 </div>
 
                 {/* Facilities Tags */}
-                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border/40">
+                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-border">
                   {room.facilities?.map((f) => (
                     <span
                       key={f}
-                      className="px-2 py-0.5 rounded-md text-[10px] bg-muted/50 text-muted-foreground border border-border/40"
+                      className="px-2 py-0.5 rounded-md text-[10px] bg-muted text-muted-foreground border border-border"
                     >
                       {f}
                     </span>
@@ -320,12 +320,12 @@ export default function SchedulePhysicalRoomView() {
               </div>
 
               {/* Actions Footer */}
-              <div className="flex items-center justify-end gap-2 border-t border-border/40 pt-3">
+              <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => openEditModal(room)}
-                  className="h-8 px-2.5 text-[11px] bg-card hover:bg-muted border-border/60 text-foreground"
+                  className="h-8 px-2.5 text-[11px] bg-card hover:bg-muted border-border text-foreground"
                 >
                   <Edit2 className="size-3 mr-1" /> Ubah
                 </Button>
@@ -345,7 +345,7 @@ export default function SchedulePhysicalRoomView() {
 
       {/* Modal: Create / Edit Room */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-md bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold flex items-center gap-2 text-foreground">
               <DoorClosed className="size-4 text-primary" />{' '}
@@ -360,7 +360,7 @@ export default function SchedulePhysicalRoomView() {
                 value={branchId ?? ''}
                 aria-label="Pilih kantor cabang"
                 onChange={(e) => setBranchId(e.target.value ? Number(e.target.value) : null)}
-                className="w-full h-10 px-3 rounded-xl text-xs bg-background/70 border border-input/60 text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                className="w-full h-10 px-3 rounded-xl text-xs bg-background border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
               >
                 <option value="">Pusat / Tanpa Cabang Khusus</option>
                 {branches.map((b) => (
@@ -378,7 +378,7 @@ export default function SchedulePhysicalRoomView() {
                   value={roomNumber}
                   onChange={(e) => setRoomNumber(e.target.value)}
                   placeholder="misal: R.101"
-                  className="h-10 text-xs font-mono bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                  className="h-10 text-xs font-mono bg-background border-input text-foreground placeholder:text-muted-foreground"
                   required
                 />
               </div>
@@ -391,7 +391,7 @@ export default function SchedulePhysicalRoomView() {
                   max={500}
                   value={capacity}
                   onChange={(e) => setCapacity(Number(e.target.value))}
-                  className="h-10 text-xs font-mono bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                  className="h-10 text-xs font-mono bg-background border-input text-foreground placeholder:text-muted-foreground"
                   required
                 />
               </div>
@@ -403,7 +403,7 @@ export default function SchedulePhysicalRoomView() {
                 value={roomName}
                 onChange={(e) => setRoomName(e.target.value)}
                 placeholder="misal: Ruang Teori Al-Khawarizmi"
-                className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
                 required
               />
             </div>
@@ -422,7 +422,7 @@ export default function SchedulePhysicalRoomView() {
                       className={`flex items-center gap-2 p-2.5 rounded-xl text-left text-xs transition-all border ${
                         checked
                           ? 'bg-primary/10 border-primary/40 text-primary font-medium'
-                          : 'bg-background/60 border-border/50 text-muted-foreground hover:bg-muted/50'
+                          : 'bg-background border-border text-muted-foreground hover:bg-muted'
                       }`}
                     >
                       <div
@@ -442,7 +442,7 @@ export default function SchedulePhysicalRoomView() {
             </div>
 
             {/* Active Toggle */}
-            <div className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/50">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-muted border border-border">
               <div>
                 <div className="text-xs font-semibold text-foreground">Status Ruangan Aktif</div>
                 <div className="text-[10px] text-muted-foreground">

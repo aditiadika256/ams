@@ -137,8 +137,8 @@ const TopBar = () => {
         badge: 'AMS',
         title: 'Arkanin',
         subtitle: 'Management System',
-        accentColor: 'text-rose-500',
-        badgeBg: 'bg-rose-500/10 text-rose-500 border-rose-500/30',
+        accentColor: 'text-[#9F2F2D] dark:text-rose-300',
+        badgeBg: 'bg-[#FDEBEC] text-[#9F2F2D] border-[#F8D0D3] dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800/60',
       };
     }
     if (roles.includes('admin') || roles.includes('manajer_cabang')) {
@@ -146,8 +146,8 @@ const TopBar = () => {
         badge: 'ASA',
         title: 'Arkanin',
         subtitle: 'Super App',
-        accentColor: 'text-indigo-500',
-        badgeBg: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/30',
+        accentColor: 'text-[#1F6C9F] dark:text-sky-300',
+        badgeBg: 'bg-[#E1F3FE] text-[#1F6C9F] border-[#C5E4FA] dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/60',
       };
     }
     if (roles.includes('finance') || roles.includes('keuangan')) {
@@ -155,8 +155,8 @@ const TopBar = () => {
         badge: 'ASD',
         title: 'Arkanin',
         subtitle: 'Super Diamond',
-        accentColor: 'text-cyan-500',
-        badgeBg: 'bg-cyan-500/10 text-cyan-500 border-cyan-500/30',
+        accentColor: 'text-[#1F6C9F] dark:text-sky-300',
+        badgeBg: 'bg-[#E1F3FE] text-[#1F6C9F] border-[#C5E4FA] dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800/60',
       };
     }
     if (roles.includes('mentor')) {
@@ -164,8 +164,8 @@ const TopBar = () => {
         badge: 'A-Team',
         title: 'Arkanin',
         subtitle: 'Mentor Workspace',
-        accentColor: 'text-emerald-500',
-        badgeBg: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
+        accentColor: 'text-[#346538] dark:text-emerald-300',
+        badgeBg: 'bg-[#EDF3EC] text-[#346538] border-[#D5E5D3] dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
       };
     }
 
@@ -174,8 +174,8 @@ const TopBar = () => {
       badge: 'A+',
       title: 'Arkanin',
       subtitle: 'Student Plus',
-      accentColor: 'text-amber-500',
-      badgeBg: 'bg-amber-500/10 text-amber-500 border-amber-500/30',
+      accentColor: 'text-[#956400] dark:text-amber-300',
+      badgeBg: 'bg-[#FBF3DB] text-[#956400] border-[#F0E1B4] dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
     };
   }, [isAuthenticated, user]);
 
@@ -187,10 +187,10 @@ const TopBar = () => {
       }}
       animate={hidden ? 'hidden' : 'visible'}
       transition={{ duration: 0.3, ease: 'easeInOut' }}
-      className={`fixed top-0 z-40 w-full transition-all duration-300 ${
+      className={`fixed top-0 z-40 w-full transition-colors duration-200 ${
         scrolled
-          ? 'bg-background/85 backdrop-blur-xl border-b border-border/40 shadow-sm'
-          : 'bg-background/50 backdrop-blur-md border-b border-border/20'
+          ? 'bg-background border-b border-border'
+          : 'bg-background border-b border-border'
       }`}
     >
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
@@ -202,12 +202,12 @@ const TopBar = () => {
             className="flex items-center gap-2.5 font-bold text-xl tracking-tight group"
           >
             <div className="relative flex items-center justify-center">
-              <div className="size-9 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center font-black text-xl text-primary transition-transform group-hover:scale-105">
+              <div className="size-9 rounded-lg bg-card border border-border flex items-center justify-center font-serif font-semibold text-xl text-foreground transition-colors group-hover:border-foreground/30">
                 A
               </div>
               {branding.badge && (
                 <span
-                  className={`absolute -bottom-1 -right-2 rounded-full border px-1 text-[9px] font-black uppercase tracking-tighter shadow-sm ${branding.badgeBg}`}
+                  className={`absolute -bottom-1 -right-2 rounded-full border px-1 text-[9px] font-mono font-bold uppercase tracking-tighter ${branding.badgeBg}`}
                 >
                   {branding.badge}
                 </span>
@@ -232,7 +232,7 @@ const TopBar = () => {
 
           {/* Desktop Navigation: Active menu displays title, inactive menus are icon-only with sliding title on hover */}
           {/* Posisi: Beranda, Workspace, Programs, Store */}
-          <nav className="hidden md:flex items-center gap-1.5 bg-muted/40 p-1 rounded-2xl border border-border/50 transition-all duration-300">
+          <nav className="hidden md:flex items-center gap-1 bg-muted p-1 rounded-lg border border-border transition-colors duration-200">
             {navLinks.map((link) => {
               const isActive =
                 pathname === link.href ||
@@ -244,10 +244,10 @@ const TopBar = () => {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    'group relative flex items-center h-10 px-2.5 rounded-xl transition-all duration-300 ease-out select-none overflow-hidden',
+                    'group relative flex items-center h-9 px-2.5 rounded-md transition-colors duration-200 ease-out select-none overflow-hidden',
                     isActive
-                      ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25 font-bold'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-background/80'
+                      ? 'bg-primary text-primary-foreground font-semibold'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-card'
                   )}
                   aria-label={link.name}
                   aria-current={isActive ? 'page' : undefined}
@@ -288,7 +288,7 @@ const TopBar = () => {
                 <Bell className="size-5" />
               </Link>
             </Button>
-            <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 translate-y-1 transition-all duration-150 z-50 whitespace-nowrap bg-popover/95 text-popover-foreground text-xs font-semibold px-2.5 py-1 rounded-lg shadow-lg border border-border/80 backdrop-blur-sm">
+            <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 translate-y-1 transition-all duration-150 z-50 whitespace-nowrap bg-popover text-popover-foreground text-xs font-medium px-2.5 py-1 rounded-md border border-border">
               Notifikasi
             </div>
           </div>
@@ -308,7 +308,7 @@ const TopBar = () => {
                 <Settings className="size-5" />
               </Link>
             </Button>
-            <div className="hidden md:block absolute top-full mt-2 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 translate-y-1 transition-all duration-150 z-50 whitespace-nowrap bg-popover/95 text-popover-foreground text-xs font-semibold px-2.5 py-1 rounded-lg shadow-lg border border-border/80 backdrop-blur-sm">
+            <div className="hidden md:block absolute top-full mt-2 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 translate-y-1 transition-all duration-150 z-50 whitespace-nowrap bg-popover text-popover-foreground text-xs font-medium px-2.5 py-1 rounded-md border border-border">
               Pengaturan
             </div>
           </div> */}
@@ -328,7 +328,7 @@ const TopBar = () => {
                 <ShoppingCart className="size-5" />
               </Link>
             </Button>
-            <div className="hidden md:block absolute top-full mt-2 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 translate-y-1 transition-all duration-150 z-50 whitespace-nowrap bg-popover/95 text-popover-foreground text-xs font-semibold px-2.5 py-1 rounded-lg shadow-lg border border-border/80 backdrop-blur-sm">
+            <div className="hidden md:block absolute top-full mt-2 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 translate-y-1 transition-all duration-150 z-50 whitespace-nowrap bg-popover text-popover-foreground text-xs font-medium px-2.5 py-1 rounded-md border border-border">
               Store & Keranjang
             </div>
           </div>
@@ -355,7 +355,7 @@ const TopBar = () => {
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-60 p-2 shadow-xl border-border" align="end" forceMount>
+              <DropdownMenuContent className="w-60 p-2 border-border" align="end" forceMount>
                 <DropdownMenuLabel className="font-normal px-2 py-1.5">
                   <div className="flex flex-col space-y-1">
                     <div className="flex items-center justify-between">
@@ -415,7 +415,7 @@ const TopBar = () => {
               <Button variant="ghost" size="sm" asChild className="text-xs font-semibold">
                 <Link href="/auth/login">Masuk</Link>
               </Button>
-              <Button size="sm" asChild className="rounded-xl px-4 text-xs font-semibold shadow-sm">
+              <Button size="sm" asChild className="rounded-md px-4 text-xs font-semibold">
                 <Link href="/auth/register">Daftar</Link>
               </Button>
             </div>

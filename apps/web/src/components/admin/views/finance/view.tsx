@@ -199,10 +199,10 @@ export default function FinanceView() {
         <div className="flex gap-2">
             <Dialog open={isAddTransactionOpen} onOpenChange={setIsAddTransactionOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-sm">
+                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground border-0">
                   <Plus className="h-4 w-4 sm:mr-2" /> <span className="hidden sm:inline">New Transaction</span></Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px] border border-border/60 bg-card/95 backdrop-blur-xl">
+              <DialogContent className="sm:max-w-[425px] border border-border bg-card">
                <DialogHeader>
                  <DialogTitle>Add Transaction</DialogTitle>
                  <DialogDescription>
@@ -226,7 +226,7 @@ export default function FinanceView() {
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-3">
          <motion.div variants={itemVariants}>
-           <GlassCard className="relative overflow-hidden border border-border/60 shadow-sm bg-card/60 backdrop-blur-sm">
+           <GlassCard className="relative overflow-hidden border border-border bg-card">
              <GlassCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
                <GlassCardTitle className="text-sm font-medium">Total Income</GlassCardTitle>
                <DollarSign className="h-4 w-4 text-muted-foreground transition-colors" />
@@ -242,7 +242,7 @@ export default function FinanceView() {
          </motion.div>
          
          <motion.div variants={itemVariants}>
-           <GlassCard className="relative overflow-hidden border border-border/60 shadow-sm bg-card/60 backdrop-blur-sm">
+           <GlassCard className="relative overflow-hidden border border-border bg-card">
              <GlassCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
                <GlassCardTitle className="text-sm font-medium">Total Expenses</GlassCardTitle>
                <CreditCard className="h-4 w-4 text-muted-foreground transition-colors" />
@@ -258,7 +258,7 @@ export default function FinanceView() {
          </motion.div>
          
          <motion.div variants={itemVariants}>
-           <GlassCard className="relative overflow-hidden border border-border/60 shadow-sm bg-card/60 backdrop-blur-sm">
+           <GlassCard className="relative overflow-hidden border border-border bg-card">
              <GlassCardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 relative z-10">
                <GlassCardTitle className="text-sm font-medium">Net Profit</GlassCardTitle>
                <TrendingUp className="h-4 w-4 text-muted-foreground transition-colors" />
@@ -276,7 +276,7 @@ export default function FinanceView() {
 
       <motion.div variants={itemVariants}>
         <Tabs value={activeTabId} onValueChange={setActiveTabId} className="space-y-4">
-          <TabsList className="bg-muted/60 border border-border/60 backdrop-blur-sm">
+          <TabsList className="bg-muted border border-border">
             <TabsTrigger value="transactions" className="data-[state=active]:bg-background">Transactions</TabsTrigger>
             <TabsTrigger value="invoices" className="data-[state=active]:bg-background">Invoices</TabsTrigger>
             <TabsTrigger value="reports" className="data-[state=active]:bg-background">Reports</TabsTrigger>

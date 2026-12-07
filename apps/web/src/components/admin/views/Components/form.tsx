@@ -83,7 +83,7 @@ export function ComponentDefinitionForm({ initial, loading, onCancel, onSubmit }
             pattern="[a-z0-9_\-]+"
             value={code}
             onChange={(event) => setCode(event.target.value.toLowerCase().replace(/\s+/g, '_'))}
-            className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+            className="bg-background border-input text-foreground placeholder:text-muted-foreground"
           />
           <p className="text-xs text-muted-foreground">Permanen setelah component dibuat.</p>
         </div>
@@ -95,7 +95,7 @@ export function ComponentDefinitionForm({ initial, loading, onCancel, onSubmit }
             maxLength={120}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+            className="bg-background border-input text-foreground placeholder:text-muted-foreground"
           />
         </div>
       </div>
@@ -107,17 +107,17 @@ export function ComponentDefinitionForm({ initial, loading, onCancel, onSubmit }
           maxLength={2000}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
-          className="min-h-24 rounded-xl border border-input/60 bg-background/70 px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="min-h-24 rounded-xl border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
         />
       </div>
 
       <div className="grid gap-2">
         <Label htmlFor="component-handler">Template handler</Label>
         <Select value={template} disabled={Boolean(initial?.is_system)} onValueChange={(value) => setTemplate(value as ComponentHandlerTemplate)}>
-          <SelectTrigger id="component-handler" className="min-h-11 bg-background/70 border-input/60 text-foreground">
+          <SelectTrigger id="component-handler" className="min-h-11 bg-background border-input text-foreground">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="border-border/60 bg-popover text-popover-foreground">
+          <SelectContent className="border-border bg-popover text-popover-foreground">
             {handlerOptions.map((option) => (
               <SelectItem key={option.value} value={option.value} disabled={!initial && option.value === 'NATIVE'}>
                 {option.label}
@@ -136,7 +136,7 @@ export function ComponentDefinitionForm({ initial, loading, onCancel, onSubmit }
             value={icon}
             maxLength={80}
             onChange={(event) => setIcon(event.target.value)}
-            className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+            className="bg-background border-input text-foreground placeholder:text-muted-foreground"
           />
         </div>
         <div className="grid gap-2">
@@ -148,7 +148,7 @@ export function ComponentDefinitionForm({ initial, loading, onCancel, onSubmit }
             max="65535"
             value={sortOrder}
             onChange={(event) => setSortOrder(event.target.value)}
-            className="bg-background/70 border-input/60 text-foreground"
+            className="bg-background border-input text-foreground"
           />
         </div>
       </div>
@@ -160,7 +160,7 @@ export function ComponentDefinitionForm({ initial, loading, onCancel, onSubmit }
           value={schema}
           spellCheck={false}
           onChange={(event) => setSchema(event.target.value)}
-          className="min-h-36 rounded-xl border border-input/60 bg-muted/40 px-3 py-3 font-mono text-xs text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="min-h-36 rounded-xl border border-input bg-muted px-3 py-3 font-mono text-xs text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           aria-invalid={Boolean(schemaError)}
         />
         {schemaError ? (
@@ -170,11 +170,11 @@ export function ComponentDefinitionForm({ initial, loading, onCancel, onSubmit }
         )}
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-border/60 pt-5 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-5 sm:flex-row sm:justify-end">
         <Button
           type="button"
           variant="outline"
-          className="w-full sm:w-auto min-h-11 sm:min-h-10 border-border/70 hover:bg-accent hover:text-accent-foreground"
+          className="w-full sm:w-auto min-h-11 sm:min-h-10 border-border hover:bg-accent hover:text-accent-foreground"
           onClick={onCancel}
         >
           Batal

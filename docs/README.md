@@ -59,7 +59,7 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 | Dokumen | Deskripsi |
 | --- | --- |
 | **[UI Style System](file:///d:/project/ams/docs/web/UI-style.md)** | Sistem desain visual, palet warna, tipografi, dan tokens |
-| **[Refactoring Admin Views](file:///d:/project/ams/docs/dev-guide/refactoring-admin-views.md)** | Standar pemisahan `view.tsx` dan modal dialog `form.tsx` glassmorphism |
+| **[Refactoring Admin Views](file:///d:/project/ams/docs/dev-guide/refactoring-admin-views.md)** | Standar pemisahan `view.tsx` dan modal dialog `form.tsx` minimalis |
 | **[UI Wireframe Design](file:///d:/project/ams/docs/ui-wireframe-design)** | Kumpulan wireframe antarmuka per persona (Admin, Guest, Member, Mentor, Student) |
 
 ---

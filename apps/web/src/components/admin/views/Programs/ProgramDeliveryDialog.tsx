@@ -219,13 +219,13 @@ export function ProgramDeliveryDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] max-w-4xl overflow-y-auto border border-border/60 bg-card/95 backdrop-blur-xl">
+      <DialogContent className="max-h-[92dvh] max-w-4xl overflow-y-auto border border-border bg-card">
         <DialogHeader>
           <DialogTitle className="text-foreground">Batch & sesi · {program?.name}</DialogTitle>
           <DialogDescription className="sr-only">Pengaturan jadwal batch dan sesi belajar program</DialogDescription>
         </DialogHeader>
         {batches.length === 0 && !loading ? (
-          <div className="rounded-2xl border border-dashed border-border/80 p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             Buat Batch melalui editor Program sebelum menambahkan sesi.
           </div>
         ) : (
@@ -237,10 +237,10 @@ export function ProgramDeliveryDialog({
                   value={batchId ? String(batchId) : undefined}
                   onValueChange={(value) => void chooseBatch(value)}
                 >
-                  <SelectTrigger id="delivery-batch" className="h-10 bg-background/70 border-input/60 text-foreground">
+                  <SelectTrigger id="delivery-batch" className="h-10 bg-background border-input text-foreground">
                     <SelectValue placeholder="Pilih Batch" />
                   </SelectTrigger>
-                  <SelectContent className="bg-card/95 border-border/60">
+                  <SelectContent className="bg-card border-border">
                     {batches.map((batch) => (
                       <SelectItem key={batch.id} value={String(batch.id)}>
                         {batch.name} · {batch.code}
@@ -257,7 +257,7 @@ export function ProgramDeliveryDialog({
             {editing && (
               <form
                 onSubmit={submit}
-                className="grid gap-4 rounded-2xl border border-border/60 bg-muted/20 p-5 md:grid-cols-2"
+                className="grid gap-4 rounded-xl border border-border bg-muted p-5 md:grid-cols-2"
               >
                 <div className="grid gap-2 md:col-span-2">
                   <Label htmlFor="session-title" className="text-foreground">Judul sesi</Label>
@@ -266,7 +266,7 @@ export function ProgramDeliveryDialog({
                     required
                     value={title}
                     onChange={(event) => setTitle(event.target.value)}
-                    className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                    className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
                 <div className="grid gap-2">
@@ -277,7 +277,7 @@ export function ProgramDeliveryDialog({
                     type="datetime-local"
                     value={startsAt}
                     onChange={(event) => setStartsAt(event.target.value)}
-                    className="h-10 bg-background/70 border-input/60 text-foreground"
+                    className="h-10 bg-background border-input text-foreground"
                   />
                 </div>
                 <div className="grid gap-2">
@@ -288,7 +288,7 @@ export function ProgramDeliveryDialog({
                     type="datetime-local"
                     value={endsAt}
                     onChange={(event) => setEndsAt(event.target.value)}
-                    className="h-10 bg-background/70 border-input/60 text-foreground"
+                    className="h-10 bg-background border-input text-foreground"
                   />
                 </div>
                 <div className="grid gap-2">
@@ -297,10 +297,10 @@ export function ProgramDeliveryDialog({
                     value={mode}
                     onValueChange={(value) => setMode(value as BatchMode)}
                   >
-                    <SelectTrigger id="session-mode" className="h-10 bg-background/70 border-input/60 text-foreground">
+                    <SelectTrigger id="session-mode" className="h-10 bg-background border-input text-foreground">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-card/95 border-border/60">
+                    <SelectContent className="bg-card border-border">
                       <SelectItem value="ONLINE">Online</SelectItem>
                       <SelectItem value="OFFLINE">Offline</SelectItem>
                       <SelectItem value="HYBRID">Hybrid</SelectItem>
@@ -317,10 +317,10 @@ export function ProgramDeliveryDialog({
                       setMentorMode(value as MentorMode)
                     }
                   >
-                    <SelectTrigger id="mentor-assignment-mode" className="h-10 bg-background/70 border-input/60 text-foreground">
+                    <SelectTrigger id="mentor-assignment-mode" className="h-10 bg-background border-input text-foreground">
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent className="bg-card/95 border-border/60">
+                    <SelectContent className="bg-card border-border">
                       <SelectItem value="ADMIN">Ditentukan admin</SelectItem>
                       <SelectItem value="STUDENT">Dipilih peserta</SelectItem>
                       <SelectItem value="HYBRID">
@@ -337,7 +337,7 @@ export function ProgramDeliveryDialog({
                     min="1"
                     value={capacity}
                     onChange={(event) => setCapacity(event.target.value)}
-                    className="h-10 bg-background/70 border-input/60 text-foreground"
+                    className="h-10 bg-background border-input text-foreground"
                   />
                 </div>
                 <div className="grid gap-2">
@@ -347,7 +347,7 @@ export function ProgramDeliveryDialog({
                     required={mode !== "ONLINE"}
                     value={location}
                     onChange={(event) => setLocation(event.target.value)}
-                    className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                    className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
                 <div className="grid gap-2 md:col-span-2">
@@ -358,7 +358,7 @@ export function ProgramDeliveryDialog({
                     required={mode !== "OFFLINE"}
                     value={meetingUrl}
                     onChange={(event) => setMeetingUrl(event.target.value)}
-                    className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                    className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
                 <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 md:col-span-2">
@@ -380,7 +380,7 @@ export function ProgramDeliveryDialog({
               {sessions.map((session) => (
                 <article
                   key={session.id}
-                  className="rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-4 hover:border-primary/40 transition-colors"
+                  className="rounded-xl border border-border bg-card p-4 hover:border-primary/40 transition-colors"
                 >
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex gap-3">
@@ -443,7 +443,7 @@ export function ProgramDeliveryDialog({
                 </article>
               ))}
               {sessions.length === 0 && !loading && (
-                <p className="rounded-2xl border border-dashed border-border/80 p-8 text-center text-sm text-muted-foreground">
+                <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
                   Belum ada sesi pada Batch ini.
                 </p>
               )}

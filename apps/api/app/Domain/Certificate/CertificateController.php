@@ -3,6 +3,7 @@
 namespace App\Domain\Certificate;
 
 use App\Http\Controllers\Controller;
+use App\Models\CertificateTemplate;
 use App\Models\ExamAttempt;
 use App\Models\ProgramAccess;
 use App\Models\ProgramCertificate;
@@ -20,7 +21,7 @@ class CertificateController extends Controller
      */
     public function verify(string $certificateNumber): JsonResponse
     {
-        $certificate = ProgramCertificate::with(['programAccess.user', 'programAccess.program'])
+        $certificate = ProgramCertificate::with(['programAccess.user', 'programAccess.program', 'template'])
             ->where('certificate_number', $certificateNumber)
             ->first();
 
@@ -31,7 +32,11 @@ class CertificateController extends Controller
             ], 404);
         }
 
-        $isValid = $certificate->revoked_at === null;
+        $approvalStatus = $certificate->approval_status ?? 'approved';
+        $isValid = $certificate->revoked_at === null && $approvalStatus === 'approved';
+        $statusLabel = $certificate->revoked_at !== null
+            ? 'REVOKED'
+            : ($approvalStatus === 'approved' ? 'VALID' : 'PENDING_APPROVAL');
         $snapshot = $certificate->snapshot ?? [];
 
         return response()->json([
@@ -39,11 +44,15 @@ class CertificateController extends Controller
             'data' => [
                 'certificate_number' => $certificate->certificate_number,
                 'is_valid' => $isValid,
-                'status' => $isValid ? 'VALID' : 'REVOKED',
+                'status' => $statusLabel,
+                'approval_status' => $approvalStatus,
                 'student_name' => $snapshot['user_name'] ?? $certificate->programAccess?->user?->name ?? 'Student',
                 'program_name' => $snapshot['program_name'] ?? $certificate->programAccess?->program?->name ?? 'Program Arkanin',
                 'batch_name' => $snapshot['batch_name'] ?? $certificate->programAccess?->batch?->name ?? 'Batch Standar',
+                'signer_name' => $snapshot['signer_name'] ?? $certificate->template?->signer_name,
+                'signer_title' => $snapshot['signer_title'] ?? $certificate->template?->signer_title,
                 'issued_at' => $certificate->issued_at,
+                'approved_at' => $certificate->approved_at,
                 'revoked_at' => $certificate->revoked_at,
                 'verification_url' => url("/certificates/verify/{$certificate->certificate_number}"),
             ],
@@ -64,15 +73,28 @@ class CertificateController extends Controller
             ->where('user_id', $user->id)
             ->firstOrFail();
 
-        // 1. Evaluate CBT Score Requirement (passing score >= 60)
+        // Resolve active Certificate Template (program-specific or global fallback)
+        $template = CertificateTemplate::where('row_status', 1)
+            ->where('is_active', true)
+            ->where(function ($q) use ($access) {
+                $q->where('program_id', $access->program_id)->orWhereNull('program_id');
+            })
+            ->orderByRaw('CASE WHEN program_id IS NOT NULL THEN 0 ELSE 1 END')
+            ->latest('id')
+            ->first();
+
+        $minCbt = $template ? (float) $template->min_cbt_score : 60.0;
+        $minAttendance = $template ? (float) $template->min_attendance_percentage : 80.0;
+
+        // 1. Evaluate CBT Score Requirement
         $latestAttempt = ExamAttempt::whereHas('session', fn ($q) => $q->where('program_access_id', $access->id))
             ->orderByDesc('score_total')
             ->first();
 
         $cbtScore = $latestAttempt ? (float) $latestAttempt->score_total : 0.0;
-        $cbtPassed = $cbtScore >= 60.0;
+        $cbtPassed = $cbtScore >= $minCbt;
 
-        // 2. Evaluate Attendance Requirement (presensi >= 80%)
+        // 2. Evaluate Attendance Requirement
         $totalSessions = 0;
         $presentSessions = 0;
 
@@ -84,19 +106,23 @@ class CertificateController extends Controller
         }
 
         $attendanceRate = $totalSessions > 0 ? round(($presentSessions / $totalSessions) * 100, 1) : 100.0;
-        $attendancePassed = $attendanceRate >= 80.0;
+        $attendancePassed = $attendanceRate >= $minAttendance;
 
         $isEligible = $cbtPassed && $attendancePassed;
 
-        // Find or Auto-Issue Certificate if eligible
+        // Find or Issue Certificate (pending manual validation vs immediate approved based on template)
         $certificate = ProgramCertificate::where('program_access_id', $access->id)->first();
 
         if (! $certificate && $isEligible) {
-            $uniqueSerial = 'ARK-CERT-' . date('Ym') . '-' . strtoupper(Str::random(6));
+            $uniqueSerial = CertificateTemplate::formatSerial($template);
+            $requiresManual = $template ? $template->requires_manual_approval : true;
+            $approvalStatus = $requiresManual ? 'pending' : 'approved';
 
             $certificate = ProgramCertificate::create([
                 'program_access_id' => $access->id,
+                'certificate_template_id' => $template?->id,
                 'certificate_number' => $uniqueSerial,
+                'approval_status' => $approvalStatus,
                 'snapshot' => [
                     'user_id' => $user->id,
                     'user_name' => $user->name,
@@ -106,8 +132,11 @@ class CertificateController extends Controller
                     'batch_name' => $access->batch?->name ?? 'Reguler',
                     'cbt_score' => $cbtScore,
                     'attendance_rate' => $attendanceRate,
+                    'signer_name' => $template?->signer_name ?? 'Direktur Akademik Arkanin',
+                    'signer_title' => $template?->signer_title ?? 'Academic Director',
                 ],
                 'issued_at' => now(),
+                'approved_at' => $requiresManual ? null : now(),
             ]);
         }
 
@@ -117,10 +146,10 @@ class CertificateController extends Controller
                 'is_eligible' => $isEligible,
                 'criteria' => [
                     'cbt_score' => $cbtScore,
-                    'cbt_passing_grade' => 60,
+                    'cbt_passing_grade' => $minCbt,
                     'cbt_passed' => $cbtPassed,
                     'attendance_rate' => $attendanceRate,
-                    'attendance_min_required' => 80,
+                    'attendance_min_required' => $minAttendance,
                     'attendance_passed' => $attendancePassed,
                     'total_sessions' => $totalSessions,
                     'present_sessions' => $presentSessions,
@@ -128,8 +157,10 @@ class CertificateController extends Controller
                 'certificate' => $certificate ? [
                     'id' => $certificate->id,
                     'certificate_number' => $certificate->certificate_number,
+                    'approval_status' => $certificate->approval_status ?? 'approved',
                     'issued_at' => $certificate->issued_at,
-                    'is_valid' => $certificate->revoked_at === null,
+                    'approved_at' => $certificate->approved_at,
+                    'is_valid' => $certificate->revoked_at === null && ($certificate->approval_status ?? 'approved') === 'approved',
                     'student_name' => $user->name,
                     'program_name' => $access->program?->name,
                     'batch_name' => $access->batch?->name,
@@ -155,10 +186,12 @@ class CertificateController extends Controller
             ->map(fn ($cert) => [
                 'id' => $cert->id,
                 'certificate_number' => $cert->certificate_number,
+                'approval_status' => $cert->approval_status ?? 'approved',
                 'program_name' => $cert->programAccess?->program?->name ?? $cert->snapshot['program_name'] ?? 'Program',
                 'batch_name' => $cert->programAccess?->batch?->name ?? $cert->snapshot['batch_name'] ?? 'Batch',
                 'issued_at' => $cert->issued_at,
-                'is_valid' => $cert->revoked_at === null,
+                'approved_at' => $cert->approved_at,
+                'is_valid' => $cert->revoked_at === null && ($cert->approval_status ?? 'approved') === 'approved',
                 'snapshot' => $cert->snapshot,
                 'verification_url' => url("/certificates/verify/{$cert->certificate_number}"),
             ]);

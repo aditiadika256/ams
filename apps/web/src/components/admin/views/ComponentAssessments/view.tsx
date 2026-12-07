@@ -287,7 +287,7 @@ export default function ComponentAssessmentsView() {
   return (
     <div className="p-4 sm:p-6 md:p-8 max-w-7xl mx-auto space-y-6">
       {/* Header section */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
@@ -304,21 +304,21 @@ export default function ComponentAssessmentsView() {
           </p>
         </div>
 
-        <Button onClick={handleOpenCreate} className="w-full sm:w-auto min-h-11 sm:min-h-10 gap-2 shrink-0 shadow-sm">
+        <Button onClick={handleOpenCreate} className="w-full sm:w-auto min-h-11 sm:min-h-10 gap-2 shrink-0">
           <Plus className="size-4" />
           Rancang Paket Blueprint
         </Button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between rounded-2xl border border-border/60 bg-card/85 p-4 shadow-sm backdrop-blur-xl">
+      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between rounded-xl border border-border bg-card p-4">
         <div className="relative w-full sm:w-80">
           <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
           <Input
             placeholder="Cari nama paket blueprint..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+            className="pl-9 h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
           />
         </div>
 
@@ -328,7 +328,7 @@ export default function ComponentAssessmentsView() {
             value={visualFilter}
             aria-label="Filter visual mode ujian"
             onChange={(e) => setVisualFilter(e.target.value)}
-            className="w-full sm:w-auto h-10 rounded-xl border border-input/60 bg-background/70 px-3 text-xs font-medium text-foreground shadow-sm transition focus:outline-none focus:ring-2 focus:ring-ring/40"
+            className="w-full sm:w-auto h-10 rounded-xl border border-input bg-background px-3 text-xs font-medium text-foreground transition focus:outline-none focus:ring-2 focus:ring-ring/40"
           >
             <option value="all">Semua Tampilan</option>
             <option value="cpns">CPNS (BKN Style)</option>
@@ -346,13 +346,13 @@ export default function ComponentAssessmentsView() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-52 rounded-2xl border border-border/60 bg-card/40 p-5 animate-pulse"
+              className="h-52 rounded-xl border border-border bg-card p-5 animate-pulse"
             />
           ))}
         </div>
       ) : blueprints.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border/80 p-8 sm:p-12 text-center bg-card/40 backdrop-blur-sm">
-          <div className="mx-auto size-14 rounded-2xl bg-muted/60 flex items-center justify-center text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border p-8 sm:p-12 text-center bg-card">
+          <div className="mx-auto size-14 rounded-xl bg-muted flex items-center justify-center text-muted-foreground">
             <Boxes className="size-7" />
           </div>
           <h3 className="mt-3 text-base font-semibold text-foreground">
@@ -370,7 +370,7 @@ export default function ComponentAssessmentsView() {
           {blueprints.map((bp) => (
             <div
               key={bp.id}
-              className="group flex flex-col justify-between rounded-2xl border border-border/60 bg-card/85 p-5 shadow-sm backdrop-blur-xl transition-all duration-200 hover:shadow-md hover:border-primary/40"
+              className="group flex flex-col justify-between rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:border-primary/40"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -396,7 +396,7 @@ export default function ComponentAssessmentsView() {
                 </div>
 
                 {/* Sub-sections summary */}
-                <div className="mt-4 pt-3 border-t border-border/60">
+                <div className="mt-4 pt-3 border-t border-border">
                   <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
                     Struktur Seksi ({bp.sections?.length ?? 0}):
                   </span>
@@ -404,7 +404,7 @@ export default function ComponentAssessmentsView() {
                     {bp.sections?.slice(0, 3).map((s) => (
                       <div
                         key={s.id}
-                        className="flex items-center justify-between text-xs text-foreground bg-muted/40 border border-border/40 px-2.5 py-1 rounded-lg"
+                        className="flex items-center justify-between text-xs text-foreground bg-muted border border-border px-2.5 py-1 rounded-lg"
                       >
                         <span className="truncate">{s.subject}</span>
                         <span className="text-[10px] text-muted-foreground font-medium shrink-0">
@@ -421,7 +421,7 @@ export default function ComponentAssessmentsView() {
                 </div>
               </div>
 
-              <div className="mt-5 pt-3 border-t border-border/60 flex items-center justify-between">
+              <div className="mt-5 pt-3 border-t border-border flex items-center justify-between">
                 <span className="text-[10px] text-muted-foreground">ID #{bp.id}</span>
                 <div className="flex items-center gap-1">
                   <Button
@@ -451,7 +451,7 @@ export default function ComponentAssessmentsView() {
 
       {/* Blueprint Builder Modal Dialog */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto border border-border bg-card">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold flex items-center gap-2 text-foreground">
               <Boxes className="size-5 text-primary" />
@@ -472,7 +472,7 @@ export default function ComponentAssessmentsView() {
                   placeholder="Contoh: Paket Tryout SKD Kedinasan & CPNS 2026"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="text-xs h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                  className="text-xs h-10 bg-background border-input text-foreground placeholder:text-muted-foreground"
                 />
               </div>
 
@@ -485,7 +485,7 @@ export default function ComponentAssessmentsView() {
                   aria-label="Pilih visual mode antarmuka ujian"
                   value={visualMode}
                   onChange={(e) => setVisualMode(e.target.value as any)}
-                  className="w-full h-10 rounded-xl border border-input/60 bg-background/70 px-3 text-xs font-medium text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
+                  className="w-full h-10 rounded-xl border border-input bg-background px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
                 >
                   <option value="cpns">CPNS (Sistem CAT BKN)</option>
                   <option value="utbk">UTBK / SNBT (Sub-tes Terjeda)</option>
@@ -504,7 +504,7 @@ export default function ComponentAssessmentsView() {
                   aria-label="Pilih rumus penskoran ujian"
                   value={scoringMode}
                   onChange={(e) => setScoringMode(e.target.value as any)}
-                  className="w-full h-10 rounded-xl border border-input/60 bg-background/70 px-3 text-xs font-medium text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring/40"
+                  className="w-full h-10 rounded-xl border border-input bg-background px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
                 >
                   <option value="same_weight">Same Weight (Bobot Rata)</option>
                   <option value="scale_tkp">Skala 1–5 (TKP CPNS)</option>
@@ -523,11 +523,11 @@ export default function ComponentAssessmentsView() {
                   min={1}
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                  className="text-xs h-10 bg-background/70 border-input/60 text-foreground"
+                  className="text-xs h-10 bg-background border-input text-foreground"
                 />
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-border/60 p-3 bg-muted/30">
+              <div className="flex items-center justify-between rounded-xl border border-border p-3 bg-muted">
                 <div>
                   <span className="text-xs font-medium block text-foreground">Negative Marking</span>
                   <span className="text-[10px] text-muted-foreground">Penalti nilai (-1 salah, +4 benar)</span>
@@ -537,7 +537,7 @@ export default function ComponentAssessmentsView() {
             </div>
 
             {/* Multi-Section Drag-and-Drop / Builder */}
-            <div className="space-y-3 pt-3 border-t border-border/60">
+            <div className="space-y-3 pt-3 border-t border-border">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
@@ -557,7 +557,7 @@ export default function ComponentAssessmentsView() {
                 {sections.map((sec, idx) => (
                   <div
                     key={idx}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border/60 bg-muted/20 p-3.5 shadow-sm"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-muted p-3.5"
                   >
                     <div className="flex items-center gap-2.5 flex-1">
                       {/* Reorder arrows */}
@@ -593,7 +593,7 @@ export default function ComponentAssessmentsView() {
                             updated[idx].subject = e.target.value;
                             setSections(updated);
                           }}
-                          className="h-9 text-xs font-semibold bg-background/70 border-input/60 text-foreground"
+                          className="h-9 text-xs font-semibold bg-background border-input text-foreground"
                         />
                       </div>
                     </div>
@@ -607,7 +607,7 @@ export default function ComponentAssessmentsView() {
                           updated[idx].transition_mode = e.target.value as any;
                           setSections(updated);
                         }}
-                        className="h-9 rounded-lg border border-input/60 bg-background/70 px-2 text-[11px] text-foreground focus:ring-1 focus:ring-ring/40"
+                        className="h-9 rounded-lg border border-input bg-background px-2 text-[11px] text-foreground focus:ring-1 focus:ring-ring/40"
                       >
                         <option value="direct_continuous">Langsung Lanjut</option>
                         <option value="intermission_break">Jeda Terjadwal</option>
@@ -625,7 +625,7 @@ export default function ComponentAssessmentsView() {
                           updated[idx].num_questions = Number(e.target.value);
                           setSections(updated);
                         }}
-                        className="h-9 w-16 text-xs text-center bg-background/70 border-input/60 text-foreground"
+                        className="h-9 w-16 text-xs text-center bg-background border-input text-foreground"
                       />
 
                       <Button

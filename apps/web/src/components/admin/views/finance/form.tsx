@@ -28,10 +28,10 @@ export function TransactionForm({ newTransaction, setNewTransaction, handleCreat
               value={newTransaction.type} 
               onValueChange={(val: any) => setNewTransaction({...newTransaction, type: val})}
             >
-              <SelectTrigger id="type" className="w-full bg-background/70 border-input/60 text-foreground">
+              <SelectTrigger id="type" className="w-full bg-background border-input text-foreground">
                 <SelectValue placeholder="Select type" />
               </SelectTrigger>
-              <SelectContent className="bg-popover border-border/60 text-popover-foreground">
+              <SelectContent className="bg-popover border-border text-popover-foreground">
                 <SelectItem value="income">Income</SelectItem>
                 <SelectItem value="expense">Expense</SelectItem>
               </SelectContent>
@@ -43,7 +43,7 @@ export function TransactionForm({ newTransaction, setNewTransaction, handleCreat
           <Label htmlFor="category" className="text-xs sm:text-right font-medium text-foreground">Category</Label>
           <Input 
             id="category" 
-            className="sm:col-span-3 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" 
+            className="sm:col-span-3 bg-background border-input text-foreground placeholder:text-muted-foreground" 
             placeholder="e.g. Sales, Salary, Rent"
             value={newTransaction.category}
             onChange={(e) => setNewTransaction({...newTransaction, category: e.target.value})}
@@ -55,7 +55,7 @@ export function TransactionForm({ newTransaction, setNewTransaction, handleCreat
           <Input 
             id="amount" 
             type="number" 
-            className="sm:col-span-3 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" 
+            className="sm:col-span-3 bg-background border-input text-foreground placeholder:text-muted-foreground" 
             placeholder="0"
             value={newTransaction.amount}
             onChange={(e) => setNewTransaction({...newTransaction, amount: e.target.value})}
@@ -67,7 +67,7 @@ export function TransactionForm({ newTransaction, setNewTransaction, handleCreat
           <Input 
             id="date" 
             type="date" 
-            className="sm:col-span-3 bg-background/70 border-input/60 text-foreground"
+            className="sm:col-span-3 bg-background border-input text-foreground"
             value={newTransaction.transaction_date}
             onChange={(e) => setNewTransaction({...newTransaction, transaction_date: e.target.value})}
           />
@@ -77,7 +77,7 @@ export function TransactionForm({ newTransaction, setNewTransaction, handleCreat
           <Label htmlFor="desc" className="text-xs sm:text-right font-medium text-foreground">Desc</Label>
           <Input 
             id="desc" 
-            className="sm:col-span-3 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" 
+            className="sm:col-span-3 bg-background border-input text-foreground placeholder:text-muted-foreground" 
             placeholder="Optional description"
             value={newTransaction.description}
             onChange={(e) => setNewTransaction({...newTransaction, description: e.target.value})}
@@ -85,7 +85,7 @@ export function TransactionForm({ newTransaction, setNewTransaction, handleCreat
         </div>
       </div>
 
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4 border-t border-border/60">
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4 border-t border-border">
         <Button
           type="button"
           onClick={handleCreateTransaction}

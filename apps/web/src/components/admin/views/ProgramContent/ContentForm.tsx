@@ -94,22 +94,22 @@ export function ContentForm({ handler, initial, loading, uploadProgress, canPubl
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-2">
           <Label htmlFor="content-title" className="text-foreground">Judul</Label>
-          <Input id="content-title" required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+          <Input id="content-title" required maxLength={180} value={title} onChange={(event) => setTitle(event.target.value)} className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground" />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="content-slug" className="text-foreground">Slug (opsional)</Label>
-          <Input id="content-slug" maxLength={190} value={slug} onChange={(event) => setSlug(event.target.value.toLowerCase().replace(/\s+/g, '-'))} placeholder="Dibuat otomatis dari judul" className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+          <Input id="content-slug" maxLength={190} value={slug} onChange={(event) => setSlug(event.target.value.toLowerCase().replace(/\s+/g, '-'))} placeholder="Dibuat otomatis dari judul" className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground" />
         </div>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="content-summary" className="text-foreground">Ringkasan (opsional)</Label>
-        <textarea id="content-summary" maxLength={5000} value={summary} onChange={(event) => setSummary(event.target.value)} className="min-h-20 rounded-xl border border-input/60 bg-background/70 px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+        <textarea id="content-summary" maxLength={5000} value={summary} onChange={(event) => setSummary(event.target.value)} className="min-h-20 rounded-xl border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
       </div>
 
       {bodyHandlers.includes(handler) && (
         <div className="grid gap-2">
           <Label htmlFor="content-body" className="text-foreground">Isi</Label>
-          <textarea id="content-body" maxLength={100000} value={body} onChange={(event) => setBody(event.target.value)} className="min-h-48 rounded-xl border border-input/60 bg-background/70 px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+          <textarea id="content-body" maxLength={100000} value={body} onChange={(event) => setBody(event.target.value)} className="min-h-48 rounded-xl border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
           <p className="text-xs text-muted-foreground">Disimpan sebagai teks aman; HTML mentah tidak dirender.</p>
         </div>
       )}
@@ -117,7 +117,7 @@ export function ContentForm({ handler, initial, loading, uploadProgress, canPubl
       {urlHandlers.includes(handler) && (
         <div className="grid gap-2">
           <Label htmlFor="content-url" className="text-foreground">URL HTTPS {handler === 'VIDEO' ? '(opsional bila memakai file)' : ''}</Label>
-          <Input id="content-url" type="url" value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder="https://" className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+          <Input id="content-url" type="url" value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder="https://" className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground" />
           <p className="text-xs text-muted-foreground">Iframe hanya menerima host yang masuk allowlist server.</p>
         </div>
       )}
@@ -127,7 +127,7 @@ export function ContentForm({ handler, initial, loading, uploadProgress, canPubl
           <Label htmlFor="content-file" className="text-foreground">File privat {handler === 'VIDEO' ? '(opsional bila memakai URL)' : ''}</Label>
           {canUpload ? (
             <>
-              <label htmlFor="content-file" className="flex min-h-24 cursor-pointer items-center justify-center rounded-xl border border-dashed border-border/80 bg-background/40 px-4 text-center text-sm text-foreground hover:bg-muted/40 transition-colors">
+              <label htmlFor="content-file" className="flex min-h-24 cursor-pointer items-center justify-center rounded-xl border border-dashed border-border bg-background px-4 text-center text-sm text-foreground hover:bg-muted transition-colors">
                 <span>
                   <FileUp className="mx-auto mb-2 size-5 text-primary" />
                   {mediaName || 'Pilih file untuk diunggah'}
@@ -137,7 +137,7 @@ export function ContentForm({ handler, initial, loading, uploadProgress, canPubl
               <input id="content-file" type="file" className="sr-only" disabled={loading} onChange={(event) => void upload(event.target.files?.[0])} />
             </>
           ) : (
-            <p className="rounded-xl border border-dashed border-border/80 p-3 text-sm text-muted-foreground">Anda tidak memiliki izin untuk mengunggah file baru.</p>
+            <p className="rounded-xl border border-dashed border-border p-3 text-sm text-muted-foreground">Anda tidak memiliki izin untuk mengunggah file baru.</p>
           )}
         </div>
       )}
@@ -145,7 +145,7 @@ export function ContentForm({ handler, initial, loading, uploadProgress, canPubl
       {handler === 'FORM' && (
         <div className="grid gap-2">
           <Label htmlFor="content-form-schema" className="text-foreground">Fields form</Label>
-          <textarea id="content-form-schema" value={formSchema} spellCheck={false} onChange={(event) => setFormSchema(event.target.value)} className="min-h-52 rounded-xl border border-input/60 bg-muted/40 px-3 py-3 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" aria-invalid={Boolean(schemaError)} />
+          <textarea id="content-form-schema" value={formSchema} spellCheck={false} onChange={(event) => setFormSchema(event.target.value)} className="min-h-52 rounded-xl border border-input bg-muted px-3 py-3 font-mono text-xs text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" aria-invalid={Boolean(schemaError)} />
           {schemaError ? <p role="alert" className="text-sm text-destructive">{schemaError}</p> : <p className="text-xs text-muted-foreground">Type: text, textarea, email, number, select, checkbox, atau date. Select memerlukan options.</p>}
         </div>
       )}
@@ -155,8 +155,8 @@ export function ContentForm({ handler, initial, loading, uploadProgress, canPubl
           <Label htmlFor="content-status" className="text-foreground">Status</Label>
           {canPublish ? (
             <Select value={status} onValueChange={(value) => setStatus(value as ComponentContentStatus)}>
-              <SelectTrigger id="content-status" className="min-h-10 bg-background/70 border-input/60 text-foreground"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-card/95 border-border/60">
+              <SelectTrigger id="content-status" className="min-h-10 bg-background border-input text-foreground"><SelectValue /></SelectTrigger>
+              <SelectContent className="bg-card border-border">
                 <SelectItem value="DRAFT">Draft</SelectItem>
                 <SelectItem value="PUBLISHED">Published</SelectItem>
               </SelectContent>
@@ -169,14 +169,14 @@ export function ContentForm({ handler, initial, loading, uploadProgress, canPubl
         </div>
         <div className="grid gap-2">
           <Label htmlFor="content-order" className="text-foreground">Urutan</Label>
-          <Input id="content-order" type="number" min="0" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="h-10 bg-background/70 border-input/60 text-foreground" />
+          <Input id="content-order" type="number" min="0" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="h-10 bg-background border-input text-foreground" />
         </div>
       </div>
       <div className="grid gap-2">
         <Label htmlFor="content-reason" className="text-foreground">Alasan perubahan</Label>
-        <Input id="content-reason" required minLength={5} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Contoh: Menambahkan panduan onboarding" className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+        <Input id="content-reason" required minLength={5} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Contoh: Menambahkan panduan onboarding" className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground" />
       </div>
-      <div className="flex flex-col-reverse gap-2 border-t border-border/60 pt-5 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-2 border-t border-border pt-5 sm:flex-row sm:justify-end">
         <Button type="button" variant="ghost" className="w-full sm:w-auto min-h-11 sm:min-h-10 text-xs" onClick={onCancel}>Batal</Button>
         <Button type="submit" className="w-full sm:w-auto min-h-11 sm:min-h-10 text-xs font-medium" disabled={loading}>{loading ? 'Menyimpan...' : 'Simpan isi'}</Button>
       </div>

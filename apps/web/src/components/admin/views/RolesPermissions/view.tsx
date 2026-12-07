@@ -211,12 +211,12 @@ export default function RolesPermissionsView() {
         </div>
         <Dialog open={isAddRoleOpen} onOpenChange={setIsAddRoleOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-sm w-full sm:w-auto min-h-11 sm:min-h-10 text-xs font-medium">
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 w-full sm:w-auto min-h-11 sm:min-h-10 text-xs font-medium">
               <Plus className="h-4 w-4 mr-2" />
               <span>Tambah Role Baru</span>
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-md border border-border/60 bg-card/95 backdrop-blur-xl">
+          <DialogContent className="sm:max-w-md border border-border bg-card">
             <DialogHeader>
               <DialogTitle className="text-foreground">Add New Role</DialogTitle>
             </DialogHeader>
@@ -234,7 +234,7 @@ export default function RolesPermissionsView() {
         <motion.div variants={itemVariants} className="md:col-span-1">
           <GlassCard className="h-full relative overflow-hidden">
             <div className="absolute inset-0 bg-primary/5" />
-          <GlassCardHeader className="relative z-10 flex flex-row items-center justify-between pb-2 border-b border-border/60">
+          <GlassCardHeader className="relative z-10 flex flex-row items-center justify-between pb-2 border-b border-border">
             <GlassCardTitle className="flex items-center gap-2">
               <Shield className="h-5 w-5 text-primary" />
               Daftar Role
@@ -248,7 +248,7 @@ export default function RolesPermissionsView() {
               else setSelectedRoleId(null);
             }} className="w-full flex flex-col h-full">
               <div className="px-6 pt-4">
-                <TabsList className="w-full bg-muted/50 border border-border/60">
+                <TabsList className="w-full bg-muted border border-border">
                   <TabsTrigger value="web" className="flex-1 data-[state=active]:bg-background data-[state=active]:text-foreground">Akses Web</TabsTrigger>
                   <TabsTrigger value="sanctum" className="flex-1 data-[state=active]:bg-background data-[state=active]:text-foreground">Akses API</TabsTrigger>
                 </TabsList>
@@ -261,7 +261,7 @@ export default function RolesPermissionsView() {
                     variant={selectedRoleId === r.id ? 'default' : 'outline'}
                     className={`w-full justify-start transition-all duration-200 text-xs min-h-10 ${selectedRoleId === r.id
                       ? 'bg-primary/10 border-primary/40 text-primary font-medium hover:bg-primary/15'
-                      : 'bg-card/60 hover:bg-muted/40 border-border/60 text-foreground'
+                      : 'bg-card hover:bg-muted border-border text-foreground'
                       }`}
                     onClick={() => setSelectedRoleId(r.id)}
                   >
@@ -281,7 +281,7 @@ export default function RolesPermissionsView() {
       <motion.div variants={itemVariants} className="md:col-span-2">
         <GlassCard className="h-full relative overflow-hidden">
           <div className="absolute inset-0 bg-primary/5" />
-          <GlassCardHeader className="relative z-10 border-b border-border/60">
+          <GlassCardHeader className="relative z-10 border-b border-border">
             <GlassCardTitle className="flex items-center gap-2">
               <Lock className="h-5 w-5 text-primary" />
               Permissions Management
@@ -294,7 +294,7 @@ export default function RolesPermissionsView() {
               </div>
             ) : selectedRole ? (
               <div className="space-y-6">
-                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 border border-border/60">
+                <div className="flex items-center justify-between p-4 rounded-xl bg-muted border border-border">
                   <div>
                     <div className="text-sm text-muted-foreground">Selected Role</div>
                     <div className="text-lg font-semibold text-foreground">{selectedRole.name}</div>
@@ -309,10 +309,10 @@ export default function RolesPermissionsView() {
 
                     return (
                       <div key={category} className="space-y-3">
-                        <div className="flex items-center justify-between pb-2 border-b border-border/60">
+                        <div className="flex items-center justify-between pb-2 border-b border-border">
                           <div className="flex items-center gap-3">
                             <h3 className="font-semibold text-primary">{category}</h3>
-                            <Badge variant="outline" className="bg-muted/50 border-border/60 text-foreground text-xs">
+                            <Badge variant="outline" className="bg-muted border-border text-foreground text-xs">
                               {groupSelectedCount} / {perms.length}
                             </Badge>
                           </div>
@@ -334,11 +334,11 @@ export default function RolesPermissionsView() {
                                 whileHover={{ scale: 1.01 }}
                                 whileTap={{ scale: 0.99 }}
                                 className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-all duration-200 ${checked
-                                  ? 'bg-primary/10 border-primary/40 text-primary font-medium shadow-sm'
-                                  : 'bg-muted/30 border-border/60 text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+                                  ? 'bg-primary/10 border-primary/40 text-primary font-medium'
+                                  : 'bg-muted border-border text-muted-foreground hover:bg-muted hover:text-foreground'
                                   }`}
                               >
-                                <div className={`flex items-center justify-center w-5 h-5 rounded border ${checked ? 'bg-primary border-primary' : 'border-input/60'
+                                <div className={`flex items-center justify-center w-5 h-5 rounded border ${checked ? 'bg-primary border-primary' : 'border-input'
                                   }`}>
                                   {checked && <CheckCircle2 className="w-4 h-4 text-primary-foreground" />}
                                 </div>
@@ -358,18 +358,18 @@ export default function RolesPermissionsView() {
                   })}
                 </div>
 
-                <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-border/60">
+                <div className="flex flex-col sm:flex-row justify-end gap-3 pt-6 border-t border-border">
                   <Button
                     variant="outline"
                     onClick={loadData}
-                    className="border-border/60 bg-card hover:bg-muted text-foreground w-full sm:w-auto min-h-11 sm:min-h-10 text-xs"
+                    className="border-border bg-card hover:bg-muted text-foreground w-full sm:w-auto min-h-11 sm:min-h-10 text-xs"
                   >
                     <RotateCcw className="h-4 w-4 mr-2" /> <span>Reset</span>
                   </Button>
                   <Button
                     onClick={savePermissions}
                     disabled={isLoading}
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium shadow-sm w-full sm:w-auto min-h-11 sm:min-h-10 text-xs"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium w-full sm:w-auto min-h-11 sm:min-h-10 text-xs"
                   >
                     <Save className="h-4 w-4 mr-2" /> <span>Save Changes</span>
                   </Button>
