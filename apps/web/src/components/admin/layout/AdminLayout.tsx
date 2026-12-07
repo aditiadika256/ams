@@ -38,7 +38,15 @@ import ComponentLinksView from '../views/ComponentLinks/view';
 import MonitorScheduleEvaluationsView from '../views/MonitorScheduleEvaluations/view';
 import DatabaseManagerView from '../views/DatabaseManager/view';
 import FinanceHoldsView from '../views/FinanceHolds/view';
+import FinanceTransactions from '../views/finance/FinanceTransactions';
+import FinanceInvoices from '../views/finance/FinanceInvoices';
+import FinanceReports from '../views/finance/FinanceReports';
+import FinanceOrdersView from '../views/FinanceOrders/view';
+import StoreCatalogView from '../views/StoreCatalog/view';
+import StoreShipmentsView from '../views/StoreShipments/view';
 import MediaLibraryView from '../views/MediaLibrary/view';
+
+const CMSPagesView = () => <CMSPostsView resource="pages" />;
 
 const ViewMap: Record<string, React.ComponentType<any>> = {
   'dashboard': DashboardView,
@@ -70,10 +78,16 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'component-schedules': ComponentSchedulesView,
   'component-links': ComponentLinksView,
   'database-manager': DatabaseManagerView,
+  'finance-orders': FinanceOrdersView,
+  'finance-invoices': FinanceInvoices,
+  'finance-transactions': FinanceTransactions,
+  'finance-reports': FinanceReports,
   'finance-holds': FinanceHoldsView,
+  'store-catalog': StoreCatalogView,
+  'store-shipments': StoreShipmentsView,
   // Fallbacks or others
   'roles': RolesPermissionsView,
-  'cms-pages': () => <PlaceholderView title="Content Pages" viewKey="cms-pages" />,
+  'cms-pages': CMSPagesView,
   'settings': () => <PlaceholderView title="General Settings" viewKey="settings" />,
 };
 
@@ -81,7 +95,7 @@ const ViewPermissions: Record<string, string[]> = {
   'dashboard': ['view_dashboard_global', 'view_dashboard_branch', 'view_dashboard_finance', 'view_dashboard_learning'],
   'users': ['manage_users_global', 'manage_users_branch'],
   'finance': ['view_finance_analytics'],
-  'cms-posts': ['manage_global_settings'],
+  'cms-posts': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],
   'mentors': ['manage_students', 'view_dashboard_learning'],
   'programs': ['program.view', 'program.create', 'program.update'],
   'tags': ['program-tag.manage'],
@@ -108,8 +122,14 @@ const ViewPermissions: Record<string, string[]> = {
   'component-schedules': ['component-schedule.manage', 'component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'component-links': ['component-link.manage', 'component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'database-manager': ['manage_global_settings'],
+  'finance-orders': ['finance-order.view', 'finance-order.manage', 'view_finance_analytics'],
+  'finance-invoices': ['finance-invoice.view', 'finance-invoice.manage', 'view_finance_analytics'],
+  'finance-transactions': ['finance-transaction.view', 'finance-transaction.approve', 'view_finance_analytics'],
+  'finance-reports': ['finance-report.view', 'finance-report.export', 'view_finance_reports'],
   'finance-holds': ['view_finance_analytics', 'manage_global_settings'],
-  'cms-pages': ['manage_global_settings'],
+  'store-catalog': ['store-catalog.view', 'store-catalog.manage', 'manage_global_settings'],
+  'store-shipments': ['store-shipments.view', 'store-shipments.manage', 'manage_global_settings'],
+  'cms-pages': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],
   'settings': ['manage_global_settings'],
 };
 

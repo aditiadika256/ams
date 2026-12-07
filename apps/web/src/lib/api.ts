@@ -596,6 +596,18 @@ export const apiClient = {
       },
     },
     pages: {
+      list: async (params?: { page?: number; limit?: number; per_page?: number; search?: string; status?: string }) => {
+        const response = await api.get<ApiResponse<any>>('/cms/pages', { params });
+        return response.data;
+      },
+      create: async (payload: { title: string; content: string; status: string; meta_title?: string; meta_description?: string }) => {
+        const response = await api.post<ApiResponse<any>>('/cms/pages', payload);
+        return response.data;
+      },
+      update: async (id: number, payload: { title: string; content: string; status: string; meta_title?: string; meta_description?: string }) => {
+        const response = await api.put<ApiResponse<any>>(`/cms/pages/${id}`, payload);
+        return response.data;
+      },
       remove: async (id: number) => {
         const response = await api.delete<ApiResponse<null>>(`/cms/pages/${id}`);
         return response.data;
@@ -806,6 +818,30 @@ export const apiClient = {
     invoices: {
       remove: async (id: number) => {
         const response = await api.delete(`/finance/invoices/${id}`);
+        return response.data;
+      },
+    },
+    orders: {
+      list: async (params?: { status?: string; search?: string; page?: number; per_page?: number }) => {
+        const response = await api.get<{
+          success: boolean;
+          message: string;
+          data: any[];
+          meta?: {
+            current_page: number;
+            last_page: number;
+            per_page: number;
+            total: number;
+          };
+        }>('/finance/orders', { params });
+        return response.data;
+      },
+      confirmPaid: async (id: number) => {
+        const response = await api.post<ApiResponse<any>>(`/finance/orders/${id}/confirm`);
+        return response.data;
+      },
+      updateStatus: async (id: number, status: 'pending' | 'failed' | 'expired') => {
+        const response = await api.patch<ApiResponse<any>>(`/finance/orders/${id}/status`, { status });
         return response.data;
       },
     },

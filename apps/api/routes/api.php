@@ -136,7 +136,7 @@ Route::prefix('v1')->group(function () {
     Route::post('exams/{attempt}/heartbeat', [\App\Domain\CBT\ProctorController::class, 'heartbeat'])->middleware('auth:sanctum');
 
     // CMS
-    Route::prefix('cms')->middleware(['auth:sanctum', 'permission:manage_global_settings'])->group(function () {
+    Route::prefix('cms')->middleware(['auth:sanctum', 'permission:manage_cms_content|publish_cms_content|manage_global_settings'])->group(function () {
         Route::apiResource('posts', \App\Domain\CMS\PostController::class);
         Route::apiResource('pages', \App\Domain\CMS\PageController::class);
     });
@@ -255,12 +255,18 @@ Route::prefix('v1')->group(function () {
 
         // Store Admin (Products CRUD & Order Management)
         Route::prefix('store')->group(function () {
-            Route::get('products', [\App\Domain\Store\StoreAdminController::class, 'productIndex']);
-            Route::post('products', [\App\Domain\Store\StoreAdminController::class, 'productStore']);
-            Route::put('products/{id}', [\App\Domain\Store\StoreAdminController::class, 'productUpdate']);
-            Route::delete('products/{id}', [\App\Domain\Store\StoreAdminController::class, 'productDestroy']);
-            Route::get('orders', [\App\Domain\Store\StoreAdminController::class, 'orderIndex']);
-            Route::patch('orders/{id}/status', [\App\Domain\Store\StoreAdminController::class, 'orderUpdateStatus']);
+            Route::get('products', [\App\Domain\Store\StoreAdminController::class, 'productIndex'])
+                ->middleware('permission:store-catalog.view|store-catalog.manage|manage_global_settings');
+            Route::post('products', [\App\Domain\Store\StoreAdminController::class, 'productStore'])
+                ->middleware('permission:store-catalog.manage|manage_global_settings');
+            Route::put('products/{id}', [\App\Domain\Store\StoreAdminController::class, 'productUpdate'])
+                ->middleware('permission:store-catalog.manage|manage_global_settings');
+            Route::delete('products/{id}', [\App\Domain\Store\StoreAdminController::class, 'productDestroy'])
+                ->middleware('permission:store-catalog.manage|manage_global_settings');
+            Route::get('orders', [\App\Domain\Store\StoreAdminController::class, 'orderIndex'])
+                ->middleware('permission:store-shipments.view|store-shipments.manage|manage_global_settings');
+            Route::patch('orders/{id}/status', [\App\Domain\Store\StoreAdminController::class, 'orderUpdateStatus'])
+                ->middleware('permission:store-shipments.manage|manage_global_settings');
         });
     });
 
@@ -302,36 +308,57 @@ Route::prefix('v1')->group(function () {
     // Learning Extensions: Available Time, Schedule Component, Class Sessions, Evaluations & External Links
     Route::prefix('learning')->middleware('auth:sanctum')->group(function () {
         // Schedule Tool > Available Time (Admin & Bulk Generator)
-        Route::get('available-times', [\App\Domain\Learning\ScheduleController::class, 'adminIndex']);
-        Route::post('available-times/bulk-generate', [\App\Domain\Learning\ScheduleController::class, 'bulkGenerate']);
-        Route::patch('available-times/{id}', [\App\Domain\Learning\ScheduleController::class, 'updateAdmin']);
-        Route::delete('available-times/{id}', [\App\Domain\Learning\ScheduleController::class, 'destroyAdmin']);
+        Route::get('available-times', [\App\Domain\Learning\ScheduleController::class, 'adminIndex'])
+            ->middleware('permission:schedule-available-time.view|schedule-available-time.manage|view_dashboard_learning');
+        Route::post('available-times/bulk-generate', [\App\Domain\Learning\ScheduleController::class, 'bulkGenerate'])
+            ->middleware('permission:schedule-available-time.manage');
+        Route::patch('available-times/{id}', [\App\Domain\Learning\ScheduleController::class, 'updateAdmin'])
+            ->middleware('permission:schedule-available-time.manage');
+        Route::delete('available-times/{id}', [\App\Domain\Learning\ScheduleController::class, 'destroyAdmin'])
+            ->middleware('permission:schedule-available-time.manage');
 
         // Component Tool > Schedule Component Definitions
-        Route::get('components/schedules', [\App\Domain\Learning\ScheduleComponentController::class, 'index']);
-        Route::post('components/schedules', [\App\Domain\Learning\ScheduleComponentController::class, 'store']);
-        Route::get('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'show']);
-        Route::put('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'update']);
-        Route::delete('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'destroy']);
+        Route::get('components/schedules', [\App\Domain\Learning\ScheduleComponentController::class, 'index'])
+            ->middleware('permission:component-schedule.manage|component-definition.view|program-content.view|schedule-evaluation.view|schedule-evaluation.manage');
+        Route::post('components/schedules', [\App\Domain\Learning\ScheduleComponentController::class, 'store'])
+            ->middleware('permission:component-schedule.manage|component-definition.create|program-content.manage');
+        Route::get('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'show'])
+            ->middleware('permission:component-schedule.manage|component-definition.view|program-content.view|schedule-evaluation.view');
+        Route::put('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'update'])
+            ->middleware('permission:component-schedule.manage|component-definition.update|program-content.manage');
+        Route::delete('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'destroy'])
+            ->middleware('permission:component-schedule.manage|component-definition.delete|program-content.manage');
 
-        // Class Sessions, QR/PIN Check-in, Reschedule & 2-Way Evaluations
-        Route::get('class-sessions', [\App\Domain\Learning\ScheduleComponentController::class, 'sessionsIndex']);
-        Route::post('class-sessions', [\App\Domain\Learning\ScheduleComponentController::class, 'createSession']);
-        Route::post('sessions/{sessionId}/start', [\App\Domain\Learning\ScheduleComponentController::class, 'startSession']);
+        // Class Sessions: Staff management vs Student interactive check-in/reschedule/feedback
+        Route::get('class-sessions', [\App\Domain\Learning\ScheduleComponentController::class, 'sessionsIndex'])
+            ->middleware('permission:component-schedule.manage|schedule-evaluation.view|schedule-evaluation.manage|program-session.manage|manage_learning_content');
+        Route::post('class-sessions', [\App\Domain\Learning\ScheduleComponentController::class, 'createSession'])
+            ->middleware('permission:component-schedule.manage|program-session.manage|manage_learning_content');
+        Route::post('sessions/{sessionId}/start', [\App\Domain\Learning\ScheduleComponentController::class, 'startSession'])
+            ->middleware('permission:component-schedule.manage|schedule-evaluation.manage|program-session.manage|manage_learning_content');
+        Route::post('sessions/{sessionId}/override-attendance', [\App\Domain\Learning\ScheduleComponentController::class, 'overrideAttendance'])
+            ->middleware('permission:component-schedule.manage|schedule-evaluation.manage|manage_learning_content');
+        Route::post('sessions/{sessionId}/documentation', [\App\Domain\Learning\ScheduleComponentController::class, 'uploadDocumentation'])
+            ->middleware('permission:component-schedule.manage|schedule-evaluation.manage|manage_learning_content');
+
+        // Student self-service endpoints (ownership & override guards enforced in controller)
         Route::post('sessions/{sessionId}/check-in', [\App\Domain\Learning\ScheduleComponentController::class, 'checkIn']);
         Route::post('sessions/{sessionId}/reschedule', [\App\Domain\Learning\ScheduleComponentController::class, 'reschedule']);
-        Route::post('sessions/{sessionId}/override-attendance', [\App\Domain\Learning\ScheduleComponentController::class, 'overrideAttendance']);
-        Route::post('sessions/{sessionId}/documentation', [\App\Domain\Learning\ScheduleComponentController::class, 'uploadDocumentation']);
         Route::post('sessions/{sessionId}/feedback', [\App\Domain\Learning\ScheduleComponentController::class, 'submitFeedback']);
 
         // Monitor > Schedule Evaluation Recap
-        Route::get('schedule-evaluations', [\App\Domain\Learning\ScheduleComponentController::class, 'evaluationsIndex']);
+        Route::get('schedule-evaluations', [\App\Domain\Learning\ScheduleComponentController::class, 'evaluationsIndex'])
+            ->middleware('permission:schedule-evaluation.view|schedule-evaluation.manage|component-schedule.manage|manage_learning_content');
 
         // Component Tool > External Links
-        Route::get('components/links', [\App\Domain\Learning\ExternalLinkController::class, 'index']);
-        Route::post('components/links', [\App\Domain\Learning\ExternalLinkController::class, 'store']);
-        Route::put('components/links/{id}', [\App\Domain\Learning\ExternalLinkController::class, 'update']);
-        Route::delete('components/links/{id}', [\App\Domain\Learning\ExternalLinkController::class, 'destroy']);
+        Route::get('components/links', [\App\Domain\Learning\ExternalLinkController::class, 'index'])
+            ->middleware('permission:component-link.manage|component-definition.view|program-content.view|view_dashboard_learning');
+        Route::post('components/links', [\App\Domain\Learning\ExternalLinkController::class, 'store'])
+            ->middleware('permission:component-link.manage|component-definition.create|program-content.manage');
+        Route::put('components/links/{id}', [\App\Domain\Learning\ExternalLinkController::class, 'update'])
+            ->middleware('permission:component-link.manage|component-definition.update|program-content.manage');
+        Route::delete('components/links/{id}', [\App\Domain\Learning\ExternalLinkController::class, 'destroy'])
+            ->middleware('permission:component-link.manage|component-definition.delete|program-content.manage');
     });
 
     // Finance
@@ -358,9 +385,19 @@ Route::prefix('v1')->group(function () {
 
 
         // Reports
-        Route::get('reports/custom', [\App\Domain\Finance\ReportController::class, 'custom'])->middleware('permission:view_finance_reports');
-        Route::get('revenue/daily', [\App\Domain\Finance\ReportController::class, 'dailyRevenue'])->middleware('permission:view_finance_reports');
-        Route::get('revenue/summary', [\App\Domain\Finance\ReportController::class, 'summary'])->middleware('permission:view_finance_reports');
+        Route::get('reports/custom', [\App\Domain\Finance\ReportController::class, 'custom'])->middleware('permission:view_finance_reports|finance-report.view');
+        Route::get('revenue/daily', [\App\Domain\Finance\ReportController::class, 'dailyRevenue'])->middleware('permission:view_finance_reports|finance-report.view');
+        Route::get('revenue/summary', [\App\Domain\Finance\ReportController::class, 'summary'])->middleware('permission:view_finance_reports|finance-report.view');
+    });
+
+    // Admin Finance Orders Monitoring & Manual Settlement
+    Route::prefix('finance/orders')->middleware('auth:sanctum')->group(function () {
+        Route::get('/', [\App\Domain\Sales\OrderController::class, 'adminIndex'])
+            ->middleware('permission:finance-order.view|finance-order.manage|view_finance_analytics');
+        Route::post('{id}/confirm', [\App\Domain\Sales\OrderController::class, 'adminConfirmPaid'])
+            ->middleware('permission:finance-order.manage|finance-transaction.approve');
+        Route::patch('{id}/status', [\App\Domain\Sales\OrderController::class, 'adminUpdateStatus'])
+            ->middleware('permission:finance-order.manage');
     });
 
     // Analytics

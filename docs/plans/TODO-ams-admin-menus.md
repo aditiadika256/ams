@@ -252,25 +252,27 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
 ---
 
 #### Modul Store & Siklus Hidup Poin Gamifikasi (Store)
-- [ ] **Task 9.1: Database Schema Store & Poin**
+- [x] **Task 9.1: Database Schema Store & Orders**
   > **Skills yang Diperlukan**: [postgresql-optimization](file:///d:/Project/Arkanin_v1/skills/postgresql-optimization/SKILL.md), [laravel-specialist](file:///d:/Project/Arkanin_v1/skills/laravel-specialist/SKILL.md)
-  - [ ] Buat migration tabel `store_products`, `point_wallets`, `point_burn_policies`, `shipment_orders` dengan audit stamps.
+  - [x] Tabel `store_products`, `store_orders`, `store_order_items`, `point_wallets`, `point_transactions` telah tersedia dengan audit stamps.
+  - [ ] Tambahkan `point_burn_policies` (cron expiry 6 bulan & flash sale config).
 
-- [ ] **Task 9.2: Backend Point Expiry & Flash Sale Engine**
+- [ ] **Task 9.2: Backend Point Expiry & Store Admin API**
   > **Skills yang Diperlukan**: [laravel-specialist](file:///d:/Project/Arkanin_v1/skills/laravel-specialist/SKILL.md), [backend-patterns](file:///d:/Project/Arkanin_v1/skills/backend-patterns/SKILL.md), [api-documentation-generator](file:///d:/Project/Arkanin_v1/skills/api-documentation-generator/SKILL.md)
   - [ ] Scheduled Command (Cron Job) untuk kadaluwarsa poin setelah 6 bulan.
-  - [ ] Mekanisme penukaran merchandise dengan poin / rupiah campuran.
-  - [ ] Anotasi Swagger + dokumentasi manual di `docs/api/store.md`.
+  - [x] Mekanisme manajemen katalog produk & pengiriman Store dengan auto-refund poin/stok (`StoreAdminController`).
+  - [x] Anotasi Swagger + dokumentasi manual di `docs/api/cms-finance-store-admin.md`.
 
 - [ ] **Task 9.3: Frontend UI Store**
   > **Skills yang Diperlukan**: [ui-ux-pro-max](file:///d:/Project/Arkanin_v1/skills/ui-ux-pro-max/SKILL.md), [vercel-react-best-practices](file:///d:/Project/Arkanin_v1/skills/vercel-react-best-practices/SKILL.md)
-  - [ ] Halaman `admin://view/store-catalog`: katalog merchandise fisik & stok gudang.
+  - [x] Halaman `admin://view/store-catalog`: katalog merchandise fisik & stok gudang (`StoreCatalogView`).
+  - [x] Halaman `admin://view/store-shipments`: pengelolaan resi ekspedisi & pesanan fisik (`StoreShipmentsView`).
   - [ ] Halaman `admin://view/store-points`: pengaturan masa berlaku poin & event flash sale.
 
-- [ ] **Task 9.4: Dokumentasi Modul Store**
+- [x] **Task 9.4: Dokumentasi Modul CMS Pages, Finance Orders & Store Admin**
   > **Skills yang Diperlukan**: [api-documentation-generator](file:///d:/Project/Arkanin_v1/skills/api-documentation-generator/SKILL.md)
-  - [ ] Tulis user guide di `docs/user-guide/store.md`.
-  - [ ] Tulis developer guide di `docs/dev-guide/store.md`.
+  - [x] Tulis user guide di `docs/user-guide/cms-finance-store-guide.md`.
+  - [x] Tulis developer guide di `docs/dev-guide/cms-finance-store-dev.md`.
 
 ---
 
@@ -305,5 +307,7 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
 | **Component Tool** | External Link Registry | 🟢 Ready | Fase 2 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
 | **Monitor** | Assessment Sessions (Sesi Ruang Ujian) | 🟢 Ready | Fase 1 | P1 (Tinggi) | `laravel-specialist`, `minimalist-ui` |
 | **Monitor** | Schedule Evaluation (Presensi & Rating 2 Arah) | 🟢 Ready | Fase 2 | P2 (Menengah) | `api-documentation-generator`, `minimalist-ui` |
-| **Finance** | Transactions & Wallet (Hold Balance) | 🟢 Ready | Fase 3 | P2 (Menengah) | `backend-patterns`, `eloquent-best-practices` |
+| **Landing Page** | Content Page (`cms-pages`) | 🟢 Ready | Fase 3 | P2 (Menengah) | `laravel-specialist`, `minimalist-ui` |
+| **Finance** | Orders (`finance-orders`), Invoices (`finance-invoices`), Transactions & Holds (`finance-transactions`), Reports (`finance-reports`) | 🟢 Ready | Fase 3 | P1 (Tinggi) | `backend-patterns`, `minimalist-ui` |
+| **Store** | E-Catalog (`store-catalog`) & Shipment Logistics (`store-shipments`) | 🟢 Ready | Fase 3 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
 | **Database** | Data Manager & Backup Snapshot | 🟢 Ready | Fase 3 | P3 (Normal) | `postgresql-optimization`, `ui-ux-pro-max` |

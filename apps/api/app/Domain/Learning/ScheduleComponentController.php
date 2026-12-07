@@ -489,7 +489,11 @@ class ScheduleComponentController extends Controller
             ], 422);
         }
 
-        $studentId = $validated['student_id'] ?? $request->user()->id;
+        $user = $request->user();
+        $isStaff = $this->isLearningStaff($user);
+        $studentId = $isStaff && ! empty($validated['student_id'])
+            ? (int) $validated['student_id']
+            : (int) $user->id;
         $method = $tokenMatches ? 'qr_scan' : 'pin_input';
 
         $record = SessionAttendanceRecord::updateOrCreate(
@@ -535,16 +539,41 @@ class ScheduleComponentController extends Controller
             'admin_override' => 'nullable|boolean',
         ]);
 
+        $user = $request->user();
+        $isStaff = $this->isLearningStaff($user);
         $adminOverride = (bool) ($validated['admin_override'] ?? false);
+
+        if ($adminOverride && ! $isStaff) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized: Hanya admin atau mentor berwenang yang dapat melakukan Admin Override.',
+            ], 403);
+        }
+
+        $targetStudentId = $isStaff ? (int) $validated['student_id'] : (int) $user->id;
+        if (! $isStaff && (int) $validated['student_id'] !== (int) $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized: Anda hanya dapat mengajukan reschedule untuk akun Anda sendiri.',
+            ], 403);
+        }
+
         $deadlineHours = $session->sessionDefinition?->reschedule_deadline_hours ?? 24;
         $maxReschedules = $session->sessionDefinition?->max_reschedule_count ?? 1;
 
         $record = SessionAttendanceRecord::firstOrNew([
             'scheduled_class_session_id' => $session->id,
-            'student_id' => $validated['student_id'],
+            'student_id' => $targetStudentId,
         ]);
 
         if (! $adminOverride) {
+            if ($session->scheduled_start->isPast()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Reschedule ditolak: Sesi kelas sudah melewati waktu mulai.',
+                ], 422);
+            }
+
             $hoursRemaining = now()->diffInHours($session->scheduled_start, false);
             if ($hoursRemaining < $deadlineHours) {
                 return response()->json([
@@ -694,9 +723,20 @@ class ScheduleComponentController extends Controller
             'mentor_evaluation_notes' => 'nullable|string|max:2000',
         ]);
 
+        $user = $request->user();
+        $isStaff = $this->isLearningStaff($user);
+        $targetStudentId = $isStaff ? (int) $validated['student_id'] : (int) $user->id;
+
+        if (! $isStaff && (int) $validated['student_id'] !== (int) $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized: Anda hanya dapat mengirim ulasan atas nama akun Anda sendiri.',
+            ], 403);
+        }
+
         $record = SessionAttendanceRecord::firstOrNew([
             'scheduled_class_session_id' => $session->id,
-            'student_id' => $validated['student_id'],
+            'student_id' => $targetStudentId,
         ]);
 
         if (isset($validated['feedback_rating'])) {
@@ -708,7 +748,7 @@ class ScheduleComponentController extends Controller
         if (array_key_exists('feedback_notes', $validated)) {
             $record->feedback_notes = $validated['feedback_notes'];
         }
-        if (array_key_exists('mentor_evaluation_notes', $validated)) {
+        if ($isStaff && array_key_exists('mentor_evaluation_notes', $validated)) {
             $record->mentor_evaluation_notes = $validated['mentor_evaluation_notes'];
         }
         $record->row_status = 1;
@@ -757,29 +797,69 @@ class ScheduleComponentController extends Controller
             $query->where('status', $request->query('status'));
         }
 
-        $sessions = $query->orderByDesc('scheduled_start')->get();
+        // Compute summary totals via SQL aggregates before paginating sessions
+        $sessionIdsSubquery = (clone $query)->select('id');
+        $totalSessions = (clone $query)->count();
+        $completedSessions = (clone $query)->where('status', 'completed')->count();
 
-        $allRecords = $sessions->flatMap->attendanceRecords;
-        $totalAttendanceRows = $allRecords->count();
-        $presentCount = $allRecords->where('attendance_status', 'present')->count();
-        $ratedRecords = $allRecords->whereNotNull('feedback_rating');
-        $avgRating = $ratedRecords->count() > 0 ? round($ratedRecords->avg('feedback_rating'), 2) : 0;
+        $attendanceStats = SessionAttendanceRecord::whereIn('scheduled_class_session_id', $sessionIdsSubquery)
+            ->where('row_status', 1)
+            ->selectRaw('COUNT(*) as total_rows')
+            ->selectRaw("SUM(CASE WHEN attendance_status = 'present' THEN 1 ELSE 0 END) as present_rows")
+            ->selectRaw('COUNT(feedback_rating) as rated_rows')
+            ->selectRaw('AVG(feedback_rating) as avg_rating')
+            ->first();
+
+        $totalAttendanceRows = (int) ($attendanceStats->total_rows ?? 0);
+        $presentCount = (int) ($attendanceStats->present_rows ?? 0);
+        $ratedCount = (int) ($attendanceStats->rated_rows ?? 0);
+        $avgRating = $ratedCount > 0 ? round((float) $attendanceStats->avg_rating, 2) : 0;
+
+        $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
+        $sessions = $query->orderByDesc('scheduled_start')->paginate($perPage);
 
         return response()->json([
             'success' => true,
             'message' => 'Schedule evaluations recap retrieved successfully',
             'data' => [
                 'summary' => [
-                    'total_sessions' => $sessions->count(),
-                    'completed_sessions' => $sessions->where('status', 'completed')->count(),
+                    'total_sessions' => $totalSessions,
+                    'completed_sessions' => $completedSessions,
                     'total_attendance_records' => $totalAttendanceRows,
                     'present_count' => $presentCount,
                     'attendance_rate' => $totalAttendanceRows > 0 ? round(($presentCount / $totalAttendanceRows) * 100, 1) : 0,
                     'average_mentor_rating' => $avgRating,
-                    'rated_responses' => $ratedRecords->count(),
+                    'rated_responses' => $ratedCount,
                 ],
-                'sessions' => $sessions,
+                'sessions' => $sessions->items(),
+                'meta' => [
+                    'current_page' => $sessions->currentPage(),
+                    'last_page' => $sessions->lastPage(),
+                    'per_page' => $sessions->perPage(),
+                    'total' => $sessions->total(),
+                ],
             ],
         ]);
+    }
+
+    /**
+     * Check whether the authenticated user holds staff-level learning management privileges.
+     */
+    private function isLearningStaff(?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->hasRole('superadmin') || $user->hasRole('superadmin', 'web') || $user->hasRole('direktur') || $user->hasRole('direktur', 'web')) {
+            return true;
+        }
+
+        return collect([
+            'component-schedule.manage',
+            'schedule-evaluation.manage',
+            'program-session.manage',
+            'manage_learning_content',
+        ])->contains(fn (string $perm): bool => $user->checkPermissionTo($perm, 'web'));
     }
 }

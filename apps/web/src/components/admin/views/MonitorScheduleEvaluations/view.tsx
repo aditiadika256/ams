@@ -368,16 +368,17 @@ export default function MonitorScheduleEvaluationsView() {
                   <Button
                     size="sm"
                     onClick={() => {
+                      const firstRec = s.attendance_records[0];
                       setFeedbackSession(s);
                       setFeedbackForm({
-                        student_id: s.attendance_records[0]?.student_id ? String(s.attendance_records[0].student_id) : '',
-                        feedback_rating: 9,
-                        discipline: 5,
-                        delivery: 5,
-                        mastery: 5,
-                        communication: 5,
-                        feedback_notes: '',
-                        mentor_evaluation_notes: '',
+                        student_id: firstRec?.student_id ? String(firstRec.student_id) : '',
+                        feedback_rating: firstRec?.feedback_rating ?? 9,
+                        discipline: firstRec?.feedback_criteria?.discipline ?? 5,
+                        delivery: firstRec?.feedback_criteria?.delivery ?? 5,
+                        mastery: firstRec?.feedback_criteria?.mastery ?? 5,
+                        communication: firstRec?.feedback_criteria?.communication ?? 5,
+                        feedback_notes: firstRec?.feedback_notes ?? '',
+                        mentor_evaluation_notes: firstRec?.mentor_evaluation_notes ?? '',
                       });
                     }}
                     className="h-8 text-xs"
@@ -575,7 +576,21 @@ export default function MonitorScheduleEvaluationsView() {
               <select
                 required
                 value={feedbackForm.student_id}
-                onChange={(e) => setFeedbackForm((p) => ({ ...p, student_id: e.target.value }))}
+                onChange={(e) => {
+                  const sid = e.target.value;
+                  const existing = feedbackSession?.attendance_records.find((r) => String(r.student_id) === sid);
+                  setFeedbackForm((p) => ({
+                    ...p,
+                    student_id: sid,
+                    feedback_rating: existing?.feedback_rating ?? 9,
+                    discipline: existing?.feedback_criteria?.discipline ?? 5,
+                    delivery: existing?.feedback_criteria?.delivery ?? 5,
+                    mastery: existing?.feedback_criteria?.mastery ?? 5,
+                    communication: existing?.feedback_criteria?.communication ?? 5,
+                    feedback_notes: existing?.feedback_notes ?? '',
+                    mentor_evaluation_notes: existing?.mentor_evaluation_notes ?? '',
+                  }));
+                }}
                 className="w-full min-h-10 rounded-md border border-input bg-card px-3 text-sm"
               >
                 <option value="">-- Pilih Siswa --</option>

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { GlassCard, GlassCardContent, GlassCardHeader, GlassCardTitle, GlassCardDescription } from '@/components/ui/glass-card';
 import { Button } from '@/components/ui/button';
 import { 
@@ -11,16 +11,21 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
-import { Plus, FileText, Receipt } from 'lucide-react';
+import { FileText, Receipt, RefreshCw } from 'lucide-react';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 
 export default function FinanceInvoices() {
-  const { invoices } = useFinanceStore();
+  const { invoices, isLoading, fetchInvoices } = useFinanceStore();
   const [page, setPage] = React.useState(1);
-  const perPage = 5;
+  const perPage = 10;
+
+  useEffect(() => {
+    if (invoices.length === 0) {
+      void fetchInvoices();
+    }
+  }, [fetchInvoices, invoices.length]);
 
   const paginatedInvoices = invoices.slice((page - 1) * perPage, page * perPage);
 
@@ -41,22 +46,12 @@ export default function FinanceInvoices() {
   };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="space-y-6"
-    >
-      <div className="flex justify-end mb-4">
-         <Button className="bg-primary hover:bg-primary/90 text-primary-foreground border-0 min-h-11 sm:min-h-10">
-           <Plus className="h-4 w-4 sm:mr-2" /> <span className="hidden sm:inline">Create Invoice</span></Button>
-      </div>
-      <GlassCard className="overflow-hidden relative">
-        <div className="absolute inset-0 bg-primary/5" />
-        <GlassCardHeader className="relative z-10">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-primary/20">
-              <Receipt className="h-5 w-5 text-primary" />
+    <div className="space-y-6">
+      <GlassCard className="overflow-hidden">
+        <GlassCardHeader className="flex flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg border border-border bg-muted text-foreground">
+              <Receipt className="h-5 w-5" />
             </div>
             <div>
               <GlassCardTitle>Invoices</GlassCardTitle>
@@ -65,8 +60,11 @@ export default function FinanceInvoices() {
               </GlassCardDescription>
             </div>
           </div>
+          <Button variant="outline" size="sm" onClick={() => void fetchInvoices()} disabled={isLoading} className="min-h-10">
+            <RefreshCw className={cn('h-4 w-4 mr-1.5', isLoading && 'animate-spin')} /> Refresh
+          </Button>
         </GlassCardHeader>
-        <GlassCardContent className="relative z-10">
+        <GlassCardContent>
           <div className="rounded-xl border border-border bg-card overflow-hidden">
             <Table>
               <TableHeader className="bg-muted">
@@ -123,6 +121,6 @@ export default function FinanceInvoices() {
           />
         </GlassCardContent>
       </GlassCard>
-    </motion.div>
+    </div>
   );
 }

@@ -63,12 +63,11 @@ export default function FinanceReports() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
-      <GlassCard className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-primary/5" />
-        <GlassCardHeader className="relative z-10">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-primary/20">
-              <FileBarChart className="h-5 w-5 text-primary" />
+      <GlassCard className="overflow-hidden">
+        <GlassCardHeader>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg border border-border bg-muted text-foreground">
+              <FileBarChart className="h-5 w-5" />
             </div>
             <div>
               <GlassCardTitle>Custom Report Builder</GlassCardTitle>
@@ -76,7 +75,7 @@ export default function FinanceReports() {
             </div>
           </div>
         </GlassCardHeader>
-        <GlassCardContent className="relative z-10">
+        <GlassCardContent>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6 p-4 rounded-xl bg-card border border-border">
             <div>
               <label className="text-sm font-medium mb-1 flex items-center gap-2 text-muted-foreground">

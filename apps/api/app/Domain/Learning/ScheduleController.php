@@ -138,28 +138,15 @@ class ScheduleController extends Controller
         ]);
 
         $mentor = Mentor::with('user')->findOrFail($validated['mentor_id']);
-        $branchId = $validated['branch_id'] ?? $mentor->user?->branch_id;
-        $roomId = $validated['physical_room_id'] ?? null;
-
-        // Strict Same-Branch Guard
-        if ($mentor->user?->branch_id && $branchId && (int) $mentor->user->branch_id !== (int) $branchId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Same-branch validation failed: Mentor terdaftar di cabang yang berbeda.',
-            ], 422);
+        $guard = $this->resolveBranchAndRoom(
+            $mentor,
+            $validated['branch_id'] ?? null,
+            $validated['physical_room_id'] ?? null
+        );
+        if ($guard instanceof JsonResponse) {
+            return $guard;
         }
-
-        $room = null;
-        if ($roomId) {
-            $room = PhysicalRoom::findOrFail($roomId);
-            if ($branchId && (int) $room->branch_id !== (int) $branchId) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Same-branch validation failed: Ruangan fisik tidak berada pada cabang yang dipilih.',
-                ], 422);
-            }
-            $branchId = $room->branch_id;
-        }
+        [$branchId, $room] = $guard;
 
         $period = CarbonPeriod::create($validated['start_date'], $validated['end_date']);
         $daysOfWeek = array_map('intval', $validated['days_of_week']);
@@ -259,7 +246,7 @@ class ScheduleController extends Controller
     )]
     public function updateAdmin(Request $request, int $id): JsonResponse
     {
-        $slot = MentorSchedule::where('row_status', 1)->findOrFail($id);
+        $slot = MentorSchedule::with('mentor.user')->where('row_status', 1)->findOrFail($id);
 
         $validated = $request->validate([
             'slot_status' => 'sometimes|string|in:available,booked,blocked',
@@ -268,6 +255,17 @@ class ScheduleController extends Controller
             'branch_id' => 'sometimes|nullable|integer|exists:branches,id',
             'physical_room_id' => 'sometimes|nullable|integer|exists:physical_rooms,id',
         ]);
+
+        if (array_key_exists('branch_id', $validated) || array_key_exists('physical_room_id', $validated)) {
+            $targetBranch = array_key_exists('branch_id', $validated) ? $validated['branch_id'] : $slot->branch_id;
+            $targetRoom = array_key_exists('physical_room_id', $validated) ? $validated['physical_room_id'] : $slot->physical_room_id;
+
+            $guard = $this->resolveBranchAndRoom($slot->mentor, $targetBranch, $targetRoom);
+            if ($guard instanceof JsonResponse) {
+                return $guard;
+            }
+            $validated['branch_id'] = $guard[0];
+        }
 
         if (isset($validated['learning_topic'])) {
             $validated['subject'] = $validated['learning_topic'];
@@ -281,6 +279,37 @@ class ScheduleController extends Controller
             'message' => 'Slot ketersediaan berhasil diperbarui.',
             'data' => $slot->fresh(['mentor.user:id,name,email', 'branch:id,name,code', 'physicalRoom:id,room_name,room_number']),
         ]);
+    }
+
+    /**
+     * Enforce strict same-branch parity across mentor, target branch, and physical room.
+     *
+     * @return array{0: ?int, 1: ?PhysicalRoom}|JsonResponse
+     */
+    private function resolveBranchAndRoom(?Mentor $mentor, ?int $requestedBranchId, ?int $roomId): array|JsonResponse
+    {
+        $branchId = $requestedBranchId ?? $mentor?->user?->branch_id;
+
+        if ($mentor?->user?->branch_id && $branchId && (int) $mentor->user->branch_id !== (int) $branchId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Same-branch validation failed: Mentor terdaftar di cabang yang berbeda.',
+            ], 422);
+        }
+
+        $room = null;
+        if ($roomId) {
+            $room = PhysicalRoom::findOrFail($roomId);
+            if ($branchId && (int) $room->branch_id !== (int) $branchId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Same-branch validation failed: Ruangan fisik tidak berada pada cabang yang dipilih.',
+                ], 422);
+            }
+            $branchId = $room->branch_id;
+        }
+
+        return [$branchId, $room];
     }
 
     #[OA\Delete(
