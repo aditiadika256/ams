@@ -3,9 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class ColorPalette extends Model
 {
+    public const ACTIVE_CACHE_KEY = 'theme:active_palette';
+
     protected $fillable = [
         'name',
         'primary',
@@ -38,21 +42,44 @@ class ColorPalette extends Model
         'updated_at' => 'datetime',
     ];
 
-    /**
-     * Get the active (default) palette
-     */
-    public static function getActive(): ?self
+    protected static function booted(): void
     {
-        return self::where('is_default', true)->first() ?? self::first();
+        static::saved(fn () => Cache::forget(self::ACTIVE_CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::ACTIVE_CACHE_KEY));
     }
 
     /**
-     * Set this palette as default
+     * Get the active (default) palette payload cached in application store.
+     */
+    public static function getActive(): ?self
+    {
+        return self::where('is_default', true)->orderByDesc('updated_at')->first()
+            ?? self::orderBy('id')->first();
+    }
+
+    /**
+     * Return cached serialized frontend active palette payload.
+     */
+    public static function getActiveCached(): ?array
+    {
+        return Cache::remember(self::ACTIVE_CACHE_KEY, 3600, function (): ?array {
+            $palette = self::getActive();
+
+            return $palette?->toFrontend();
+        });
+    }
+
+    /**
+     * Atomically set this palette as default.
      */
     public function setAsDefault(): void
     {
-        self::query()->update(['is_default' => false]);
-        $this->update(['is_default' => true]);
+        DB::transaction(function () {
+            self::query()->where('id', '!=', $this->id)->update(['is_default' => false]);
+            $this->update(['is_default' => true]);
+        });
+
+        Cache::forget(self::ACTIVE_CACHE_KEY);
     }
 
     /**
@@ -82,10 +109,12 @@ class ColorPalette extends Model
             'chartThree' => $this->chart_three,
             'chartFour' => $this->chart_four,
             'chartFive' => $this->chart_five,
+            'glassBg' => $this->card,
+            'glassBorder' => $this->border,
             'darkColors' => $this->dark_colors,
             'isDefault' => $this->is_default,
-            'createdAt' => $this->created_at->toIso8601String(),
-            'updatedAt' => $this->updated_at->toIso8601String(),
+            'createdAt' => $this->created_at?->toIso8601String(),
+            'updatedAt' => $this->updated_at?->toIso8601String(),
         ];
     }
 }

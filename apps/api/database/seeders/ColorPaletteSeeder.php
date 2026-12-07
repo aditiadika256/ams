@@ -12,54 +12,73 @@ class ColorPaletteSeeder extends Seeder
      */
     public function run(): void
     {
-        // Create default color palette - matches light mode from globals.css :root
-        ColorPalette::create([
-            'name' => 'Default Blue',
-            'is_default' => true,
-            'primary' => '#5b61f5',                  // HSL(243.8, 90.5%, 58.2%)
-            'secondary' => '#eaf2fd',                // HSL(210, 40%, 96.1%)
-            'destructive' => '#f93a3a',              // HSL(0, 84.2%, 60.2%)
-            'muted' => '#b0b9d1',                    // Gray
-            'accent' => '#06b6d4',                   // Cyan
-            'foreground' => '#0f1419',               // HSL(222.2, 84%, 4.9%)
-            'background' => '#f5fafd',               // HSL(210, 40%, 98%)
-            'card' => '#ffffff',                     // HSL(0, 0%, 100%)
-            'card_foreground' => '#0f1419',          // Match foreground
-            'popover' => '#ffffff',                  // White
-            'popover_foreground' => '#0f1419',       // Match foreground
-            'border' => '#dce5ed',                   // HSL(214.3, 31.8%, 91.4%)
-            'input' => '#dce5ed',                    // HSL(214.3, 31.8%, 91.4%)
-            'ring' => '#5b61f5',                     // HSL(243.8, 90.5%, 58.2%) - same as primary
-            'chart_one' => '#5b61f5',                // Primary
-            'chart_two' => '#a855f7',                // Purple
-            'chart_three' => '#ec4899',              // Pink
-            'chart_four' => '#f59e0b',               // Amber
-            'chart_five' => '#10b981',               // Emerald
-        ]);
+        ColorPalette::updateOrCreate(
+            ['name' => 'Warm Monochrome Minimalist'],
+            [
+                'is_default' => true,
+                'primary' => '#111111',
+                'secondary' => '#F4F3F0',
+                'destructive' => '#9F2F2D',
+                'muted' => '#F7F6F3',
+                'accent' => '#EAEAEA',
+                'foreground' => '#111111',
+                'background' => '#FBFBFA',
+                'card' => '#FFFFFF',
+                'card_foreground' => '#111111',
+                'popover' => '#FFFFFF',
+                'popover_foreground' => '#111111',
+                'border' => '#EAEAEA',
+                'input' => '#E5E5E3',
+                'ring' => '#111111',
+                'chart_one' => '#111111',
+                'chart_two' => '#1F6C9F',
+                'chart_three' => '#346538',
+                'chart_four' => '#956400',
+                'chart_five' => '#9F2F2D',
+                'dark_colors' => [
+                    'primary' => '#525252',
+                    'secondary' => '#27272A',
+                    'destructive' => '#E04F44',
+                    'muted' => '#27272A',
+                    'accent' => '#27272A',
+                    'foreground' => '#F4F4F2',
+                    'background' => '#111113',
+                    'card' => '#18181B',
+                    'cardForeground' => '#F4F4F2',
+                    'popover' => '#18181B',
+                    'popoverForeground' => '#F4F4F2',
+                    'border' => '#27272A',
+                    'input' => '#27272A',
+                    'ring' => '#525252',
+                ],
+            ]
+        );
 
-        // Create dark mode palette - matches dark mode from globals.css .dark
-        ColorPalette::create([
-            'name' => 'Dark Mode',
-            'is_default' => false,
-            'primary' => '#a855f7',                  // HSL(263.4, 70%, 50.4%)
-            'secondary' => '#1e293b',                // HSL(217.2, 32.6%, 17.5%)
-            'destructive' => '#ef4444',              // Keep light for dark bg
-            'muted' => '#475569',                    // Slate gray
-            'accent' => '#22d3ee',                   // Cyan
-            'foreground' => '#f5fafd',               // HSL(210, 40%, 98%)
-            'background' => '#0f1419',               // HSL(224, 71%, 4%)
-            'card' => '#0f1419',                     // HSL(222.2, 84%, 4.9%)
-            'card_foreground' => '#f5fafd',          // Light foreground
-            'popover' => '#0f1419',                  // Dark background
-            'popover_foreground' => '#f5fafd',       // Light foreground
-            'border' => '#1e293b',                   // HSL(217.2, 32.6%, 17.5%)
-            'input' => '#1e293b',                    // Dark input
-            'ring' => '#a855f7',                     // HSL(263.4, 70%, 50.4%) - same as primary
-            'chart_one' => '#a855f7',                // Primary
-            'chart_two' => '#60a5fa',                // Light blue
-            'chart_three' => '#f472b6',              // Light pink
-            'chart_four' => '#fbbf24',               // Light amber
-            'chart_five' => '#34d399',               // Light emerald
-        ]);
+        ColorPalette::updateOrCreate(
+            ['name' => 'Default Blue'],
+            [
+                'is_default' => false,
+                'primary' => '#5b61f5',
+                'secondary' => '#eaf2fd',
+                'destructive' => '#f93a3a',
+                'muted' => '#b0b9d1',
+                'accent' => '#06b6d4',
+                'foreground' => '#0f1419',
+                'background' => '#f5fafd',
+                'card' => '#ffffff',
+                'card_foreground' => '#0f1419',
+                'popover' => '#ffffff',
+                'popover_foreground' => '#0f1419',
+                'border' => '#dce5ed',
+                'input' => '#dce5ed',
+                'ring' => '#5b61f5',
+                'chart_one' => '#5b61f5',
+                'chart_two' => '#a855f7',
+                'chart_three' => '#ec4899',
+                'chart_four' => '#f59e0b',
+                'chart_five' => '#10b981',
+                'dark_colors' => null,
+            ]
+        );
     }
 }

@@ -48,13 +48,15 @@ class ColorPaletteController extends Controller
     public function active(): JsonResponse
     {
         try {
-            $palette = ColorPalette::getActive();
-            
-            if (!$palette) {
+            $palette = ColorPalette::getActiveCached();
+
+            if (! $palette) {
                 return response()->json(['error' => 'No palettes found'], 404);
             }
 
-            return response()->json($palette->toFrontend());
+            return response()
+                ->json($palette)
+                ->header('Cache-Control', 'no-cache, must-revalidate');
         } catch (\Exception $e) {
             return response()->json(['error' => $e->getMessage()], 500);
         }
@@ -121,26 +123,30 @@ class ColorPaletteController extends Controller
                 'chartFour' => 'required|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
                 'chartFive' => 'required|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
                 'darkColors' => 'sometimes|nullable|array',
-                'darkColors.primary' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.secondary' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.destructive' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.muted' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.accent' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.foreground' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.background' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.card' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.cardForeground' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.popover' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.popoverForeground' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.border' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.input' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.ring' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartOne' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartTwo' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartThree' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartFour' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartFive' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.primary' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.secondary' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.destructive' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.muted' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.accent' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.foreground' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.background' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.card' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.cardForeground' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.popover' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.popoverForeground' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.border' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.input' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.ring' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartOne' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartTwo' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartThree' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartFour' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartFive' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
             ]);
+
+            $darkColors = isset($validated['darkColors']) && is_array($validated['darkColors'])
+                ? array_filter($validated['darkColors'], fn ($v) => is_string($v) && $v !== '')
+                : null;
 
             // Convert camelCase to snake_case for database
             $data = [
@@ -164,7 +170,7 @@ class ColorPaletteController extends Controller
                 'chart_three' => $validated['chartThree'],
                 'chart_four' => $validated['chartFour'],
                 'chart_five' => $validated['chartFive'],
-                'dark_colors' => $validated['darkColors'] ?? null,
+                'dark_colors' => ! empty($darkColors) ? $darkColors : null,
                 'is_default' => false,
             ];
 
@@ -263,25 +269,25 @@ class ColorPaletteController extends Controller
                 'chartFour' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
                 'chartFive' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
                 'darkColors' => 'sometimes|nullable|array',
-                'darkColors.primary' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.secondary' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.destructive' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.muted' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.accent' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.foreground' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.background' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.card' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.cardForeground' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.popover' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.popoverForeground' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.border' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.input' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.ring' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartOne' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartTwo' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartThree' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartFour' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
-                'darkColors.chartFive' => 'sometimes|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.primary' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.secondary' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.destructive' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.muted' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.accent' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.foreground' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.background' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.card' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.cardForeground' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.popover' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.popoverForeground' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.border' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.input' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.ring' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartOne' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartTwo' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartThree' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartFour' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
+                'darkColors.chartFive' => 'sometimes|nullable|regex:/^#(?:[0-9a-fA-F]{3}){1,2}$/',
             ]);
 
             // Convert camelCase to snake_case
@@ -297,7 +303,10 @@ class ColorPaletteController extends Controller
             ];
             foreach ($validated as $key => $value) {
                 if ($key === 'darkColors') {
-                    $data['dark_colors'] = $value;
+                    $filtered = is_array($value)
+                        ? array_filter($value, fn ($v) => is_string($v) && $v !== '')
+                        : null;
+                    $data['dark_colors'] = ! empty($filtered) ? $filtered : null;
                 } elseif (isset($camelToSnake[$key])) {
                     $data[$camelToSnake[$key]] = $value;
                 } else {

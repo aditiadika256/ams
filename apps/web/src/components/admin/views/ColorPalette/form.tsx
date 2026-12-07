@@ -39,7 +39,7 @@ interface ColorPaletteFormProps {
   darkFormData: DarkColorOverrides;
   setDarkFormData: React.Dispatch<React.SetStateAction<DarkColorOverrides>>;
   isLoading: boolean;
-  handleSave: () => Promise<void>;
+  handleSave: (activateAfterSave?: boolean) => Promise<void>;
   handleCancel: () => void;
   handleColorChange: (key: string, value: string) => void;
   handleDarkColorChange: (key: string, value: string) => void;
@@ -247,9 +247,22 @@ export function ColorPaletteForm({
         <Button variant="outline" onClick={handleCancel} className="min-h-11 sm:min-h-10 w-full sm:w-auto">
           Cancel
         </Button>
-        <Button onClick={handleSave} disabled={isLoading} className="min-h-11 sm:min-h-10 w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground">
+        <Button
+          variant="outline"
+          onClick={() => void handleSave(false)}
+          disabled={isLoading}
+          className="min-h-11 sm:min-h-10 w-full sm:w-auto"
+        >
           <Save className="mr-2 h-4 w-4" />
-          {isLoading ?'Saving...' :'Save Palette'}
+          {isLoading ? 'Saving...' : 'Save Palette'}
+        </Button>
+        <Button
+          onClick={() => void handleSave(true)}
+          disabled={isLoading}
+          className="min-h-11 sm:min-h-10 w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground"
+        >
+          <Save className="mr-2 h-4 w-4" />
+          {isLoading ? 'Saving...' : 'Save & Set Active'}
         </Button>
       </div>
     </motion.div>

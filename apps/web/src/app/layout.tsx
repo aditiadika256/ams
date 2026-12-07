@@ -45,6 +45,14 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${newsreader.variable}`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var css=localStorage.getItem('palette-theme-css');if(css){var s=document.getElementById('palette-theme')||document.createElement('style');s.id='palette-theme';s.textContent=css;if(!s.parentNode)document.head.appendChild(s);}}catch(e){}})();",
+          }}
+        />
+      </head>
       <body className="font-sans antialiased bg-background text-foreground">
         <ThemeProvider
           attribute="class"
