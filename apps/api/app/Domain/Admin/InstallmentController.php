@@ -38,7 +38,7 @@ class InstallmentController extends Controller
     {
         $query = ProgramAccess::with([
             'user:id,name,email',
-            'program:id,title,code,price',
+            'program:id,name,slug,base_price',
             'installmentTrackers.installment',
             'installmentTrackers.bypassUser:id,name',
         ]);
@@ -48,10 +48,10 @@ class InstallmentController extends Controller
         }
 
         if ($request->filled('search')) {
-            $search = $request->query('search');
-            $query->whereHas('user', function ($q) use ($search) {
-                $q->where('name', 'ilike', "%{$search}%")
-                  ->orWhere('email', 'ilike', "%{$search}%");
+            $like = '%' . mb_strtolower(trim((string) $request->query('search'))) . '%';
+            $query->whereHas('user', function ($q) use ($like) {
+                $q->whereRaw('LOWER(name) LIKE ?', [$like])
+                  ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
             });
         }
 
@@ -62,7 +62,8 @@ class InstallmentController extends Controller
             });
         }
 
-        $enrollments = $query->latest()->paginate($request->query('per_page', 20));
+        $perPage = min(max((int) $request->query('per_page', 20), 1), 100);
+        $enrollments = $query->latest()->paginate($perPage);
 
         $data = [];
         foreach ($enrollments->items() as $access) {
@@ -85,11 +86,12 @@ class InstallmentController extends Controller
                 'user_name' => $access->user?->name,
                 'user_email' => $access->user?->email,
                 'program_id' => $access->program_id,
-                'program_title' => $access->program?->title,
-                'program_price' => (float) ($access->program?->price ?? 0),
+                'program_title' => $access->program?->name ?? '-',
+                'program_price' => (float) ($access->program?->base_price ?? 0),
                 'overall_payment_status' => $overallStatus,
-                'access_status' => $access->status,
+                'access_status' => $access->status instanceof \BackedEnum ? $access->status->value : $access->status,
                 'starts_at' => $access->starts_at?->toIso8601String(),
+                'ends_at' => $access->ends_at?->toIso8601String(),
                 'trackers' => $trackers->map(fn ($t) => [
                     'id' => $t->id,
                     'term_number' => $t->installment?->term_number,

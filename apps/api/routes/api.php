@@ -152,17 +152,49 @@ Route::prefix('v1')->group(function () {
     // Admin
     Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
         Route::get('mentor-options', [\App\Domain\Admin\SessionMentorAssignmentController::class, 'options']);
-        Route::post('program-accesses/grant', [\App\Domain\Admin\ProgramAccessController::class, 'grant']);
-        Route::post('program-accesses/{programAccess}/activate', [\App\Domain\Admin\ProgramAccessController::class, 'activate']);
-        Route::post('program-accesses/{programAccess}/suspend', [\App\Domain\Admin\ProgramAccessController::class, 'suspend']);
-        Route::post('program-accesses/{programAccess}/restore', [\App\Domain\Admin\ProgramAccessController::class, 'restore']);
-        Route::post('program-accesses/{programAccess}/revoke', [\App\Domain\Admin\ProgramAccessController::class, 'revoke']);
-        Route::post('program-accesses/{programAccess}/extend', [\App\Domain\Admin\ProgramAccessController::class, 'extend']);
+        Route::post('program-accesses/grant', [\App\Domain\Admin\ProgramAccessController::class, 'grant'])
+            ->middleware('permission:program-access.grant|enrollment.manage');
+        Route::post('program-accesses/{programAccess}/activate', [\App\Domain\Admin\ProgramAccessController::class, 'activate'])
+            ->middleware('permission:program-access.grant|enrollment.manage');
+        Route::post('program-accesses/{programAccess}/suspend', [\App\Domain\Admin\ProgramAccessController::class, 'suspend'])
+            ->middleware('permission:program-access.suspend|enrollment.manage');
+        Route::post('program-accesses/{programAccess}/restore', [\App\Domain\Admin\ProgramAccessController::class, 'restore'])
+            ->middleware('permission:program-access.suspend|enrollment.manage');
+        Route::post('program-accesses/{programAccess}/revoke', [\App\Domain\Admin\ProgramAccessController::class, 'revoke'])
+            ->middleware('permission:program-access.revoke|enrollment.manage');
+        Route::post('program-accesses/{programAccess}/extend', [\App\Domain\Admin\ProgramAccessController::class, 'extend'])
+            ->middleware('permission:program-access.extend|enrollment.manage');
 
         // Installment Trackers & Drip Payment Locks
-        Route::get('enrollments/installments', [\App\Domain\Admin\InstallmentController::class, 'index']);
-        Route::post('enrollments/installments/{trackerId}/bypass', [\App\Domain\Admin\InstallmentController::class, 'manualBypass']);
-        Route::post('enrollments/installments/{trackerId}/mark-paid', [\App\Domain\Admin\InstallmentController::class, 'markPaid']);
+        Route::get('enrollments/installments', [\App\Domain\Admin\InstallmentController::class, 'index'])
+            ->middleware('permission:enrollment.view|enrollment.manage|program-access.view|view_finance_analytics');
+        Route::post('enrollments/installments/{trackerId}/bypass', [\App\Domain\Admin\InstallmentController::class, 'manualBypass'])
+            ->middleware('permission:installment.bypass|installment.manage|enrollment.manage');
+        Route::post('enrollments/installments/{trackerId}/mark-paid', [\App\Domain\Admin\InstallmentController::class, 'markPaid'])
+            ->middleware('permission:installment.manage|enrollment.manage');
+
+        // Certificate Templates & Validation Queue
+        Route::prefix('certificates')->group(function () {
+            Route::get('templates', [\App\Domain\Certificate\AdminCertificateController::class, 'templateIndex'])
+                ->middleware('permission:certificate-template.view|certificate-template.manage|component-definition.view');
+            Route::post('templates', [\App\Domain\Certificate\AdminCertificateController::class, 'templateStore'])
+                ->middleware('permission:certificate-template.manage');
+            Route::put('templates/{id}', [\App\Domain\Certificate\AdminCertificateController::class, 'templateUpdate'])
+                ->middleware('permission:certificate-template.manage');
+            Route::delete('templates/{id}', [\App\Domain\Certificate\AdminCertificateController::class, 'templateDestroy'])
+                ->middleware('permission:certificate-template.manage');
+
+            Route::get('/', [\App\Domain\Certificate\AdminCertificateController::class, 'certificateIndex'])
+                ->middleware('permission:certificate-validation.view|certificate-validation.approve');
+            Route::post('issue-manual', [\App\Domain\Certificate\AdminCertificateController::class, 'issueManual'])
+                ->middleware('permission:certificate-validation.approve');
+            Route::post('{id}/approve', [\App\Domain\Certificate\AdminCertificateController::class, 'approveCertificate'])
+                ->middleware('permission:certificate-validation.approve');
+            Route::post('{id}/revoke', [\App\Domain\Certificate\AdminCertificateController::class, 'revokeCertificate'])
+                ->middleware('permission:certificate-validation.approve');
+            Route::post('{id}/restore', [\App\Domain\Certificate\AdminCertificateController::class, 'restoreCertificate'])
+                ->middleware('permission:certificate-validation.approve');
+        });
 
         // Physical Rooms (Branch Classrooms & Inventory)
         Route::apiResource('physical-rooms', \App\Domain\Admin\PhysicalRoomController::class);

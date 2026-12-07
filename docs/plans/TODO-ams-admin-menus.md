@@ -307,6 +307,8 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
 | **Component Tool** | External Link Registry | 🟢 Ready | Fase 2 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
 | **Monitor** | Assessment Sessions (Sesi Ruang Ujian) | 🟢 Ready | Fase 1 | P1 (Tinggi) | `laravel-specialist`, `minimalist-ui` |
 | **Monitor** | Schedule Evaluation (Presensi & Rating 2 Arah) | 🟢 Ready | Fase 2 | P2 (Menengah) | `api-documentation-generator`, `minimalist-ui` |
+| **Component Tool** | Certificate Templates (`component-certificates`) | 🟢 Ready | Fase 2 | P1 (Tinggi) | `laravel-specialist`, `minimalist-ui` |
+| **Monitor** | Certificate Validation (`monitor-certificate-validation`) | 🟢 Ready | Fase 2 | P1 (Tinggi) | `backend-patterns`, `minimalist-ui` |
 | **Landing Page** | Content Page (`cms-pages`) | 🟢 Ready | Fase 3 | P2 (Menengah) | `laravel-specialist`, `minimalist-ui` |
 | **Finance** | Orders (`finance-orders`), Invoices (`finance-invoices`), Transactions & Holds (`finance-transactions`), Reports (`finance-reports`) | 🟢 Ready | Fase 3 | P1 (Tinggi) | `backend-patterns`, `minimalist-ui` |
 | **Store** | E-Catalog (`store-catalog`) & Shipment Logistics (`store-shipments`) | 🟢 Ready | Fase 3 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |

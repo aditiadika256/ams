@@ -5191,6 +5191,343 @@
                 ]
             }
         },
+        "/api/v1/admin/certificates/templates": {
+            "get": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "List certificate templates with program & search filter",
+                "operationId": "3fe16b491f0c6d4a3d0e12298fb75689",
+                "parameters": [
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Templates retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Create a certificate template",
+                "operationId": "93a3fe8f83c87d3393150e04ee108c70",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "signer_name"
+                                ],
+                                "properties": {
+                                    "program_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "serial_prefix": {
+                                        "type": "string",
+                                        "example": "ARK/PRG"
+                                    },
+                                    "signer_name": {
+                                        "type": "string"
+                                    },
+                                    "signer_title": {
+                                        "type": "string"
+                                    },
+                                    "background_image_url": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "min_cbt_score": {
+                                        "type": "number",
+                                        "example": 60
+                                    },
+                                    "min_attendance_percentage": {
+                                        "type": "number",
+                                        "example": 80
+                                    },
+                                    "requires_manual_approval": {
+                                        "type": "boolean",
+                                        "example": true
+                                    },
+                                    "is_active": {
+                                        "type": "boolean",
+                                        "example": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Template created successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/templates/{id}": {
+            "put": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Update a certificate template",
+                "operationId": "89480d372e16a1409ff8180325b37842",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Template updated successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Soft delete a certificate template",
+                "operationId": "e8ab65b2343f22b68aad624c75705fb1",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Template deleted successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates": {
+            "get": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "List issued & pending certificates for admin validation",
+                "operationId": "f09a800bfc33838c8f3af2e61768ab12",
+                "parameters": [
+                    {
+                        "name": "approval_status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "approved",
+                                "revoked"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "program_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificates validation queue retrieved successfully"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/issue-manual": {
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Manually issue and approve a certificate for a student program access",
+                "operationId": "7cd3b062ab73ac8d83ac2d73a28c270d",
+                "responses": {
+                    "201": {
+                        "description": "Certificate issued manually"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/{id}/approve": {
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Approve a pending certificate so student can download and verify publicly",
+                "operationId": "3d393fce028da436e819a1f1e4dda846",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificate approved"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/{id}/revoke": {
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Revoke a certificate with reason",
+                "operationId": "8ac2efc19c20cbf92f66970b55b7a528",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificate revoked"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/certificates/{id}/restore": {
+            "post": {
+                "tags": [
+                    "Admin - Certificates & Validation"
+                ],
+                "summary": "Restore a revoked certificate back to approved status",
+                "operationId": "13eeab95c2dc8bd1912528143da7ae55",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Certificate restored"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/finance/invoices": {
             "get": {
                 "tags": [
@@ -8488,6 +8825,10 @@
         {
             "name": "CMS - Posts",
             "description": "Content Management System - Post Management"
+        },
+        {
+            "name": "Admin - Certificates & Validation",
+            "description": "Master certificate templates and manual issuance/approval/revocation queue"
         },
         {
             "name": "Finance - Invoices",

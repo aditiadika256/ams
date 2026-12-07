@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api } from '@/lib/api';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { motion } from 'framer-motion';
 import { FileBarChart, Download, Calendar } from 'lucide-react';
 
@@ -39,7 +37,11 @@ export default function FinanceReports() {
     }
   };
 
-  const exportPDF = () => {
+  const exportPDF = async () => {
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ]);
     const doc = new jsPDF();
     doc.text(`Finance Report: ${reportType.toUpperCase()}`, 14, 15);
     doc.text(`Period: ${startDate} to ${endDate}`, 14, 25);

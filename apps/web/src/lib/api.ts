@@ -1276,6 +1276,79 @@ export const apiClient = {
         return response.data;
       },
     },
+    programAccesses: {
+      grant: async (payload: {
+        user_id: number;
+        program_id: number;
+        program_batch_id?: number | null;
+        starts_at?: string;
+        ends_at?: string;
+        reason: string;
+        idempotency_key: string;
+        allow_repeat?: boolean;
+      }) => {
+        const response = await api.post<ApiResponse<any>>('/admin/program-accesses/grant', payload);
+        return response.data;
+      },
+      activate: async (accessId: number, reason: string) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/program-accesses/${accessId}/activate`, { reason });
+        return response.data;
+      },
+      suspend: async (accessId: number, reason: string) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/program-accesses/${accessId}/suspend`, { reason });
+        return response.data;
+      },
+      restore: async (accessId: number, reason: string) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/program-accesses/${accessId}/restore`, { reason });
+        return response.data;
+      },
+      revoke: async (accessId: number, reason: string) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/program-accesses/${accessId}/revoke`, { reason });
+        return response.data;
+      },
+      extend: async (accessId: number, ends_at: string, reason: string) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/program-accesses/${accessId}/extend`, { ends_at, reason });
+        return response.data;
+      },
+    },
+    certificates: {
+      templates: async (params?: { program_id?: number; search?: string; per_page?: number }) => {
+        const response = await api.get<ApiResponse<any>>('/admin/certificates/templates', { params });
+        return response.data;
+      },
+      createTemplate: async (payload: any) => {
+        const response = await api.post<ApiResponse<any>>('/admin/certificates/templates', payload);
+        return response.data;
+      },
+      updateTemplate: async (id: number, payload: any) => {
+        const response = await api.put<ApiResponse<any>>(`/admin/certificates/templates/${id}`, payload);
+        return response.data;
+      },
+      deleteTemplate: async (id: number) => {
+        const response = await api.delete<ApiResponse<any>>(`/admin/certificates/templates/${id}`);
+        return response.data;
+      },
+      list: async (params?: { approval_status?: string; program_id?: number; search?: string; page?: number; per_page?: number }) => {
+        const response = await api.get<ApiResponse<any>>('/admin/certificates', { params });
+        return response.data;
+      },
+      issueManual: async (payload: { program_access_id: number; certificate_template_id?: number; notes?: string }) => {
+        const response = await api.post<ApiResponse<any>>('/admin/certificates/issue-manual', payload);
+        return response.data;
+      },
+      approve: async (id: number) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/certificates/${id}/approve`);
+        return response.data;
+      },
+      revoke: async (id: number, reason: string) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/certificates/${id}/revoke`, { reason });
+        return response.data;
+      },
+      restore: async (id: number) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/certificates/${id}/restore`);
+        return response.data;
+      },
+    },
   },
 
   // Certificates (Public Verification & Workspace Access)
