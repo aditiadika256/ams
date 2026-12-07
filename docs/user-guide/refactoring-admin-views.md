@@ -15,7 +15,7 @@ Seluruh modul utama di bawah ini telah dimigrasikan ke antarmuka dialog interakt
 ## Cara Menambah Data Baru
 1. Masuk ke halaman admin yang relevan (misalnya **Mentors** atau **Programs**).
 2. Klik tombol **"Add New [Nama Modul]"** yang terletak di kanan atas halaman.
-3. Sebuah modal dialog akan muncul di tengah layar dengan efek transparansi modern (*glassmorphism*).
+3. Sebuah modal dialog akan muncul di tengah layar dengan permukaan bersih minimalis dan border tegas.
 4. Isi seluruh kolom input yang wajib (*required*).
 5. Klik **"Simpan"** untuk menyimpan data baru.
 

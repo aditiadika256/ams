@@ -4,7 +4,7 @@ Panduan ini menjelaskan arsitektur refaktorisasi terbaru untuk modul admin di ap
 
 ## Prinsip Utama
 1. **Pemisahan Tampilan & Form**: Berkas `view.tsx` bertanggung jawab untuk merender tabel data, kontrol pencarian, filter, dan pemicu dialog. Berkas `form.tsx` bertanggung jawab penuh atas keadaan input form, validasi awal, dan tata letak masukan data.
-2. **Penggunaan Dialog Glassmorphism**: Semua form tambah/ubah data ditampilkan menggunakan overlay modal/dialog dengan gaya *glassmorphism* modern.
+2. **Penggunaan Dialog Minimalist Editorial**: Semua form tambah/ubah data ditampilkan menggunakan overlay modal/dialog datar bersih (`bg-card border border-border rounded-xl`) tanpa efek blur atau bayangan berat.
 3. **Penyelarasan Store Zustand**: Semua aksi CRUD (Create, Read, Update, Delete) dikoordinasikan melalui Zustand store khusus (seperti `useSalesStore`, `useLearningStore`, dll.).
 
 ## Contoh Struktur Folder Modul
@@ -56,12 +56,12 @@ export function EntityForm({ initialData, onSubmit, onCancel, isLoading }: Entit
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          className="bg-background/50 border-input/50 dark:bg-white/5 dark:border-white/10"
+          className="bg-card border-input text-foreground"
         />
       </div>
       
-      <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-200 dark:border-white/10">
-        <Button type="button" variant="outline" onClick={onCancel} className="border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/5">
+      <div className="flex items-center justify-end gap-2 pt-4 border-t border-border">
+        <Button type="button" variant="outline" onClick={onCancel} className="border-border hover:bg-muted">
           Batal
         </Button>
         <Button type="submit" disabled={isLoading} className="bg-primary hover:bg-primary/90 text-primary-foreground">

@@ -32,7 +32,7 @@ Didukung oleh standarisasi 13 Kategori Menu Admin AMS yang memuat modul operasio
 2. **Proctoring Anomaly Detection Rate**: $\ge 98\%$ insiden pergantian tab (*tab switch*), keluar dari mode layar penuh, atau anomali jaringan terdeteksi dan tercatat di *Live Proctoring Grid* dalam latency $< 500\text{ ms}$.
 3. **Psychometric Recalculation Speed**: Eksekusi mesin analitik butir soal IRT/Classical untuk 1.000 peserta dengan 100 nomor soal selesai dalam waktu $< 15$ detik.
 4. **Automated Financial Reconciliation**: $100\%$ pemotongan saldo penarikan (*withdrawal*) menerapkan mekanisme *Hold Balance*, dan alokasi bagi hasil (Honor Mentor, Operasional Cabang, Kas Pusat) terdistribusi otomatis seketika sesi divalidasi.
-5. **Page Navigation & Render Latency**: Tampilan antarmuka Admin (Next.js Glassmorphism UI) merespons transisi menu dalam waktu $< 200\text{ ms}$ pada dataset 10.000 entitas.
+5. **Page Navigation & Render Latency**: Tampilan antarmuka Admin (Next.js Minimalist Editorial UI) merespons transisi menu dalam waktu $< 200\text{ ms}$ pada dataset 10.000 entitas.
 
 ---
 
@@ -169,48 +169,48 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 | :--- | :--- | :--- | :---: | :--- | :--- |
 | **1. Dashboard** | Global Overview | `admin://view/dashboard` | 🟢 Ready | `AuditLog`, Agregasi Metrik | Ringkasan metrik ekosistem real-time, grafik omzet, performa cabang, dan log anomali. |
 | **2. Personal** | Role & Permission | `admin://view/roles` | 🟢 Ready | `roles`, `permissions` | Matriks RBAC Spatie & mekanisme *Active Role Switching* (konteks sesi token tanpa menghapus hak baku). |
-| | Branch (Cabang) | `admin://view/branches` | 🟡 Partial | `Branch` | Pengelolaan kantor cabang: metrik murid, mentor, jam terbang, dan isolasi data per cabang (`branch_id`). |
+| | Branch (Cabang) | `admin://view/branches` | 🟢 Ready | `Branch`, Agregasi Metrik Cabang | Pengelolaan kantor cabang: metrik murid, mentor, jam terbang, omzet, dan isolasi data per cabang (`branch_id`) via `ConsolidationView`. |
 | | User & Parent | `admin://view/users` | 🟢 Ready | `User`, `UserProfile`, `ParentStudentRelation` | Master akun pengguna, status suspend/verifikasi, impersonasi, dan relasi akun orang tua (*Parental Portal*). |
 | | Mentor Management | `admin://view/mentors` | 🟢 Ready | `Mentor`, `MentorApplication` | Pipeline seleksi mentor (`Applied` $\rightarrow$ `Interview` $\rightarrow$ `Hired`), upload berkas CV, profil keahlian, dan bank soal mentor. |
-| **3. Landing Page** | Content Page | `admin://view/cms-pages` | 🟡 Partial | `Page`, `Post`, `Article` | Manajemen publikasi artikel blog, syarat ketentuan, dan artikel premium bertingkat (*Subscription*). |
+| **3. Landing Page** | Content Page | `admin://view/cms-pages` | 🟢 Ready | `Page`, `Post` | Manajemen publikasi artikel blog dan halaman statis website (About, Terms, Privacy) beserta metadata SEO melalui `CMSPostsView` (`resource="pages"`). |
 | | Layout Page | `admin://view/landing-layout` | 🔴 Planned | `LandingSection`, `BannerPromotion` | Visual composer beranda: hero banner promosi, katalog showcase, popup pengumuman, dan integrasi link blogspot. |
-| **4. Master Assessment** | Context Bank | `admin://view/assessment-contexts` | 🟡 Partial | `AssessmentContext`, `ContextMedia` | **Layer 1 CBT**: Bank stimulus/wacana, studi kasus, teks kaya, rumus LaTeX, gambar, dan klip audio. |
-| | Question Bank | `admin://view/assessment-questions` | 🟡 Partial | `Question`, `QuestionOption`, `QuestionExplanation` | **Layer 1 CBT**: Bank soal multi-format (PG, Kompleks, Skala Likert 1-5, Esai), kunci jawaban, tagging topik, dan distractor. |
-| **5. Schedule Tool** | Available Time | `admin://view/schedule-available-time` | 🟡 Partial | `MentorAvailableTime`, `ScheduleSlot` | Pengaturan slot waktu bimbingan tentor, pembuatan bulk slot, dan pengajuan jam mengajar oleh mentor. |
-| | Physical Room | `admin://view/schedule-physical-room` | 🔴 Planned | `PhysicalRoom`, `BranchRoomAsset` | Inventaris ruangan kelas per cabang: nomor ruang, kapasitas maksimal, AC/proyektor, dan pemantauan ketersediaan kursi. |
-| **6. Component Tool** | Media Library | `admin://view/media-library` | 🟡 Partial | `MediaAsset`, `MediaFolder` | Penyimpanan materi pembelajaran digital (Video player, PDF viewer, Slide), durasi estimasi, dan proteksi unduh. |
-| | Assessment Blueprint | `admin://view/component-assessments` | 🟡 Partial | `ExamPackage`, `ExamSection`, `AssessmentRule` | **Layer 2 CBT**: Master Package Builder (Visual Mode CPNS/UTBK, multi-seksi berjeda, scoring engine, timer pengunci). |
-| | Certificate Template | `admin://view/component-certificates` | 🟡 Partial | `CertificateTemplate`, `CertificateSerial` | Perancangan master template sertifikat, penomoran otomatis (`ARK/PRG/{YEAR}/{MONTH}/{ID}`), dan validitas. |
+| **4. Master Assessment** | Context Bank | `admin://view/assessment-contexts` | 🟢 Ready | `AssessmentContext`, `ContextMedia` | **Layer 1 CBT**: Bank stimulus/wacana, studi kasus, teks kaya, rumus LaTeX, gambar, dan klip audio. |
+| | Question Bank | `admin://view/assessment-questions` | 🟢 Ready | `Question`, `QuestionOption`, `QuestionExplanation` | **Layer 1 CBT**: Bank soal multi-format (PG, Kompleks, Skala Likert 1-5, Esai), kunci jawaban, tagging topik, alur review, dan gamifikasi poin mentor. |
+| **5. Schedule Tool** | Available Time | `admin://view/schedule-available-time` | 🟢 Ready | `MentorSchedule`, `PhysicalRoom` | Pengaturan slot waktu bimbingan tentor, bulk slot generator dengan *Strict Overlap & Same-Branch Guard*, serta manajemen status ketersediaan (`ScheduleAvailableTimeView`). |
+| | Physical Room | `admin://view/schedule-physical-room` | 🟢 Ready | `PhysicalRoom`, `BranchRoomAsset` | Inventaris ruangan kelas per cabang: nomor ruang, kapasitas maksimal, AC/proyektor, dan pemantauan ketersediaan kursi. |
+| **6. Component Tool** | Media Library | `admin://view/media-library` | 🟢 Ready | `MediaAsset`, `MediaFolder` | Penyimpanan materi pembelajaran digital (Video player, PDF viewer, Slide), durasi estimasi, opsi CDN R2 / URL link media, dan proteksi unduh. |
+| | Assessment Blueprint | `admin://view/component-assessments` | 🟢 Ready | `ExamPackage`, `ExamSection`, `AssessmentRule` | **Layer 2 CBT**: Master Package Builder (Visual Mode CPNS/UTBK, multi-seksi berjeda, scoring engine, timer pengunci). |
+| | Certificate Template | `admin://view/component-certificates` | 🟢 Ready | `CertificateTemplate`, `ProgramCertificate` | Perancangan master template sertifikat, prefix seri, syarat minimal CBT/presensi, dan mode validasi manual vs otomatis (`ComponentCertificatesView`). |
 | | Forum Link | `admin://view/component-forums` | 🔴 Planned | `ProgramForumLink`, `CohortCommunity` | Integrasi grup WhatsApp/Telegram otomatis pasca enrollment siswa ke dalam batch tertentu. |
 | | Participant Rules | `admin://view/component-participants` | 🟡 Partial | `CohortGroup`, `ParticipantRule` | Pembagian kelompok batch (*cohort*), kuota maksimal kelas, aturan student leader vs member. |
-| | Schedule Component | `admin://view/component-schedules` | 🟡 Partial | `ProgramSessionDefinition` | Penghubung kurikulum ke slot sesi live/offline, persentase kehadiran minimal (80%), dan kebijakan reschedule. |
-| | External Link | `admin://view/component-links` | 🔴 Planned | `ResourceExternalLink` | Penyematan link referensi terkurasi (Google Drive tugas, GitHub repo, materi pendukung). |
-| **7. Workspace** | Program Tag | `admin://view/tags` | 🟢 Ready | `Tag`, `TagCategory` | Taksonomi katalog program (jenjang, target tes, bidang keahlian) untuk filter pencarian katalog. |
+| | Schedule Component | `admin://view/component-schedules` | 🟢 Ready | `ProgramSessionDefinition`, `ScheduledClassSession` | **Sub-Composer Jadwal Program**: Template sesi online/offline/hybrid, generator Dynamic QR SVG & 6-digit PIN, syarat kehadiran (min. 80%), dan kebijakan reschedule H-1 dengan Admin Override (`ComponentSchedulesView`). |
+| | External Link | `admin://view/component-links` | 🟢 Ready | `ProgramExternalLink`, `ComponentDefinition` | **Sub-Composer Link Eksternal**: Input free-form HTTPS link materi/tugas (Google Drive, GitHub, Zoom cadangan) terintegrasi dengan penguncian cicilan (`ComponentLinksView`). |
+| **7. Workspace** | Component Catalog | `admin://view/components` | 🟢 Ready | `ComponentDefinition` | **Registry & Inventory Komponen**: Ringkasan daftar seluruh komponen sistem (Media, Assessment, Schedule, Certificate, Forum, Link), usage counter per program, versioning, dan konfigurasi default. |
+| | Program Tag | `admin://view/tags` | 🟢 Ready | `Tag`, `TagCategory` | Taksonomi katalog program (jenjang, target tes, bidang keahlian) untuk filter pencarian katalog. |
 | | Program Builder | `admin://view/programs` | 🟢 Ready | `Program`, `ProgramSection`, `ProgramInstallment` | **Layer 3 CBT**: Perancangan silabus berjenjang, aktivasi cicilan (DP/Termin), drip content lock, dan syarat kelulusan. |
-| | Enrollment Manager | `admin://view/enrollments` | 🟡 Partial | `Enrollment`, `EnrollmentComponent`, `PaymentSchedule` | Pengelolaan hak aktif siswa, pelacak status cicilan (`Paid DP` $\rightarrow$ `Overdue` $\rightarrow$ `Full`), manual override, dan trigger notifikasi. |
-| **8. Monitor** | Live Proctoring | `admin://view/monitor-proctoring` | 🟡 Partial | `ExamSessionToken`, `ProctorLog`, `FraudIncident` | **Layer 4 CBT**: Pusat kendali pengawasan online, token dinamis 6-karakter, deteksi switch tab, pause/resume, force submit. |
-| | Assessment Sessions | `admin://view/monitor-sessions` | 🔴 Planned | `ExamRoomSession`, `SessionProctorAssignment` | Penjadwalan sesi ruang ujian fisik/online, kapasitas per sesi, dan penugasan guru pengawas. |
-| | Assessment Result | `admin://view/monitor-assessment-results` | 🟡 Partial | `ExamAttempt`, `ExamAnswerMatrix` | Rekapitulasi nilai, scoreboard peserta, berita acara ujian, kartu peserta, dan ekspor data (Excel/PDF). |
-| | Assessment Analysis | `admin://view/monitor-analysis` | 🔴 Planned | `ItemAnalysisReport`, `IrtParameterLog` | **Layer 4 CBT**: Analisis butir soal, estimasi parameter IRT ($b, a, c$), kurva distractor, dan tombol anulir soal (*Drop & Recalculate*). |
-| | Certificate Validation | `admin://view/monitor-certificate-validation` | 🔴 Planned | `IssuedCertificate`, `CertificateApprovalQueue` | Antrean verifikasi manual persetujuan penerbitan sertifikat sebelum diunduh oleh siswa di portal. |
-| | Schedule Evaluation | `admin://view/monitor-schedule-evaluations` | 🔴 Planned | `SessionAttendanceRecord`, `MentorEvaluationReview` | Rekap kehadiran siswa (QR presensi) serta formulir umpan balik dua arah (Siswa ke Mentor & Mentor ke Siswa). |
+| | Enrollment Manager | `admin://view/enrollments` | 🟢 Ready | `ProgramAccess`, `EnrollmentInstallmentTracker` | Pemberian akses manual (`grant`), lifecycle `activate/suspend/restore/revoke/extend`, pelacakan status cicilan, dan manual bypass (`EnrollmentsView`). |
+| **8. Monitor** | Live Proctoring | `admin://view/monitor-proctoring` | 🟢 Ready | `ExamSessionToken`, `ProctorLog`, `FraudIncident` | **Layer 4 CBT**: Pusat kendali pengawasan online, token dinamis 6-karakter, deteksi switch tab, pause/resume, force submit. |
+| | Assessment Sessions | `admin://view/monitor-sessions` | 🟢 Ready | `ExamRoomSession`, `SessionProctorAssignment`, `ExamRoomParticipant` | **Layer 4 CBT**: Penjadwalan sesi ruang ujian fisik/online, kapasitas per sesi, penugasan guru pengawas, dan validasi token hybrid. |
+| | Assessment Result | `admin://view/monitor-assessment-results` | 🟢 Ready | `ExamAttempt`, `ExamAnswerMatrix` | **Layer 4 CBT**: Rekapitulasi nilai, scoreboard peserta, berita acara ujian resmi, kartu peserta, dan ekspor dual-format (CSV/Printable HTML). |
+| | Assessment Analysis | `admin://view/monitor-analysis` | 🟢 Ready | `ItemAnalysisReport`, `IrtParameterLog` | **Layer 4 CBT**: Analisis butir soal, estimasi parameter IRT ($b, a, c$), kurva distractor, dan tombol anulir soal (*Drop & Recalculate*) dengan audit log. |
+| | Certificate Validation | `admin://view/monitor-certificate-validation` | 🟢 Ready | `ProgramCertificate`, `AdminCertificateController` | Antrean verifikasi manual persetujuan sertifikat siswa, penerbitan langsung, serta aksi Revoke & Restore (`MonitorCertificateValidationView`). |
+| | Schedule Evaluation | `admin://view/monitor-schedule-evaluations` | 🟢 Ready | `SessionAttendanceRecord`, `ScheduledClassSession` | Rekap kehadiran siswa (QR/PIN & manual override), unggah foto dokumentasi kelas via R2, serta evaluasi umpan balik 2 arah Likert 1–10 (`MonitorScheduleEvaluationsView`). |
 | **9. Materials** | Learning Topic | `admin://view/materials-learning-topics` | 🔴 Planned | `LearningTopicTree` | Taksonomi hierarki keilmuan untuk pemetaan kurikulum dan tagging analitik kelemahan siswa. |
 | | Classification Support | `admin://view/materials-classification-support` | 🔴 Planned | `MaterialClassification` | Pengelompokan tingkat kesulitan materi (Dasar, Menengah, Mahir) dan standar jam belajar. |
 | | Topic Support | `admin://view/materials-topic-support` | 🔴 Planned | `TopicSupportAsset` | Kumpulan rumus ringkas (*cheat sheet*), glosarium istilah, dan bank referensi latihan tambahan. |
 | | Educational Content | `admin://view/materials-educational` | 🔴 Planned | `EducationalArticle` | Artikel motivasi, strategi menghadapi ujian seleksi, tips manajemen waktu, dan panduan belajar. |
 | **10. Finance** | Voucher Discount | `admin://view/finance-vouchers` | 🔴 Planned | `VoucherDiscount`, `VoucherRedemption` | Pembuatan kupon diskon persentase/nominal, kuota batas penukaran, masa berlaku, dan kode referral mentor/afiliasi. |
-| | Order Tracking | `admin://view/finance-orders` | 🟡 Partial | `Order`, `OrderItem` | Pelacakan pesanan masuk, order kedaluwarsa, status cicilan tertunda, dan verifikasi mutasi bank. |
-| | Invoice Center | `admin://view/finance-invoices` | 🟡 Partial | `Invoice`, `InvoiceTaxItem` | Penerbitan bukti tagihan sah bernomor unik, breakdown pajak PPN, dan link pembayaran gateway. |
-| | Transactions & Wallet | `admin://view/finance-transactions` | 🟢 Ready | `WalletTransaction`, `WithdrawalRequest` | Buku besar transaksi, deposit saldo, pemisahan kas instan, dan mekanisme penahanan saldo (*Hold Balance*). |
-| | Financial Report | `admin://view/finance-reports` | 🟡 Partial | `FinancialLedgerReport` | Laporan neraca laba rugi bulanan, slip honor tentor, perputaran kas cabang, dan laporan saldo mengendap. |
-| **11. Store** | E-Catalog Merchandise | `admin://view/store-catalog` | 🟡 Partial | `StoreProduct`, `ProductInventory` | Katalog barang fisik (buku modul, seragam, souvenir), penetapan harga rupiah vs poin, dan kontrol stok gudang. |
+| | Order Tracking | `admin://view/finance-orders` | 🟢 Ready | `Order`, `OrderItem` | Pelacakan pesanan program masuk, konfirmasi pembayaran manual atomik (`ConfirmPaidOrder`), penandaan order expired/failed (`FinanceOrdersView`). |
+| | Invoice Center | `admin://view/finance-invoices` | 🟢 Ready | `Invoice`, `InvoiceTaxItem` | Penerbitan dan pemantauan bukti tagihan bernomor unik terhubung ke `useFinanceStore` (`FinanceInvoices`). |
+| | Transactions & Holds | `admin://view/finance-transactions` | 🟢 Ready | `WalletTransaction`, `WithdrawalRequest`, `FinanceHold` | Buku besar transaksi kas masuk/keluar mandiri, deposit saldo, pemisahan kas instan, dan penahanan saldo pencairan (*Hold Balance*) via `FinanceTransactions` & `FinanceHoldsView`. |
+| | Financial Report | `admin://view/finance-reports` | 🟢 Ready | `FinancialLedgerReport` | Pembangun laporan keuangan kustom (harian/bulanan) dengan filter periode dan ekspor PDF (`FinanceReports`). |
+| **11. Store** | E-Catalog Merchandise | `admin://view/store-catalog` | 🟢 Ready | `StoreProduct`, `StoreAdminController` | Katalog barang fisik (buku modul, seragam, merchandise), penetapan harga poin/rupiah, dan kontrol stok gudang (`StoreCatalogView`). |
 | | Gamification Point | `admin://view/store-points` | 🟡 Partial | `PointWallet`, `PointBurnPolicy` | Konfigurasi perolehan poin dari TryOut CBT, masa kedaluwarsa poin (6 bulan), serta event Flash Sale penukaran barang. |
-| | Shipment Logistics | `admin://view/store-shipments` | 🔴 Planned | `ShipmentOrder`, `CourierTracking` | Input resi pengiriman ekspedisi kurir (JNE/J&T/SiCepat), ongkos kirim, dan pelacakan status sampai ke rumah. |
+| | Shipment Logistics | `admin://view/store-shipments` | 🟢 Ready | `StoreOrder`, `StoreAdminController` | Pengelolaan pesanan fisik Store, input nomor resi ekspedisi kurir, serta auto-refund poin & stok saat pembatalan (`StoreShipmentsView`). |
 | **12. System** | Menu Management | `admin://view/menus` | 🟢 Ready | `Menu` | Pengaturan pohon hierarki menu admin/user, layout placement (Sidebar, Topbar, BottomNav), dan urutan drag-and-drop. |
-| | Appearance & Glass | `admin://view/colorpalette` | 🟢 Ready | `ColorPalette` | Pengaturan token tema visual (Glassmorphism, Light/Dark Mode, palet warna primer/aksen). |
+| | Appearance & Theme | `admin://view/colorpalette` | 🟢 Ready | `ColorPalette` | Pengaturan token tema visual (Minimalist Warm Monochrome, Light/Dark Mode, palet warna primer/aksen). |
 | | Documentation Hub | `admin://view/documentation` | 🟡 Partial | `SystemDocumentation` | Pusat panduan operasional pengguna (*user-guide*), panduan pengembang (*dev-guide*), dan spesifikasi API Markdown. |
-| | Telescope Audit | `/telescope` | 🟢 Ready | Log Internal Laravel | Monitoring query database mendalam, queue jobs, exception error log, dan latency endpoint. |
-| **13. Database** | Data Manager | `admin://view/database-manager` | 🔴 Planned | `DatabaseTableMetric` | Pembersihan cache kadaluwarsa, re-indeks pencarian riwayat transaksi, dan inspeksi integritas tabel. |
+| **13. Database** | Data Manager | `admin://view/database-manager` | 🟢 Ready | `DatabaseTableMetric` | Pembersihan cache kadaluwarsa, re-indeks pencarian riwayat transaksi, inspeksi integritas tabel, vacuum, dan analisis database. |
 | | Backup & Snapshot | `admin://view/database-backup` | 🔴 Planned | `DatabaseBackupSnapshot` | Pencadangan otomatis terenkripsi harian/mingguan ke penyimpanan cloud (S3) dan pemulihan darurat (*disaster recovery*). |
 
 ---
@@ -436,6 +436,115 @@ CREATE INDEX idx_physical_rooms_creator ON physical_rooms(created_by);
 CREATE INDEX idx_physical_rooms_editor ON physical_rooms(updated_by);
 ```
 
+#### 4. Modul Schedule Component & Presensi Sesi Bimbingan (Component Tool > Schedule Component)
+```sql
+-- Master Definisi / Template Komponen Jadwal Bimbingan
+CREATE TABLE program_session_definitions (
+    id BIGSERIAL PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    session_mode VARCHAR(30) DEFAULT 'offline', -- 'online_live', 'offline_onsite', 'hybrid'
+    duration_minutes INT DEFAULT 60,
+    total_meetings INT DEFAULT 4,
+    min_attendance_percentage NUMERIC(5, 2) DEFAULT 80.00,
+    reschedule_deadline_hours INT DEFAULT 24, -- Batas reschedule H-1 (24 jam)
+    max_reschedule_count INT DEFAULT 1, -- Kuota maksimal reschedule mandiri
+    allow_dynamic_qr BOOLEAN DEFAULT TRUE,
+    allow_pin_checkin BOOLEAN DEFAULT TRUE,
+    row_status SMALLINT DEFAULT 1,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_by BIGINT REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_program_session_def_status ON program_session_definitions(row_status, created_at);
+CREATE INDEX idx_program_session_def_creator ON program_session_definitions(created_by);
+CREATE INDEX idx_program_session_def_editor ON program_session_definitions(updated_by);
+
+-- Instance Sesi Kelas / Pertemuan Terjadwal (Mengikat Program, Mentor, Ruangan, & Siswa)
+CREATE TABLE scheduled_class_sessions (
+    id BIGSERIAL PRIMARY KEY,
+    session_definition_id BIGINT REFERENCES program_session_definitions(id) ON DELETE SET NULL,
+    program_id BIGINT REFERENCES programs(id) ON DELETE CASCADE,
+    batch_id BIGINT,
+    branch_id BIGINT REFERENCES branches(id) ON DELETE SET NULL,
+    physical_room_id BIGINT REFERENCES physical_rooms(id) ON DELETE SET NULL,
+    mentor_id BIGINT NOT NULL REFERENCES users(id),
+    title VARCHAR(255) NOT NULL,
+    meeting_number INT DEFAULT 1,
+    scheduled_start TIMESTAMP WITH TIME ZONE NOT NULL,
+    scheduled_end TIMESTAMP WITH TIME ZONE NOT NULL,
+    actual_started_at TIMESTAMP WITH TIME ZONE,
+    actual_ended_at TIMESTAMP WITH TIME ZONE,
+    status VARCHAR(30) DEFAULT 'scheduled', -- 'scheduled', 'in_progress', 'completed', 'cancelled', 'rescheduled'
+    session_token VARCHAR(32),
+    checkin_pin VARCHAR(6), -- Dynamic 6-digit PIN
+    qr_payload TEXT,
+    virtual_meeting_url VARCHAR(500), -- Link Zoom/GMeet jika Online Live
+    documentation_photo_url VARCHAR(500),
+    mentor_notes TEXT,
+    row_status SMALLINT DEFAULT 1,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_by BIGINT REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_class_sessions_program_branch ON scheduled_class_sessions(program_id, branch_id, status);
+CREATE INDEX idx_class_sessions_mentor_time ON scheduled_class_sessions(mentor_id, scheduled_start);
+CREATE INDEX idx_class_sessions_creator ON scheduled_class_sessions(created_by);
+CREATE INDEX idx_class_sessions_editor ON scheduled_class_sessions(updated_by);
+
+-- Rekapitulasi Presensi & Evaluasi Siswa per Pertemuan
+CREATE TABLE session_attendance_records (
+    id BIGSERIAL PRIMARY KEY,
+    scheduled_class_session_id BIGINT NOT NULL REFERENCES scheduled_class_sessions(id) ON DELETE CASCADE,
+    student_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    enrollment_id BIGINT,
+    attendance_status VARCHAR(30) DEFAULT 'absent', -- 'present', 'sick', 'permitted', 'absent', 'rescheduled'
+    checkin_method VARCHAR(30), -- 'qr_scan', 'pin_input', 'manual_mentor', 'admin_override'
+    checkin_at TIMESTAMP WITH TIME ZONE,
+    override_reason TEXT,
+    is_rescheduled BOOLEAN DEFAULT FALSE,
+    reschedule_requested_at TIMESTAMP WITH TIME ZONE,
+    feedback_rating INT, -- Skala Likert 1-10 untuk kepuasan bimbingan
+    feedback_notes TEXT, -- Ulasan siswa
+    mentor_evaluation_notes TEXT, -- Evaluasi performa dari mentor untuk siswa
+    row_status SMALLINT DEFAULT 1,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT uq_session_student_attendance UNIQUE (scheduled_class_session_id, student_id)
+);
+CREATE INDEX idx_attendance_records_student ON session_attendance_records(student_id, attendance_status);
+CREATE INDEX idx_attendance_records_creator ON session_attendance_records(created_by);
+CREATE INDEX idx_attendance_records_editor ON session_attendance_records(updated_by);
+```
+
+#### 5. Modul Free-form External Link (Component Tool > External Link)
+```sql
+-- Master Link Referensi & Sumber Daya Terkurasi Bebas
+CREATE TABLE program_external_links (
+    id BIGSERIAL PRIMARY KEY,
+    program_id BIGINT REFERENCES programs(id) ON DELETE CASCADE,
+    program_section_id BIGINT,
+    title VARCHAR(255) NOT NULL,
+    target_url TEXT NOT NULL,
+    description TEXT,
+    is_open_new_tab BOOLEAN DEFAULT TRUE,
+    sort_order INT DEFAULT 0,
+    is_locked_by_installment BOOLEAN DEFAULT FALSE,
+    row_status SMALLINT DEFAULT 1,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_by BIGINT REFERENCES users(id) ON DELETE SET NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_by BIGINT REFERENCES users(id) ON DELETE SET NULL
+);
+CREATE INDEX idx_external_links_program ON program_external_links(program_id, program_section_id, row_status);
+CREATE INDEX idx_external_links_creator ON program_external_links(created_by);
+CREATE INDEX idx_external_links_editor ON program_external_links(updated_by);
+```
+
 ### 4.4 Security, Privacy & Integrity Safeguards
 1. **Double-Spending Prevention via Balance Holding**:
    Setiap permintaan *withdrawal* honor mentor atau pengembalian saldo siswa secara otomatis mencatat debit pada kolom `hold_balance`. Saldo utama tidak dapat ditarik ulang secara paralel. Saldo baru dikonversi menjadi `disbursed` saat admin mengonfirmasi mutasi bank.
@@ -445,6 +554,60 @@ CREATE INDEX idx_physical_rooms_editor ON physical_rooms(updated_by);
    - Penonaktifan klik kanan (*context menu*), shortcut inspect element (`F12`, `Ctrl+Shift+I`), dan fungsi salin-tempel (*clipboard block*).
 3. **PWA Local Resilience & IndexedDB Backup**:
    Soal dan media konteks di-cache terlebih dahulu. Selama gangguan jaringan, jawaban di-buffer pada storage IndexedDB terenkripsi lokal dan otomatis di-sync saat status koneksi beralih ke `online`.
+
+### 4.5 Checklist Pengembangan Teknis Terperinci (Detailed Engineering Checklist)
+
+Berikut adalah checklist eksekusi bertahap (*actionable engineering checklist*) untuk implementasi **Schedule Component** dan **External Link**:
+
+- [x] **Fase 1: Database & Model Eloquent (Backend Foundation)**
+  - [x] Buat file migrasi `2026_12_07_000001_upgrade_mentor_schedules_for_available_time.php` & `2026_12_07_000002_create_schedule_components_and_evaluations_tables.php`.
+  - [x] Buat file migrasi `2026_12_07_000003_create_program_external_links_table.php`.
+  - [x] Buat model `App\Models\ProgramSessionDefinition` dengan relasi `scheduledSessions()` dan trait `UserStamps`.
+  - [x] Buat model `App\Models\ScheduledClassSession` dengan relasi `sessionDefinition()`, `program()`, `branch()`, `physicalRoom()`, `mentor()`, dan `attendanceRecords()`.
+  - [x] Buat model `App\Models\SessionAttendanceRecord` dengan relasi `classSession()` dan `student()`.
+  - [x] Buat model `App\Models\ProgramExternalLink` dengan relasi `program()`.
+
+- [x] **Fase 2: Backend Logic & RESTful API Controllers**
+  - [x] Upgrade `App\Domain\Learning\ScheduleController` (`available-times` + `bulk-generate` dengan strict same-branch & overlap guard).
+  - [x] Buat `App\Domain\Learning\ScheduleComponentController`:
+    - [x] `GET /api/v1/learning/components/schedules` (Index dengan pagination & filter).
+    - [x] `POST /api/v1/learning/components/schedules` (Store definisi template jadwal).
+    - [x] `GET /api/v1/learning/components/schedules/{id}` (Detail definisi).
+    - [x] `PUT /api/v1/learning/components/schedules/{id}` (Update).
+    - [x] `DELETE /api/v1/learning/components/schedules/{id}` (Soft delete).
+    - [x] `GET|POST /api/v1/learning/class-sessions` (List & jadwal sesi kelas same-branch).
+    - [x] `POST /api/v1/learning/sessions/{sessionId}/start` (Buka sesi, generate dynamic QR payload & 6-digit PIN).
+    - [x] `POST /api/v1/learning/sessions/{sessionId}/check-in` (Siswa submit PIN atau scan QR).
+    - [x] `POST /api/v1/learning/sessions/{sessionId}/reschedule` (Permohonan reschedule siswa dengan validasi H-1 & admin override).
+    - [x] `POST /api/v1/learning/sessions/{sessionId}/override-attendance` (Diskresi manual admin cabang / mentor).
+    - [x] `POST /api/v1/learning/sessions/{sessionId}/documentation` (Upload foto ke Cloudflare R2 / URL).
+    - [x] `POST /api/v1/learning/sessions/{sessionId}/feedback` (Submit rating Likert 1-10 & review dua arah).
+    - [x] `GET /api/v1/learning/schedule-evaluations` (Rekap Monitor > Schedule Evaluation).
+  - [x] Buat `App\Domain\Learning\ExternalLinkController`:
+    - [x] `GET /api/v1/learning/components/links` (List link dengan filter program & search).
+    - [x] `POST /api/v1/learning/components/links` (Input free-form link dengan validasi URL HTTPS).
+    - [x] `PUT /api/v1/learning/components/links/{id}` (Update link).
+    - [x] `DELETE /api/v1/learning/components/links/{id}` (Hapus link).
+
+- [x] **Fase 3: OpenAPI Swagger & Dokumentasi**
+  - [x] Tambahkan anotasi OpenApi L5-Swagger di seluruh controller baru.
+  - [x] Generate skema Swagger: `php apps/api/artisan l5-swagger:generate`.
+  - [x] Buat dokumen spesifikasi manual: `docs/api/schedule-and-link-components.md`.
+  - [x] Buat panduan pengguna: `docs/user-guide/schedule-and-link-guide.md`.
+  - [x] Buat panduan pengembang: `docs/dev-guide/schedule-and-link-dev.md`.
+
+- [x] **Fase 4: Antarmuka Frontend Minimalist Editorial UI (`apps/web`)**
+  - [x] Tambahkan endpoint method di `apps/web/src/lib/api.ts` under `apiService.learning`.
+  - [x] Bangun View `ScheduleAvailableTimeView` (`apps/web/src/components/admin/views/ScheduleAvailableTime/view.tsx`).
+  - [x] Bangun View `ComponentSchedulesView` (`apps/web/src/components/admin/views/ComponentSchedules/view.tsx`) beserta SVG QR Matrix & 6-digit PIN modal.
+  - [x] Bangun View `ComponentLinksView` (`apps/web/src/components/admin/views/ComponentLinks/view.tsx`).
+  - [x] Bangun View `MonitorScheduleEvaluationsView` (`apps/web/src/components/admin/views/MonitorScheduleEvaluations/view.tsx`).
+  - [x] Daftarkan view di `AdminLayout.tsx` (`ViewMap` dan `ViewPermissions`).
+
+- [x] **Fase 5: Verifikasi & QA**
+  - [x] Jalankan kompilasi TypeScript: `./node_modules/.bin/tsc.cmd --noEmit` (Exit Code 0).
+  - [x] Jalankan Next.js build: `npm --prefix apps/web run build` (Exit Code 0).
+  - [x] Verifikasi daftar route API: `php apps/api/artisan route:list --path=learning`.
 
 ---
 

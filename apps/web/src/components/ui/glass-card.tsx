@@ -6,17 +6,21 @@ interface GlassCardProps extends HTMLMotionProps<"div"> {
   gradient?: boolean;
 }
 
+/**
+ * Minimalist flat surface card component.
+ * Preserves the legacy `GlassCard` export name for compatibility while rendering
+ * a clean 1px-bordered monochrome surface without blur or heavy shadows.
+ */
 const GlassCard = React.forwardRef<HTMLDivElement, GlassCardProps>(
-  ({ className, children, gradient = false, ...props }, ref) => {
+  ({ className, children, gradient: _gradient = false, ...props }, ref) => {
     return (
       <motion.div
         ref={ref}
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
+        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
         className={cn(
-          "glass rounded-xl",
-          gradient && "bg-linear-to-br from-white/10 to-white/5 dark:from-white/5 dark:to-transparent",
+          "rounded-xl border border-border bg-card text-card-foreground",
           className
         )}
         {...props}
@@ -47,7 +51,7 @@ const GlassCardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "font-semibold leading-none tracking-tight text-foreground/90",
+      "font-semibold leading-snug tracking-tight text-foreground",
       className
     )}
     {...props}
@@ -61,7 +65,7 @@ const GlassCardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-sm text-muted-foreground/80", className)}
+    className={cn("text-sm text-muted-foreground", className)}
     {...props}
   />
 ))

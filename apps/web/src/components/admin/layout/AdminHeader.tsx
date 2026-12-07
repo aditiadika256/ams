@@ -40,7 +40,7 @@ export function AdminHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex flex-col w-full bg-card/85 backdrop-blur-xl border-b border-border/60 shadow-sm">
+    <header className="sticky top-0 z-30 flex flex-col w-full bg-card border-b border-border">
       {/* Top Bar */}
       <div className="flex h-16 items-center justify-between px-3 sm:px-4">
         <div className="flex items-center gap-2 sm:gap-4">
@@ -48,7 +48,7 @@ export function AdminHeader() {
             type="button"
             variant="outline"
             size="icon"
-            className="size-11 rounded-xl border-border/70 bg-background/80 shadow-sm md:hidden"
+            className="size-11 rounded-md border-border bg-background md:hidden"
             aria-label="Buka navigasi admin"
             onClick={toggleSidebar}
           >
@@ -56,10 +56,10 @@ export function AdminHeader() {
           </Button>
 
           <div className="hidden md:flex relative w-96">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search anything (Ctrl + K)"
-              className="pl-9 bg-background/60 border-input/60 focus-visible:ring-1 focus-visible:ring-primary text-foreground placeholder:text-muted-foreground"
+              className="pl-9 bg-background border-input focus-visible:ring-1 focus-visible:ring-ring text-foreground placeholder:text-muted-foreground"
             />
           </div>
         </div>

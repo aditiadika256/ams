@@ -9,7 +9,12 @@ use App\Models\StoreProduct;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use OpenApi\Attributes as OA;
 
+#[OA\Tag(
+    name: 'Store Admin',
+    description: 'Admin Store catalog products and physical shipment order management'
+)]
 class StoreAdminController extends Controller
 {
     public function __construct(
@@ -18,6 +23,18 @@ class StoreAdminController extends Controller
 
     // ── Products CRUD ──────────────────────────────────────
 
+    #[OA\Get(
+        path: '/api/v1/admin/store/products',
+        summary: 'List store products with category and search filters',
+        tags: ['Store Admin'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'category', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['book', 'merchandise', 'module'])),
+            new OA\Parameter(name: 'search', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\Parameter(name: 'page', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Store products retrieved successfully')]
+    )]
     public function productIndex(Request $request): JsonResponse
     {
         $query = StoreProduct::query()->withTrashed()->orderByDesc('id');
@@ -27,7 +44,8 @@ class StoreAdminController extends Controller
         }
 
         if ($request->filled('search')) {
-            $query->where('name', 'ilike', "%{$request->search}%");
+            $search = mb_strtolower(trim((string) $request->search));
+            $query->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"]);
         }
 
         return response()->json([
@@ -36,6 +54,29 @@ class StoreAdminController extends Controller
         ]);
     }
 
+    #[OA\Post(
+        path: '/api/v1/admin/store/products',
+        summary: 'Create a store product',
+        tags: ['Store Admin'],
+        security: [['bearerAuth' => []]],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['name', 'price_points', 'stock'],
+                properties: [
+                    new OA\Property(property: 'name', type: 'string'),
+                    new OA\Property(property: 'description', type: 'string', nullable: true),
+                    new OA\Property(property: 'image_url', type: 'string', nullable: true),
+                    new OA\Property(property: 'price_points', type: 'integer'),
+                    new OA\Property(property: 'price_cash', type: 'number', nullable: true),
+                    new OA\Property(property: 'stock', type: 'integer'),
+                    new OA\Property(property: 'is_active', type: 'boolean'),
+                    new OA\Property(property: 'category', type: 'string', enum: ['book', 'merchandise', 'module']),
+                ]
+            )
+        ),
+        responses: [new OA\Response(response: 201, description: 'Product created')]
+    )]
     public function productStore(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -60,6 +101,14 @@ class StoreAdminController extends Controller
         ], 201);
     }
 
+    #[OA\Put(
+        path: '/api/v1/admin/store/products/{id}',
+        summary: 'Update a store product',
+        tags: ['Store Admin'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Product updated')]
+    )]
     public function productUpdate(Request $request, int $id): JsonResponse
     {
         $product = StoreProduct::findOrFail($id);
@@ -84,6 +133,14 @@ class StoreAdminController extends Controller
         ]);
     }
 
+    #[OA\Delete(
+        path: '/api/v1/admin/store/products/{id}',
+        summary: 'Soft delete a store product',
+        tags: ['Store Admin'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [new OA\Response(response: 200, description: 'Product deleted')]
+    )]
     public function productDestroy(int $id): JsonResponse
     {
         $product = StoreProduct::findOrFail($id);
@@ -97,6 +154,17 @@ class StoreAdminController extends Controller
 
     // ── Orders Management ──────────────────────────────────
 
+    #[OA\Get(
+        path: '/api/v1/admin/store/orders',
+        summary: 'List store shipment orders',
+        tags: ['Store Admin'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\Parameter(name: 'status', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['pending', 'confirmed', 'shipped', 'completed', 'cancelled'])),
+            new OA\Parameter(name: 'search', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
+        ],
+        responses: [new OA\Response(response: 200, description: 'Store orders retrieved successfully')]
+    )]
     public function orderIndex(Request $request): JsonResponse
     {
         $query = StoreOrder::with(['user:id,name,email', 'items'])->latest('id');
@@ -105,12 +173,40 @@ class StoreAdminController extends Controller
             $query->where('status', $request->status);
         }
 
+        if ($request->filled('search')) {
+            $search = mb_strtolower(trim((string) $request->search));
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->whereRaw('LOWER(order_number) LIKE ?', [$like])
+                  ->orWhereRaw('LOWER(COALESCE(shipping_name, \'\')) LIKE ?', [$like])
+                  ->orWhereRaw('LOWER(COALESCE(tracking_number, \'\')) LIKE ?', [$like]);
+            });
+        }
+
         return response()->json([
             'success' => true,
             'data' => $query->paginate(20),
         ]);
     }
 
+    #[OA\Patch(
+        path: '/api/v1/admin/store/orders/{id}/status',
+        summary: 'Update store order shipment status and tracking number (auto-refunds points on cancel)',
+        tags: ['Store Admin'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['status'],
+                properties: [
+                    new OA\Property(property: 'status', type: 'string', enum: ['confirmed', 'shipped', 'completed', 'cancelled']),
+                    new OA\Property(property: 'tracking_number', type: 'string', nullable: true),
+                ]
+            )
+        ),
+        responses: [new OA\Response(response: 200, description: 'Store order status updated')]
+    )]
     public function orderUpdateStatus(Request $request, int $id): JsonResponse
     {
         $order = StoreOrder::with('items')->findOrFail($id);

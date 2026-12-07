@@ -1,33 +1,33 @@
-import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Sun, Moon, ChevronDown, ChevronUp, Wand2, Save } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { ColorPaletteFormData, DarkColorOverrides } from '@/types/theme';
-import { getAccessibleTextColor } from '@/lib/theme-utils';
+import React from'react';
+import { motion, AnimatePresence } from'framer-motion';
+import { X, Sun, Moon, ChevronDown, ChevronUp, Wand2, Save } from'lucide-react';
+import { Button } from'@/components/ui/button';
+import { Input } from'@/components/ui/input';
+import { Label } from'@/components/ui/label';
+import { Badge } from'@/components/ui/badge';
+import { ColorPaletteFormData, DarkColorOverrides } from'@/types/theme';
+import { getAccessibleTextColor } from'@/lib/theme-utils';
 
 const COLOR_FIELDS = [
-  { key: 'primary', label: 'Primary' },
-  { key: 'secondary', label: 'Secondary' },
-  { key: 'destructive', label: 'Destructive' },
-  { key: 'accent', label: 'Accent' },
-  { key: 'muted', label: 'Muted' },
-  { key: 'foreground', label: 'Foreground' },
-  { key: 'background', label: 'Background' },
-  { key: 'card', label: 'Card' },
-  { key: 'cardForeground', label: 'Card Foreground' },
-  { key: 'popover', label: 'Popover' },
-  { key: 'popoverForeground', label: 'Popover Foreground' },
-  { key: 'border', label: 'Border' },
-  { key: 'input', label: 'Input' },
-  { key: 'ring', label: 'Ring' },
-  { key: 'chartOne', label: 'Chart 1' },
-  { key: 'chartTwo', label: 'Chart 2' },
-  { key: 'chartThree', label: 'Chart 3' },
-  { key: 'chartFour', label: 'Chart 4' },
-  { key: 'chartFive', label: 'Chart 5' },
+  { key:'primary', label:'Primary' },
+  { key:'secondary', label:'Secondary' },
+  { key:'destructive', label:'Destructive' },
+  { key:'accent', label:'Accent' },
+  { key:'muted', label:'Muted' },
+  { key:'foreground', label:'Foreground' },
+  { key:'background', label:'Background' },
+  { key:'card', label:'Card' },
+  { key:'cardForeground', label:'Card Foreground' },
+  { key:'popover', label:'Popover' },
+  { key:'popoverForeground', label:'Popover Foreground' },
+  { key:'border', label:'Border' },
+  { key:'input', label:'Input' },
+  { key:'ring', label:'Ring' },
+  { key:'chartOne', label:'Chart 1' },
+  { key:'chartTwo', label:'Chart 2' },
+  { key:'chartThree', label:'Chart 3' },
+  { key:'chartFour', label:'Chart 4' },
+  { key:'chartFive', label:'Chart 5' },
 ];
 
 interface ColorPaletteFormProps {
@@ -39,7 +39,7 @@ interface ColorPaletteFormProps {
   darkFormData: DarkColorOverrides;
   setDarkFormData: React.Dispatch<React.SetStateAction<DarkColorOverrides>>;
   isLoading: boolean;
-  handleSave: () => Promise<void>;
+  handleSave: (activateAfterSave?: boolean) => Promise<void>;
   handleCancel: () => void;
   handleColorChange: (key: string, value: string) => void;
   handleDarkColorChange: (key: string, value: string) => void;
@@ -63,13 +63,13 @@ export function ColorPaletteForm({
 }: ColorPaletteFormProps) {
   return (
     <motion.div
-      className="w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-border/60 bg-card/95 backdrop-blur-xl rounded-2xl shadow-2xl p-6"
+      className="w-full max-w-4xl max-h-[90vh] overflow-y-auto border border-border bg-card rounded-xl p-6"
       initial={{ y: 20 }}
       animate={{ y: 0 }}
     >
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-2xl font-bold text-foreground">
-          {editingId ? 'Edit Palette' : 'Create New Palette'}
+        <h3 className="font-serif text-2xl font-semibold text-foreground">
+          {editingId ?'Edit Palette' :'Create New Palette'}
         </h3>
         <button
           onClick={handleCancel}
@@ -104,7 +104,7 @@ export function ColorPaletteForm({
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {COLOR_FIELDS.map((field) => {
-            const color = (formData as Record<string, any>)[field.key] || '#000000';
+            const color = (formData as Record<string, any>)[field.key] ||'#000000';
             return (
               <div key={field.key} className="space-y-2">
                 <Label htmlFor={field.key} className="text-sm font-medium">
@@ -116,17 +116,17 @@ export function ColorPaletteForm({
                     type="color"
                     value={color}
                     onChange={(e) => handleColorChange(field.key, e.target.value)}
-                    className="w-12 h-10 rounded-md cursor-pointer border border-border/20"
+                    className="w-12 h-10 rounded-md cursor-pointer border border-border"
                   />
                   <Input
                     type="text"
-                    value={(formData as Record<string, any>)[field.key] || ''}
+                    value={(formData as Record<string, any>)[field.key] ||''}
                     onChange={(e) => handleColorChange(field.key, e.target.value)}
                     className="flex-1 font-mono text-sm"
                     placeholder="#000000"
                   />
                   <div
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/20 text-xs font-bold"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-xs font-bold"
                     style={{
                       backgroundColor: color,
                       color: getAccessibleTextColor(color),
@@ -143,11 +143,11 @@ export function ColorPaletteForm({
       </div>
 
       {/* Dark Mode Section */}
-      <div className="mb-6 border border-border/20 rounded-lg overflow-hidden">
+      <div className="mb-6 border border-border rounded-lg overflow-hidden">
         <button
           type="button"
           onClick={() => setShowDarkColors(!showDarkColors)}
-          className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors"
+          className="w-full flex items-center justify-between p-4 hover:bg-muted transition-colors"
         >
           <div className="flex items-center gap-2">
             <Moon className="h-4 w-4 text-primary" />
@@ -165,12 +165,12 @@ export function ColorPaletteForm({
           {showDarkColors && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
+              animate={{ height:'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2 }}
               className="overflow-hidden"
             >
-              <div className="p-4 border-t border-border/20 bg-muted/30">
+              <div className="p-4 border-t border-border bg-muted">
                 <div className="flex items-center gap-2 mb-4">
                   <Button
                     type="button"
@@ -200,7 +200,7 @@ export function ColorPaletteForm({
                   {COLOR_FIELDS.map((field) => {
                     const color = (darkFormData as Record<string, any>)[field.key]
                       || (formData as Record<string, any>)[field.key]
-                      || '#000000';
+                      ||'#000000';
                     return (
                       <div key={`dark-${field.key}`} className="space-y-2">
                         <Label htmlFor={`dark-${field.key}`} className="text-sm font-medium">
@@ -212,17 +212,17 @@ export function ColorPaletteForm({
                             type="color"
                             value={color}
                             onChange={(e) => handleDarkColorChange(field.key, e.target.value)}
-                            className="w-12 h-10 rounded-md cursor-pointer border border-border/20"
+                            className="w-12 h-10 rounded-md cursor-pointer border border-border"
                           />
                           <Input
                             type="text"
-                            value={(darkFormData as Record<string, any>)[field.key] || ''}
+                            value={(darkFormData as Record<string, any>)[field.key] ||''}
                             onChange={(e) => handleDarkColorChange(field.key, e.target.value)}
                             className="flex-1 font-mono text-sm"
                             placeholder={`Auto (from light)`}
                           />
                           <div
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border/20 text-xs font-bold"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-xs font-bold"
                             style={{
                               backgroundColor: color,
                               color: getAccessibleTextColor(color),
@@ -247,9 +247,22 @@ export function ColorPaletteForm({
         <Button variant="outline" onClick={handleCancel} className="min-h-11 sm:min-h-10 w-full sm:w-auto">
           Cancel
         </Button>
-        <Button onClick={handleSave} disabled={isLoading} className="min-h-11 sm:min-h-10 w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground">
+        <Button
+          variant="outline"
+          onClick={() => void handleSave(false)}
+          disabled={isLoading}
+          className="min-h-11 sm:min-h-10 w-full sm:w-auto"
+        >
           <Save className="mr-2 h-4 w-4" />
           {isLoading ? 'Saving...' : 'Save Palette'}
+        </Button>
+        <Button
+          onClick={() => void handleSave(true)}
+          disabled={isLoading}
+          className="min-h-11 sm:min-h-10 w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground"
+        >
+          <Save className="mr-2 h-4 w-4" />
+          {isLoading ? 'Saving...' : 'Save & Set Active'}
         </Button>
       </div>
     </motion.div>

@@ -13,7 +13,7 @@ export function ProgramReviewStep({ state, setState, tags, definitions }: Progra
 
   return (
     <div className="grid gap-6">
-      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5 rounded-2xl border border-border/60 bg-card/85 backdrop-blur-xl p-5 text-sm shadow-sm">
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5 rounded-xl border border-border bg-card p-5 text-sm">
         <dt className="text-muted-foreground">Program</dt>
         <dd className="font-semibold text-foreground">{state.name || 'Belum diisi'}</dd>
 
@@ -37,7 +37,7 @@ export function ProgramReviewStep({ state, setState, tags, definitions }: Progra
           {activeComponents.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {activeComponents.map((c, idx) => (
-                <span key={c.instanceKey || idx} className="rounded-md border border-border/60 bg-muted/50 px-2 py-0.5 text-xs text-foreground">
+                <span key={c.instanceKey || idx} className="rounded-md border border-border bg-muted px-2 py-0.5 text-xs text-foreground">
                   {c.label || definitions.find((d) => d.id === c.componentDefinitionId)?.name || 'Komponen'}
                 </span>
               ))}
@@ -61,7 +61,7 @@ export function ProgramReviewStep({ state, setState, tags, definitions }: Progra
           required
           minLength={5}
           maxLength={1000}
-          className="min-h-24 w-full rounded-xl border border-input/60 bg-background/70 px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="min-h-24 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           value={state.reason}
           onChange={(event) => setState((current) => ({ ...current, reason: event.target.value }))}
           placeholder="Masukkan catatan alasan pembuatan/perubahan program untuk audit log..."

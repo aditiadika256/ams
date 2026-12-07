@@ -1,48 +1,45 @@
-1. Gunakan warna statis tanpa gradasi atau glassmorphism (kecuali untuk kartu)
+1. Gunakan gaya **Minimalist Editorial UI (Warm Monochrome)** dengan warna statis solid tanpa gradasi dekoratif, tanpa blur (*glassmorphism*), dan tanpa bayangan tebal (*heavy shadows*).
 
 2. Tech Stack Tools (Rekomendasi)
 
 Jangan membuat semuanya dari nol. Gunakan library ini untuk mempercepat development namun tetap ringan:
 
-UI Primitives: Shadcn UI (Wajib. Sangat mobile friendly, copy-paste components).
+UI Primitives: Shadcn UI (Wajib. Sangat mobile friendly, copy-paste components).
 
-Animations: Framer Motion (Standar industri untuk Next.js).
+Animations: Framer Motion (Mikro-interaksi halus 150–300ms pada transform & opacity saja).
 
-Icons: Lucide React (Modern, stroke rounded, sangat rapi).
+Icons: Lucide React (Stroke rapi terstandarisasi).
 
-Mobile Drawer: Vaul (Drawer yang bisa ditarik/swipe seperti aplikasi native).
+Mobile Drawer: Vaul (Drawer yang bisa ditarik/swipe seperti aplikasi native).
 
-3. Palet Warna (Simple & Modern)
+3. Palet Warna (Warm Monochrome + Spot Pastels)
 
-Hindari hitam pekat (#000000) atau abu-abu standar. Gunakan palet Zinc atau Slate bawaan Tailwind untuk kesan premium, ditambah satu warna primer yang vibrant.
+Gunakan kanvas off-white hangat dan ink charcoal kontras tinggi tanpa hitam pekat (`#000000`), dipadukan lencana pastel lembut untuk status semantik.
 
-Background: bg-zinc-50 (Off-white, lebih nyaman di mata daripada putih murni) atau bg-white untuk kartu.
+Background (Light / Dark): `#FBFBFA` / `#111113` (Warm off-white / Neutral dark).
 
-Text Utama: text-zinc-900 (Hampir hitam, kontras tinggi).
+Card / Surface: `#FFFFFF` / `#18181B` dengan border tegas `1px solid #EAEAEA` (`dark:border-zinc-800`).
 
-Text Sekunder: text-zinc-500 (Untuk deskripsi/label).
+Text Utama: `#111111` / `#F4F4F2` (Kontras tinggi $\ge 4.5:1$).
 
-Border: border-zinc-200 (Tipis dan halus).
+Text Sekunder: `#5F5E5B` / `#A1A1AA` (Untuk deskripsi/label).
 
-Primary Color: Pilih satu warna "listrik" tapi elegan.
+Primary Action: `#111111` (teks `#FFFFFF`) di Light Mode; `#F4F4F2` (teks `#111111`) di Dark Mode — tetap dapat disesuaikan lewat *Appearance & Theme*.
 
-Opsi 1 (Professional): Blue-600 (Royal Blue).
-
-Opsi 2 (Trendy): Violet-600 atau Indigo-600.
-
-Opsi 3 (Fresh): Teal-600.
+Status Spot Pastels:
+- Sukses / Aktif: Pale Green `#EDF3EC` (Teks `#346538`)
+- Info / Berjalan: Pale Blue `#E1F3FE` (Teks `#1F6C9F`)
+- Peringatan / Pending: Pale Yellow `#FBF3DB` (Teks `#956400`)
+- Destruktif / Error: Pale Red `#FDEBEC` (Teks `#9F2F2D`)
 
 4. Tipografi
 
-Gunakan font sans-serif yang memiliki readability tinggi di layar kecil.
+Gunakan hierarki tipografi editorial yang kontras dan mudah dibaca di semua layar:
 
-Rekomendasi: Geist Sans (Font default Next.js terbaru), Inter, atau Plus Jakarta Sans.
-
-Styling:
-
-Gunakan tracking-tight pada heading untuk kesan modern dan padat.
-
-Ukuran font body minimal text-base (16px) agar input tidak zoom otomatis di iPhone dan mudah dibaca.
+- **Primary Sans (Body & UI)**: `Geist Sans` (`--font-geist-sans`).
+- **Editorial Serif (Hero & Judul Halaman)**: `Newsreader` (`--font-newsreader`) dengan `tracking-tight`.
+- **Monospace (Kode, PIN/Token, Metrik)**: `Geist Mono` (`--font-geist-mono`).
+- Ukuran font body minimal `text-base` (16px) di mobile (`md:text-sm`) agar input tidak zoom otomatis di iPhone dan nyaman dibaca.
 
 5. Layout & UX
 Pertahankan layout dan UX saat ini pada versi desktop dan mobile karena usdah sesuai

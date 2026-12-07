@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { GlassCard, GlassCardContent, GlassCardHeader, GlassCardTitle, GlassCardDescription } from '@/components/ui/glass-card';
 import { 
   Table, 
@@ -10,16 +10,22 @@ import {
   TableHeader, 
   TableRow 
 } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
 import { useFinanceStore } from '@/store/useFinanceStore';
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
-import { ArrowRightLeft } from 'lucide-react';
+import { ArrowRightLeft, RefreshCw } from 'lucide-react';
 import { PaginationControls } from '@/components/ui/pagination-controls';
 
 export default function FinanceTransactions() {
-  const { transactions, isLoading } = useFinanceStore();
+  const { transactions, isLoading, fetchTransactions } = useFinanceStore();
   const [page, setPage] = React.useState(1);
-  const perPage = 5;
+  const perPage = 10;
+
+  useEffect(() => {
+    if (transactions.length === 0) {
+      void fetchTransactions();
+    }
+  }, [fetchTransactions, transactions.length]);
 
   const paginatedTransactions = transactions.slice((page - 1) * perPage, page * perPage);
 
@@ -40,17 +46,12 @@ export default function FinanceTransactions() {
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
-      <GlassCard className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-primary/5" />
-        <GlassCardHeader className="relative z-10">
-          <div className="flex items-center gap-2">
-            <div className="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/25">
-              <ArrowRightLeft className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+    <div>
+      <GlassCard className="overflow-hidden">
+        <GlassCardHeader className="flex flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg border border-border bg-muted text-foreground">
+              <ArrowRightLeft className="h-5 w-5" />
             </div>
             <div>
               <GlassCardTitle>Recent Transactions</GlassCardTitle>
@@ -59,12 +60,15 @@ export default function FinanceTransactions() {
               </GlassCardDescription>
             </div>
           </div>
+          <Button variant="outline" size="sm" onClick={() => void fetchTransactions()} disabled={isLoading} className="min-h-10">
+            <RefreshCw className={cn('h-4 w-4 mr-1.5', isLoading && 'animate-spin')} /> Refresh
+          </Button>
         </GlassCardHeader>
-        <GlassCardContent className="relative z-10">
-          <div className="rounded-xl border border-border/60 bg-card/50 backdrop-blur-sm overflow-hidden">
+        <GlassCardContent>
+          <div className="rounded-xl border border-border bg-card overflow-hidden">
             <Table>
-              <TableHeader className="bg-muted/30">
-                <TableRow className="border-border/20 hover:bg-muted/40">
+              <TableHeader className="bg-muted">
+                <TableRow className="border-border hover:bg-muted">
                   <TableHead className="text-muted-foreground">Date</TableHead>
                   <TableHead className="text-muted-foreground">Ref</TableHead>
                   <TableHead className="text-muted-foreground">Type</TableHead>
@@ -76,16 +80,16 @@ export default function FinanceTransactions() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow className="border-border/20 hover:bg-muted/40">
+                  <TableRow className="border-border hover:bg-muted">
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Loading...</TableCell>
                   </TableRow>
                 ) : transactions.length === 0 ? (
-                  <TableRow className="border-border/20 hover:bg-muted/40">
+                  <TableRow className="border-border hover:bg-muted">
                     <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No transactions found.</TableCell>
                   </TableRow>
                 ) : (
                   paginatedTransactions.map((trx) => (
-                    <TableRow key={trx.id} className="border-border/20 hover:bg-muted/40 transition-colors">
+                    <TableRow key={trx.id} className="border-border hover:bg-muted transition-colors">
                       <TableCell>{formatDate(trx.transaction_date)}</TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">{trx.reference_number}</TableCell>
                       <TableCell>
@@ -122,6 +126,6 @@ export default function FinanceTransactions() {
           />
         </GlassCardContent>
       </GlassCard>
-    </motion.div>
+    </div>
   );
 }

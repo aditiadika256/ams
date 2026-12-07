@@ -60,7 +60,7 @@ export function ProgramBasicsStep({ state, setState }: ProgramStepProps) {
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <div className="grid gap-2 md:col-span-2">
         <Label htmlFor="program-name" className="text-foreground">Nama program</Label>
-        <Input id="program-name" value={state.name} required onChange={handleNameChange} className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+        <Input id="program-name" value={state.name} required onChange={handleNameChange} className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground" />
         <p className="text-xs text-muted-foreground">Nama resmi program yang terlihat di katalog dan portal siswa.</p>
       </div>
       <div className="grid gap-2">
@@ -77,8 +77,8 @@ export function ProgramBasicsStep({ state, setState }: ProgramStepProps) {
             </button>
           )}
         </div>
-        <div className="flex rounded-xl border border-input/60 bg-background/70 overflow-hidden focus-within:ring-2 focus-within:ring-ring/40 transition-all">
-          <span className="inline-flex items-center px-3 text-xs text-muted-foreground border-r border-border/60 bg-muted/60 select-none font-mono">
+        <div className="flex rounded-xl border border-input bg-background overflow-hidden focus-within:ring-2 focus-within:ring-ring/40 transition-all">
+          <span className="inline-flex items-center px-3 text-xs text-muted-foreground border-r border-border bg-muted select-none font-mono">
             /programs/
           </span>
           <input
@@ -102,13 +102,13 @@ export function ProgramBasicsStep({ state, setState }: ProgramStepProps) {
       </div>
       <div className="grid gap-2">
         <Label htmlFor="program-price" className="text-foreground">Harga dasar</Label>
-        <Input id="program-price" type="number" min="0" step="0.01" value={state.basePrice} required onChange={(event) => update('basePrice', event.target.value)} className="h-10 bg-background/70 border-input/60 text-foreground" />
+        <Input id="program-price" type="number" min="0" step="0.01" value={state.basePrice} required onChange={(event) => update('basePrice', event.target.value)} className="h-10 bg-background border-input text-foreground" />
       </div>
       <div className="grid gap-2">
         <Label htmlFor="program-visibility" className="text-foreground">Visibilitas</Label>
         <Select value={state.visibility} onValueChange={(value) => update('visibility', value)}>
-          <SelectTrigger id="program-visibility" className="h-10 bg-background/70 border-input/60 text-foreground"><SelectValue /></SelectTrigger>
-          <SelectContent className="bg-card/95 border-border/60">
+          <SelectTrigger id="program-visibility" className="h-10 bg-background border-input text-foreground"><SelectValue /></SelectTrigger>
+          <SelectContent className="bg-card border-border">
             <SelectItem value="PUBLIC">Publik</SelectItem>
             <SelectItem value="UNLISTED">Tautan langsung</SelectItem>
             <SelectItem value="PRIVATE">Privat</SelectItem>
@@ -117,13 +117,13 @@ export function ProgramBasicsStep({ state, setState }: ProgramStepProps) {
       </div>
       <div className="grid gap-2">
         <Label htmlFor="program-thumbnail" className="text-foreground">URL thumbnail</Label>
-        <Input id="program-thumbnail" type="url" value={state.thumbnailUrl} onChange={(event) => update('thumbnailUrl', event.target.value)} className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+        <Input id="program-thumbnail" type="url" value={state.thumbnailUrl} onChange={(event) => update('thumbnailUrl', event.target.value)} className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground" />
       </div>
       <div className="grid gap-2 md:col-span-2">
         <Label htmlFor="program-completion" className="text-foreground">Aturan kelulusan</Label>
         <Select value={state.completionMode} onValueChange={(value) => setState((current) => ({ ...current, completionMode: value as ProgramWizardState['completionMode'] }))}>
-          <SelectTrigger id="program-completion" className="h-10 bg-background/70 border-input/60 text-foreground"><SelectValue /></SelectTrigger>
-          <SelectContent className="bg-card/95 border-border/60">
+          <SelectTrigger id="program-completion" className="h-10 bg-background border-input text-foreground"><SelectValue /></SelectTrigger>
+          <SelectContent className="bg-card border-border">
             <SelectItem value="NONE">Tidak otomatis</SelectItem>
             <SelectItem value="MATERIAL">Semua materi selesai</SelectItem>
             <SelectItem value="ASSESSMENT">Minimal satu assessment disubmit</SelectItem>
@@ -134,11 +134,11 @@ export function ProgramBasicsStep({ state, setState }: ProgramStepProps) {
       </div>
       <div className="grid gap-2 md:col-span-2">
         <Label htmlFor="program-summary" className="text-foreground">Deskripsi singkat</Label>
-        <Input id="program-summary" maxLength={500} value={state.shortDescription} onChange={(event) => update('shortDescription', event.target.value)} className="h-10 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+        <Input id="program-summary" maxLength={500} value={state.shortDescription} onChange={(event) => update('shortDescription', event.target.value)} className="h-10 bg-background border-input text-foreground placeholder:text-muted-foreground" />
       </div>
       <div className="grid gap-2 md:col-span-2">
         <Label htmlFor="program-description" className="text-foreground">Deskripsi lengkap</Label>
-        <textarea id="program-description" className="min-h-28 w-full rounded-xl border border-input/60 bg-background/70 px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" value={state.description} onChange={(event) => update('description', event.target.value)} />
+        <textarea id="program-description" className="min-h-28 w-full rounded-xl border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40" value={state.description} onChange={(event) => update('description', event.target.value)} />
       </div>
     </div>
   );

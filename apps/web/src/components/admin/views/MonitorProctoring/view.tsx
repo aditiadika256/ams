@@ -243,7 +243,7 @@ export default function MonitorProctoringView() {
         );
       case 'completed':
         return (
-          <Badge className="bg-muted text-muted-foreground border-border/60 text-[10px]">
+          <Badge className="bg-muted text-muted-foreground border-border text-[10px]">
             <CheckCircle className="size-3 mr-1" /> SELESAI
           </Badge>
         );
@@ -289,7 +289,7 @@ export default function MonitorProctoringView() {
               fetchAttempts();
               fetchTokens();
             }}
-            className="text-xs h-9 bg-card/60 backdrop-blur-md border-border/40 hover:bg-card/90"
+            className="text-xs h-9 bg-card border-border hover:bg-card"
           >
             <RefreshCw className="size-3.5 mr-1.5" /> Segarkan
           </Button>
@@ -297,7 +297,7 @@ export default function MonitorProctoringView() {
           <Button
             size="sm"
             onClick={() => setIsTokenModalOpen(true)}
-            className="text-xs h-9 bg-primary/90 hover:bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+            className="text-xs h-9 bg-primary/90 hover:bg-primary text-primary-foreground"
           >
             <KeyRound className="size-3.5 mr-1.5" /> Buat Token Dinamis
           </Button>
@@ -306,7 +306,7 @@ export default function MonitorProctoringView() {
 
       {/* Active Tokens Showcase Bar */}
       {activeTokens.length > 0 && (
-        <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 backdrop-blur-md flex flex-wrap items-center justify-between gap-4">
+        <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="size-9 rounded-lg bg-primary/20 flex items-center justify-center text-primary">
               <KeyRound className="size-5" />
@@ -321,7 +321,7 @@ export default function MonitorProctoringView() {
             {activeTokens.map((tok) => (
               <div
                 key={tok.id}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card/80 border border-primary/30 text-xs shadow-sm"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-card border border-primary/30 text-xs"
               >
                 <span className="text-[11px] text-muted-foreground truncate max-w-[140px]">
                   {tok.package?.name || 'Paket Ujian'}:
@@ -351,14 +351,14 @@ export default function MonitorProctoringView() {
             placeholder="Cari nama atau email siswa..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs bg-card/40 backdrop-blur-md border-border/40 focus:border-primary/60"
+            className="pl-9 h-9 text-xs bg-card border-border focus:border-primary/60"
           />
         </div>
 
         <select
           value={selectedPackageId}
           onChange={(e) => setSelectedPackageId(e.target.value)}
-          className="h-9 px-3 rounded-lg text-xs bg-card/40 backdrop-blur-md border border-border/40 text-foreground focus:outline-none focus:border-primary/60 min-w-[200px]"
+          className="h-9 px-3 rounded-lg text-xs bg-card border border-border text-foreground focus:outline-none focus:border-primary/60 min-w-[200px]"
         >
           <option value="all">Semua Paket Blueprint</option>
           {packages.map((pkg) => (
@@ -371,7 +371,7 @@ export default function MonitorProctoringView() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="h-9 px-3 rounded-lg text-xs bg-card/40 backdrop-blur-md border border-border/40 text-foreground focus:outline-none focus:border-primary/60 min-w-[140px]"
+          className="h-9 px-3 rounded-lg text-xs bg-card border border-border text-foreground focus:outline-none focus:border-primary/60 min-w-[140px]"
         >
           <option value="all">Semua Status</option>
           <option value="active">Aktif</option>
@@ -389,7 +389,7 @@ export default function MonitorProctoringView() {
           Memuat data pengawasan ujian...
         </div>
       ) : attempts.length === 0 ? (
-        <div className="p-12 text-center rounded-xl border border-dashed border-border/60 bg-card/20 backdrop-blur-md">
+        <div className="p-12 text-center rounded-xl border border-dashed border-border bg-card">
           <ShieldAlert className="size-10 mx-auto text-muted-foreground/40 mb-3" />
           <div className="text-sm font-semibold text-foreground">Tidak Ada Sesi Ujian Aktif</div>
           <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
@@ -401,7 +401,7 @@ export default function MonitorProctoringView() {
           {attempts.map((att) => (
             <div
               key={att.id}
-              className="p-4 rounded-xl border border-border/50 bg-card/40 backdrop-blur-md hover:border-primary/40 transition-all shadow-sm flex flex-col justify-between gap-3 group"
+              className="p-4 rounded-xl border border-border bg-card hover:border-primary/40 transition-all flex flex-col justify-between gap-3 group"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
@@ -419,7 +419,7 @@ export default function MonitorProctoringView() {
                   {att.session?.package?.name || 'Paket Ujian'}
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground border-t border-border/30 pt-2">
+                <div className="flex items-center justify-between text-[10px] text-muted-foreground border-t border-border pt-2">
                   <span>Mulai: {new Date(att.started_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   {att.proctor_logs && att.proctor_logs.length > 0 && (
                     <span className="text-amber-600 dark:text-amber-400 font-semibold flex items-center gap-1">
@@ -430,7 +430,7 @@ export default function MonitorProctoringView() {
               </div>
 
               {/* Action Toolbar */}
-              <div className="flex items-center gap-1.5 border-t border-border/30 pt-2.5">
+              <div className="flex items-center gap-1.5 border-t border-border pt-2.5">
                 <Button
                   variant="outline"
                   size="sm"
@@ -454,7 +454,7 @@ export default function MonitorProctoringView() {
                     variant="outline"
                     size="sm"
                     onClick={() => openActionModal(att, 'pause')}
-                    className="h-7 px-2 text-[10px] bg-card hover:bg-card/80 border-border/40"
+                    className="h-7 px-2 text-[10px] bg-card hover:bg-card border-border"
                   >
                     <Pause className="size-3" />
                   </Button>
@@ -464,7 +464,7 @@ export default function MonitorProctoringView() {
                   variant="outline"
                   size="sm"
                   onClick={() => openActionModal(att, 'reset')}
-                  className="h-7 px-2 text-[10px] bg-card hover:bg-card/80 border-border/40"
+                  className="h-7 px-2 text-[10px] bg-card hover:bg-card border-border"
                   title="Reset Sesi"
                 >
                   <RotateCcw className="size-3" />
@@ -487,7 +487,7 @@ export default function MonitorProctoringView() {
 
       {/* Modal: Generate Token */}
       <Dialog open={isTokenModalOpen} onOpenChange={setIsTokenModalOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-md bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2">
               <KeyRound className="size-4 text-primary" /> Terbitkan Token Sesi Ujian Dinamis
@@ -500,7 +500,7 @@ export default function MonitorProctoringView() {
               <select
                 value={tokenPkgId ?? ''}
                 onChange={(e) => setTokenPkgId(Number(e.target.value))}
-                className="w-full h-9 px-3 rounded-lg text-xs bg-background/50 border border-border/50 text-foreground focus:outline-none focus:border-primary/60"
+                className="w-full h-9 px-3 rounded-lg text-xs bg-background border border-border text-foreground focus:outline-none focus:border-primary/60"
                 required
               >
                 {packages.map((pkg) => (
@@ -558,7 +558,7 @@ export default function MonitorProctoringView() {
 
       {/* Modal: Proctor Action */}
       <Dialog open={isActionModalOpen} onOpenChange={setIsActionModalOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-md bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2">
               <ShieldAlert className="size-4 text-primary" /> Eksekusi Tindakan Pengawas
@@ -566,7 +566,7 @@ export default function MonitorProctoringView() {
           </DialogHeader>
 
           <form onSubmit={handleExecuteAction} className="space-y-4 pt-2">
-            <div className="p-3 rounded-lg bg-card/50 border border-border/40 text-xs space-y-1">
+            <div className="p-3 rounded-lg bg-card border border-border text-xs space-y-1">
               <div>
                 <span className="text-muted-foreground">Siswa:</span>{' '}
                 <span className="font-semibold text-foreground">{selectedAttempt?.session?.user?.name}</span>

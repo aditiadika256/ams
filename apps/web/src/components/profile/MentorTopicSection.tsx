@@ -118,12 +118,12 @@ export default function MentorTopicSection() {
   };
 
   return (
-    <Card className="border-emerald-500/30 shadow-md bg-gradient-to-br from-card via-card to-emerald-500/[0.04]">
+    <Card className="border-border bg-card">
       <CardHeader className="pb-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="space-y-1">
-            <CardTitle className="text-base sm:text-lg font-bold flex items-center gap-2 text-foreground">
-              <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <CardTitle className="text-base sm:text-lg font-semibold flex items-center gap-2 text-foreground">
+              <div className="size-8 rounded-lg bg-[#EDF3EC] text-[#346538] border border-[#D5E5D3] dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60 flex items-center justify-center">
                 <BookOpen className="size-4" />
               </div>
               Section Learning Topic (Spesialisasi Mentor)
@@ -154,13 +154,13 @@ export default function MentorTopicSection() {
             )}
           </div>
 
-          <div className="min-h-16 p-3 bg-muted/40 rounded-2xl border border-border/60 flex flex-wrap gap-2 items-center">
+          <div className="min-h-16 p-3 bg-muted rounded-xl border border-border flex flex-wrap gap-2 items-center">
             {selectedTopics.length > 0 ? (
               selectedTopics.map((topic) => (
                 <Badge
                   key={topic}
                   variant="default"
-                  className="rounded-xl px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 shadow-sm"
+                  className="rounded-xl px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5"
                 >
                   <span>{topic}</span>
                   <button
@@ -223,7 +223,7 @@ export default function MentorTopicSection() {
                   className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all text-left flex items-center gap-1.5 ${
                     isSelected
                       ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-semibold'
-                      : 'bg-card border-border/60 text-muted-foreground hover:border-emerald-500/30 hover:text-foreground'
+                      : 'bg-card border-border text-muted-foreground hover:border-emerald-500/30 hover:text-foreground'
                   }`}
                 >
                   {isSelected ? (
@@ -239,7 +239,7 @@ export default function MentorTopicSection() {
         </div>
 
         {/* Bio & Pengalaman Mengajar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-border/40">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-border">
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="mentor-bio" className="text-xs font-semibold flex items-center gap-1.5">
               <GraduationCap className="size-3.5 text-primary" />
@@ -281,7 +281,7 @@ export default function MentorTopicSection() {
             type="button"
             onClick={handleSave}
             disabled={loading}
-            className="w-full sm:w-auto px-6 h-11 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20 gap-1.5"
+            className="w-full sm:w-auto px-6 h-11 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
           >
             {loading ? (
               <>

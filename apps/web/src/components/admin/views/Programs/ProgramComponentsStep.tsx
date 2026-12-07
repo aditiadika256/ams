@@ -440,16 +440,16 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
     <div className="grid gap-6">
       {/* Dynamic Program Mode Indicator */}
       <div
-        className={`relative overflow-hidden rounded-2xl border p-5 backdrop-blur-md transition-all duration-300 ${
+        className={`relative overflow-hidden rounded-xl border p-5 transition-all duration-300 ${
           scheduleComponentActive
-            ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-900 shadow-[0_4px_24px_rgba(16,185,129,0.08)] dark:bg-emerald-950/20 dark:text-emerald-200'
-            : 'border-blue-500/30 bg-blue-500/5 text-blue-900 shadow-[0_4px_24px_rgba(59,130,246,0.08)] dark:bg-blue-950/20 dark:text-blue-200'
+            ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-200'
+            : 'border-blue-500/30 bg-blue-500/5 text-blue-900 dark:bg-blue-950/20 dark:text-blue-200'
         }`}
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <div
-              className={`mt-0.5 rounded-xl p-2.5 backdrop-blur-sm ${
+              className={`mt-0.5 rounded-xl p-2.5 ${
                 scheduleComponentActive
                   ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400'
                   : 'bg-blue-500/20 text-blue-600 dark:text-blue-400'
@@ -486,7 +486,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
       </div>
 
       {/* Component Add Control */}
-      <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-sm backdrop-blur-xl">
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
@@ -513,7 +513,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                     handleAddComponent(Number(val));
                   }
                 }}
-                className="h-10 rounded-xl border border-input/60 bg-background/70 px-3 pr-8 text-xs font-medium text-foreground shadow-sm transition hover:border-input focus:outline-none focus:ring-2 focus:ring-ring/40"
+                className="h-10 rounded-xl border border-input bg-background px-3 pr-8 text-xs font-medium text-foreground transition hover:border-input focus:outline-none focus:ring-2 focus:ring-ring/40"
               >
                 <option value="">+ Tambah Komponen Baru…</option>
                 {definitions.map((def) => (
@@ -527,7 +527,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
         </div>
 
         {/* Quick Add Chips */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-3 border-t border-border/60">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-3 border-t border-border">
           <span className="text-[11px] font-medium text-muted-foreground mr-1 flex items-center gap-1">
             <Plus className="size-3" /> Tambah Cepat:
           </span>
@@ -536,7 +536,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
               key={def.id}
               type="button"
               onClick={() => handleAddComponent(def.id)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/40 px-2.5 py-1 text-xs font-medium text-foreground transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 py-1 text-xs font-medium text-foreground transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
             >
               {getComponentIcon(def.code)}
               {def.name}
@@ -548,8 +548,8 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
       {/* Component Instances List */}
       <div className="grid gap-4">
         {state.components.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-800">
-            <div className="rounded-2xl bg-zinc-100 p-3 dark:bg-zinc-900 text-zinc-400">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-800">
+            <div className="rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900 text-zinc-400">
               <Blocks className="size-6" />
             </div>
             <h4 className="mt-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -577,10 +577,10 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
             return (
               <div
                 key={component.instanceKey}
-                className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${
+                className={`group relative overflow-hidden rounded-xl border transition-all duration-300 ${
                   component.isEnabled
-                    ? 'border-border/60 bg-card/85 shadow-sm backdrop-blur-xl'
-                    : 'border-border/40 bg-muted/20 opacity-60'
+                    ? 'border-border bg-card'
+                    : 'border-border bg-muted opacity-60'
                 }`}
               >
                 {/* Top Header Row */}
@@ -611,7 +611,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                     </div>
 
                     {/* Icon */}
-                    <div className="rounded-xl border border-border/60 bg-muted/50 p-2.5">
+                    <div className="rounded-xl border border-border bg-muted p-2.5">
                       {getComponentIcon(definition?.code ?? '')}
                     </div>
 
@@ -639,7 +639,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                         placeholder="Label tampilan (opsional)"
                         value={component.label}
                         onChange={(e) => handleLabelChange(component.instanceKey, e.target.value)}
-                        className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                        className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
                       />
                     </div>
 
@@ -671,7 +671,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                 </div>
 
                 {/* Content Bar & Expand Button */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/40 bg-muted/30 px-4 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted px-4 py-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
@@ -681,7 +681,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                       className={`h-7 rounded-lg text-xs font-medium transition ${
                         isExpanded
                           ? 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/15'
-                          : 'border-border/60 bg-background/80 hover:bg-muted text-foreground'
+                          : 'border-border bg-background hover:bg-muted text-foreground'
                       }`}
                     >
                       {isExpanded ? <ChevronUp className="mr-1.5 size-3.5" /> : <ChevronDown className="mr-1.5 size-3.5" />}
@@ -773,8 +773,8 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
                 {/* Expandable Inline Content Management Panel */}
                 {isExpanded && (
-                  <div className="border-t border-border/60 bg-muted/20 p-5">
-                    <div className="flex items-center justify-between pb-3 border-b border-border/60">
+                  <div className="border-t border-border bg-muted p-5">
+                    <div className="flex items-center justify-between pb-3 border-b border-border">
                       <div>
                         <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
                           <FileUp className="size-4 text-primary" />
@@ -819,8 +819,8 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                                 onClick={() => handleContentConfigChange(component.instanceKey, { content_type: item.type })}
                                 className={`flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition-all ${
                                   isSelected
-                                    ? 'border-primary bg-primary/10 text-primary shadow-sm'
-                                    : 'border-border/60 bg-card/70 hover:border-border text-foreground hover:bg-muted/40'
+                                    ? 'border-primary bg-primary/10 text-primary'
+                                    : 'border-border bg-card hover:border-border text-foreground hover:bg-muted'
                                 }`}
                               >
                                 <IconComponent className="size-4 mb-1" />
@@ -834,7 +834,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
                       {/* 1. File Upload / Media Library Section */}
                       {(config.content_type ?? 'file') === 'file' && (
-                        <div className="grid gap-3 rounded-xl border border-border/60 bg-card/60 backdrop-blur-sm p-4">
+                        <div className="grid gap-3 rounded-xl border border-border bg-card p-4">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
                               <FileUp className="size-3.5 text-primary" />
@@ -980,7 +980,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
                       {/* 2. Google Drive Link or Direct PDF URL View Page Section */}
                       {config.content_type === 'drive_or_pdf' && (
-                        <div className="grid gap-3 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 backdrop-blur-md dark:border-blue-500/20 dark:bg-blue-950/20">
+                        <div className="grid gap-3 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 dark:border-blue-500/20 dark:bg-blue-950/20">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div>
                               <label className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
@@ -1003,7 +1003,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                                     externalUrl: config.external_url,
                                   })
                                 }
-                                className="h-7 text-xs gap-1.5 border-blue-500/30 bg-white/80 text-blue-700 hover:bg-blue-50 dark:border-blue-500/40 dark:bg-zinc-900 dark:text-blue-300"
+                                className="h-7 text-xs gap-1.5 border-blue-500/30 bg-card text-blue-700 hover:bg-blue-50 dark:border-blue-500/40 dark:bg-zinc-900 dark:text-blue-300"
                               >
                                 <Eye className="size-3.5" />
                                 Pratinjau View Page
@@ -1026,7 +1026,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                                   is_pdf: isPdf,
                                 });
                               }}
-                              className="text-xs h-9 bg-white/90 dark:bg-zinc-950/90"
+                              className="text-xs h-9 bg-card dark:bg-card"
                             />
                           </div>
 
@@ -1057,7 +1057,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
                       {/* 2. Video Streaming URL Section */}
                       {config.content_type === 'video_url' && (
-                        <div className="grid gap-3 rounded-xl border border-zinc-200/80 bg-white/90 p-4 dark:border-zinc-800 dark:bg-zinc-950/80">
+                        <div className="grid gap-3 rounded-xl border border-border bg-card p-4 dark:border-zinc-800 dark:bg-card">
                           <div>
                             <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
                               <Video className="size-3.5 text-purple-500" />
@@ -1094,7 +1094,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
                       {/* 3. Text / Reading Content Section */}
                       {config.content_type === 'text' && (
-                        <div className="grid gap-3 rounded-xl border border-zinc-200/80 bg-white/90 p-4 dark:border-zinc-800 dark:bg-zinc-950/80">
+                        <div className="grid gap-3 rounded-xl border border-border bg-card p-4 dark:border-zinc-800 dark:bg-card">
                           <div>
                             <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
                               <FileText className="size-3.5 text-emerald-500" />
@@ -1118,7 +1118,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
                       {/* 4. External URL Section */}
                       {config.content_type === 'link' && (
-                        <div className="grid gap-3 rounded-xl border border-zinc-200/80 bg-white/90 p-4 dark:border-zinc-800 dark:bg-zinc-950/80">
+                        <div className="grid gap-3 rounded-xl border border-border bg-card p-4 dark:border-zinc-800 dark:bg-card">
                           <div>
                             <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
                               <LinkIcon className="size-3.5 text-sky-500" />
@@ -1191,7 +1191,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                       </div>
 
                       {/* Toggles: Published status & Preview */}
-                      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200/60 bg-white/60 p-3 dark:border-zinc-800 dark:bg-zinc-950/60">
+                      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200/60 bg-card p-3 dark:border-zinc-800 dark:bg-card">
                         <div className="flex items-center gap-3">
                           <Switch
                             id={`publish-${component.instanceKey}`}
@@ -1263,7 +1263,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
         open={Boolean(mediaLibraryModalKey)}
         onOpenChange={(open) => !open && setMediaLibraryModalKey(null)}
       >
-        <DialogContent className="max-w-4xl max-h-[88vh] flex flex-col rounded-3xl border border-border/60 bg-card/95 p-6 shadow-2xl backdrop-blur-2xl">
+        <DialogContent className="max-w-4xl max-h-[88vh] flex flex-col rounded-xl border border-border bg-card p-6">
           <DialogHeader className="shrink-0">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -1288,13 +1288,13 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
             {/* Scope Tabs & Search Controls */}
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
               {/* Scope Switcher */}
-              <div className="flex items-center rounded-xl bg-zinc-100/80 p-1 dark:bg-zinc-900/80">
+              <div className="flex items-center rounded-xl bg-zinc-100/80 p-1 dark:bg-card">
                 <button
                   type="button"
                   onClick={() => setLibraryScope('all')}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     libraryScope === 'all'
-                      ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
+                      ? 'bg-white text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
                       : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                   }`}
                 >
@@ -1306,7 +1306,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                     onClick={() => setLibraryScope('program')}
                     className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                       libraryScope === 'program'
-                        ? 'bg-white text-zinc-900 shadow-sm dark:bg-zinc-800 dark:text-zinc-100'
+                        ? 'bg-white text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'
                         : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                     }`}
                   >
@@ -1322,7 +1322,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                     value={libraryFolderFilter}
                     onChange={(e) => setLibraryFolderFilter(e.target.value)}
                     aria-label="Filter berdasarkan folder media"
-                    className="h-8 rounded-lg border border-zinc-200 bg-white/90 px-2.5 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                    className="h-8 rounded-lg border border-zinc-200 bg-card px-2.5 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
                   >
                     <option value="all">Semua Folder</option>
                     {availableFolders.map((f) => (
@@ -1339,7 +1339,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                     placeholder="Cari materi..."
                     value={librarySearch}
                     onChange={(e) => setLibrarySearch(e.target.value)}
-                    className="h-8 pl-8 text-xs bg-white/90 dark:bg-zinc-900/90"
+                    className="h-8 pl-8 text-xs bg-card dark:bg-card"
                   />
                   {librarySearch && (
                     <button
@@ -1372,7 +1372,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                   <>
                     <label
                       htmlFor="modal-direct-upload-file"
-                      className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white shadow-sm hover:bg-primary/90 transition"
+                      className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary/90 transition"
                     >
                       <Plus className="size-3.5" /> Unggah Baru & Tautkan
                     </label>
@@ -1397,8 +1397,8 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                 <span>Memuat daftar Media Library...</span>
               </div>
             ) : displayedMediaAssets.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-10 text-center rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800">
-                <div className="rounded-2xl bg-zinc-100 p-3 dark:bg-zinc-900 text-zinc-400 mb-2">
+              <div className="flex flex-col items-center justify-center p-10 text-center rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800">
+                <div className="rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900 text-zinc-400 mb-2">
                   <FolderOpen className="size-6" />
                 </div>
                 <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
@@ -1418,7 +1418,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                   return (
                     <div
                       key={asset.id}
-                      className="group flex flex-col justify-between rounded-xl border border-zinc-200/80 bg-white/70 p-3 shadow-sm backdrop-blur-md transition-all hover:border-primary/50 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/60"
+                      className="group flex flex-col justify-between rounded-xl border border-border bg-card p-3 transition-all hover:border-primary/50 dark:border-zinc-800 dark:bg-card"
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <div
@@ -1487,7 +1487,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                               handleSelectMediaAsset(mediaLibraryModalKey, asset);
                             }
                           }}
-                          className="h-7 text-xs font-medium gap-1 rounded-lg shadow-sm"
+                          className="h-7 text-xs font-medium gap-1 rounded-lg"
                         >
                           <CheckCircle2 className="size-3.5" /> Pilih Materi
                         </Button>
@@ -1503,7 +1503,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
       {/* Live Preview Modal for View Page */}
       <Dialog open={Boolean(livePreviewData)} onOpenChange={(open) => !open && setLivePreviewData(null)}>
-        <DialogContent className="max-w-4xl border border-border/60 bg-card/95 p-6 shadow-2xl backdrop-blur-2xl sm:rounded-2xl">
+        <DialogContent className="max-w-4xl border border-border bg-card p-6 sm:rounded-xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-semibold text-foreground">
               <Eye className="size-4 text-primary" />
@@ -1527,7 +1527,7 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
         </DialogContent>
       </Dialog>
 
-      <div className="flex items-center gap-2 rounded-xl bg-muted/50 p-3 text-xs text-muted-foreground border border-border/40">
+      <div className="flex items-center gap-2 rounded-xl bg-muted p-3 text-xs text-muted-foreground border border-border">
         <Info className="size-4 shrink-0 text-primary" />
         <span>
           Setiap komponen yang berstatus <strong>Aktif</strong> akan otomatis muncul di kurikulum silabus siswa.

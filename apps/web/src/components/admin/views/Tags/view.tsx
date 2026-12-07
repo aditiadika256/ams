@@ -114,8 +114,8 @@ export default function TagsView() {
         </Button>
       </header>
 
-      <Card className="border-border/60 bg-card/80 backdrop-blur-xl shadow-none">
-        <CardHeader className="gap-4 border-b border-border/60 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="border-border bg-card">
+        <CardHeader className="gap-4 border-b border-border sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-lg text-foreground">Daftar tag</CardTitle>
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -123,7 +123,7 @@ export default function TagsView() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Cari tag"
-              className="min-h-11 pl-9 bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+              className="min-h-11 pl-9 bg-background border-input text-foreground placeholder:text-muted-foreground"
             />
           </div>
         </CardHeader>
@@ -131,7 +131,7 @@ export default function TagsView() {
           {loading && tags.length === 0 ? (
             <div className="grid gap-3 p-6">
               {[1, 2, 3].map((item) => (
-                <div key={item} className="h-16 animate-pulse rounded-xl bg-muted/60" />
+                <div key={item} className="h-16 animate-pulse rounded-xl bg-muted" />
               ))}
             </div>
           ) : filtered.length === 0 ? (
@@ -161,7 +161,7 @@ export default function TagsView() {
                     <p className="mt-1 text-sm text-muted-foreground">{tag.description || 'Tanpa deskripsi'}</p>
                   </div>
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" className="min-h-11 border-border/70 hover:bg-accent" disabled={Boolean(tag.archived_at)} onClick={() => openForm(tag)}>
+                    <Button variant="outline" size="sm" className="min-h-11 border-border hover:bg-accent" disabled={Boolean(tag.archived_at)} onClick={() => openForm(tag)}>
                       <Edit3 className="mr-2 size-4" />Edit
                     </Button>
                     <Button variant="ghost" size="icon" className="min-h-11 min-w-11 text-destructive hover:bg-destructive/10" disabled={Boolean(tag.archived_at)} onClick={() => void archive(tag)} aria-label={`Arsipkan ${tag.name}`}>
@@ -176,7 +176,7 @@ export default function TagsView() {
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => !loading && setDialogOpen(open)}>
-        <DialogContent className="border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="border border-border bg-card">
           <DialogHeader>
             <DialogTitle className="text-foreground">{selected ? `Edit ${selected.name}` : 'Tambah tag'}</DialogTitle>
             <DialogDescription className="sr-only">Form master tag katalog program</DialogDescription>
@@ -191,7 +191,7 @@ export default function TagsView() {
                 disabled={Boolean(selected)}
                 value={code}
                 onChange={(event) => setCode(event.target.value.toLowerCase())}
-                className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="bg-background border-input text-foreground placeholder:text-muted-foreground"
               />
               <p className="text-xs text-muted-foreground">Kode bersifat permanen setelah tag dibuat.</p>
             </div>
@@ -202,7 +202,7 @@ export default function TagsView() {
                 required
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                className="bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                className="bg-background border-input text-foreground placeholder:text-muted-foreground"
               />
             </div>
             <div className="grid gap-2">
@@ -212,7 +212,7 @@ export default function TagsView() {
                 maxLength={2000}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                className="min-h-24 rounded-xl border border-input/60 bg-background/70 px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="min-h-24 rounded-xl border border-input bg-background px-3 py-3 text-sm text-foreground placeholder:text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               />
             </div>
             <div className="grid gap-2">
@@ -223,7 +223,7 @@ export default function TagsView() {
                 min="0"
                 value={sortOrder}
                 onChange={(event) => setSortOrder(event.target.value)}
-                className="bg-background/70 border-input/60 text-foreground"
+                className="bg-background border-input text-foreground"
               />
             </div>
             <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-foreground cursor-pointer">
@@ -235,7 +235,7 @@ export default function TagsView() {
               />
               Tag aktif
             </label>
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-border/60 pt-5">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-border pt-5">
               <Button
                 type="button"
                 variant="ghost"

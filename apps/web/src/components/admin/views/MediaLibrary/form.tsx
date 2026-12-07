@@ -161,10 +161,10 @@ export function MediaLibraryForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className={`relative rounded-2xl border border-border/60 bg-card/85 p-5 shadow-xl backdrop-blur-xl sm:p-7 dark:border-border/50 dark:bg-card/80 ${className}`}
+      className={`relative rounded-xl border border-border bg-card p-5 sm:p-7 dark:border-border dark:bg-card ${className}`}
     >
       {/* Top Header / Title */}
-      <div className="flex items-center justify-between pb-5 border-b border-border/60">
+      <div className="flex items-center justify-between pb-5 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/20 shrink-0">
             <FileUp className="size-5" />
@@ -195,10 +195,10 @@ export function MediaLibraryForm({
           </label>
 
           {file ? (
-            <div className="rounded-xl border border-border/60 bg-muted/40 p-4">
+            <div className="rounded-xl border border-border bg-muted p-4">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border/60 bg-background/80 p-2 shadow-xs">
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border bg-background p-2">
                     {getFileIcon(file.name)}
                   </div>
                   <div className="min-w-0 text-left">
@@ -235,7 +235,7 @@ export function MediaLibraryForm({
               className={`relative flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-all ${
                 isDragOver
                   ? 'border-primary bg-primary/10 scale-[1.005]'
-                  : 'border-border/80 bg-muted/30 hover:border-primary/60 hover:bg-muted/50'
+                  : 'border-border bg-muted hover:border-primary/60 hover:bg-muted'
               }`}
             >
               <label htmlFor="media-library-form-input" className="cursor-pointer flex flex-col items-center w-full">
@@ -279,7 +279,7 @@ export function MediaLibraryForm({
               value={programId}
               onChange={(e) => setProgramId(e.target.value)}
               disabled={uploading}
-              className="h-10 w-full rounded-xl border border-input/60 bg-background/70 px-3 text-xs font-medium text-foreground shadow-xs transition hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
+              className="h-10 w-full rounded-xl border border-input bg-background px-3 text-xs font-medium text-foreground transition hover:border-primary/50 focus:outline-none focus:ring-2 focus:ring-ring/40"
             >
               <option value="">-- Berkas Global (Dapat Digunakan di Semua Program) --</option>
               {adminPrograms.map((p) => (
@@ -304,7 +304,7 @@ export function MediaLibraryForm({
               onChange={(e) => setFolder(e.target.value)}
               disabled={uploading}
               required
-              className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground rounded-xl shadow-xs"
+              className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground rounded-xl"
             />
             {/* Quick folder chips */}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -317,8 +317,8 @@ export function MediaLibraryForm({
                   disabled={uploading}
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
                     folder === f
-                      ? 'bg-primary text-primary-foreground shadow-xs'
-                      : 'border border-border/60 bg-muted/60 text-muted-foreground hover:bg-accent hover:text-foreground'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'border border-border bg-muted text-muted-foreground hover:bg-accent hover:text-foreground'
                   }`}
                 >
                   {f}
@@ -340,7 +340,7 @@ export function MediaLibraryForm({
             disabled={uploading}
             required
             minLength={5}
-            className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground rounded-xl shadow-xs"
+            className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground rounded-xl"
           />
           <p className="text-[11px] text-muted-foreground">
             Dicatat dalam riwayat audit aktivitas media asset untuk transparansi pengembang dan pengawas sistem.
@@ -368,14 +368,14 @@ export function MediaLibraryForm({
       </div>
 
       {/* Footer Form Action Buttons */}
-      <div className="mt-7 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-5 border-t border-border/60">
+      <div className="mt-7 flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-5 border-t border-border">
         {onCancel && (
           <Button
             type="button"
             variant="outline"
             disabled={uploading}
             onClick={onCancel}
-            className="w-full sm:w-auto min-h-11 sm:min-h-10 px-5 rounded-xl text-xs font-medium border-border/70 text-foreground hover:bg-accent hover:text-accent-foreground"
+            className="w-full sm:w-auto min-h-11 sm:min-h-10 px-5 rounded-xl text-xs font-medium border-border text-foreground hover:bg-accent hover:text-accent-foreground"
           >
             Batal
           </Button>
@@ -384,7 +384,7 @@ export function MediaLibraryForm({
         <Button
           type="submit"
           disabled={uploading || !file}
-          className="w-full sm:w-auto min-h-11 sm:min-h-10 px-6 gap-2 rounded-xl text-xs font-semibold shadow-xs bg-primary text-primary-foreground hover:bg-primary/90"
+          className="w-full sm:w-auto min-h-11 sm:min-h-10 px-6 gap-2 rounded-xl text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90"
         >
           {uploading ? (
             <>

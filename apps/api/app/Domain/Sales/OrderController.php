@@ -2,6 +2,7 @@
 
 namespace App\Domain\Sales;
 
+use App\Actions\Access\ConfirmPaidOrder;
 use App\Actions\Orders\CreateOrder;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sales\OrderIndexRequest;
@@ -129,6 +130,133 @@ class OrderController extends Controller
         return $this->createdResponse(
             new OrderResource($order),
             'Order created successfully'
+        );
+    }
+
+    #[OA\Get(
+        path: '/api/v1/finance/orders',
+        summary: 'Admin list all student program orders with status and search filters',
+        tags: ['Orders'],
+        security: [['bearerAuth' => []]],
+        parameters: [
+            new OA\QueryParameter(name: 'status', required: false, schema: new OA\Schema(type: 'string', enum: ['pending', 'paid', 'failed', 'expired'])),
+            new OA\QueryParameter(name: 'search', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\QueryParameter(name: 'page', required: false, schema: new OA\Schema(type: 'integer')),
+            new OA\QueryParameter(name: 'per_page', required: false, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Admin orders retrieved successfully'),
+            new OA\Response(response: 403, description: 'Forbidden'),
+        ]
+    )]
+    public function adminIndex(Request $request): JsonResponse
+    {
+        $query = Order::query()
+            ->with(['user:id,name,email', 'items']);
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->query('status'));
+        }
+
+        if ($request->filled('search')) {
+            $search = mb_strtolower(trim((string) $request->query('search')));
+            $like = "%{$search}%";
+            $query->where(function ($q) use ($like) {
+                $q->whereRaw('LOWER(COALESCE(payment_reference, \'\')) LIKE ?', [$like])
+                  ->orWhereRaw('CAST(id AS TEXT) LIKE ?', [$like])
+                  ->orWhereHas('user', function ($uq) use ($like) {
+                      $uq->whereRaw('LOWER(name) LIKE ?', [$like])
+                         ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
+                  });
+            });
+        }
+
+        $perPage = min(max((int) $request->query('per_page', 15), 1), 100);
+        $orders = $query->orderByDesc('created_at')->paginate($perPage);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Orders retrieved successfully',
+            'data' => OrderResource::collection($orders->items()),
+            'meta' => [
+                'current_page' => $orders->currentPage(),
+                'last_page' => $orders->lastPage(),
+                'per_page' => $orders->perPage(),
+                'total' => $orders->total(),
+            ],
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/v1/finance/orders/{id}/confirm',
+        summary: 'Confirm pending order as paid and grant program access',
+        tags: ['Orders'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        responses: [
+            new OA\Response(response: 200, description: 'Order confirmed and access granted'),
+            new OA\Response(response: 422, description: 'Order already paid or invalid state'),
+        ]
+    )]
+    public function adminConfirmPaid(int $id, ConfirmPaidOrder $action): JsonResponse
+    {
+        $order = Order::query()->findOrFail($id);
+
+        if ($order->status === 'paid') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Order sudah berstatus paid.',
+            ], 422);
+        }
+
+        $confirmed = $action->handle($order, (string) $order->total);
+
+        return $this->successResponse(
+            new OrderResource($confirmed->load(['user:id,name,email', 'items'])),
+            'Order berhasil dikonfirmasi lunas dan akses program diaktifkan.'
+        );
+    }
+
+    #[OA\Patch(
+        path: '/api/v1/finance/orders/{id}/status',
+        summary: 'Update pending/unpaid order status (failed, expired, pending)',
+        tags: ['Orders'],
+        security: [['bearerAuth' => []]],
+        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['status'],
+                properties: [
+                    new OA\Property(property: 'status', type: 'string', enum: ['pending', 'failed', 'expired']),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Order status updated'),
+            new OA\Response(response: 422, description: 'Paid orders cannot be reverted'),
+        ]
+    )]
+    public function adminUpdateStatus(Request $request, int $id, ConfirmPaidOrder $action): JsonResponse
+    {
+        $order = Order::query()->findOrFail($id);
+
+        if ($order->status === 'paid') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Status order yang sudah lunas (paid) tidak dapat diubah.',
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|string|in:pending,failed,expired',
+        ]);
+
+        $updated = $action->mark($order, $validated['status']);
+
+        return $this->successResponse(
+            new OrderResource($updated->load(['user:id,name,email', 'items'])),
+            'Status order berhasil diperbarui.'
         );
     }
 }

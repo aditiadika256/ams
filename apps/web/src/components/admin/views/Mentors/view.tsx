@@ -136,7 +136,7 @@ export default function MentorsView() {
       </motion.div>
 
       {error && (
-        <motion.div variants={itemVariants} className="bg-destructive/15 text-destructive px-4 py-3 rounded-xl text-sm border border-destructive/20 backdrop-blur-sm">
+        <motion.div variants={itemVariants} className="bg-destructive/15 text-destructive px-4 py-3 rounded-xl text-sm border border-destructive/20">
           {error}
         </motion.div>
       )}
@@ -153,7 +153,7 @@ export default function MentorsView() {
                   <Input
                     type="search"
                     placeholder="Search mentors..."
-                    className="pl-8 w-full sm:w-[200px] lg:w-[300px] h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                    className="pl-8 w-full sm:w-[200px] lg:w-[300px] h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -170,7 +170,7 @@ export default function MentorsView() {
                <div className={viewMode === 'list' ? "overflow-x-auto" : ""}>
                  {viewMode === 'list' ? (
                    <table className="w-full text-sm text-left">
-                     <thead className="text-xs text-muted-foreground uppercase bg-muted/40 border-b border-border/60">
+                     <thead className="text-xs text-muted-foreground uppercase bg-muted border-b border-border">
                        <tr>
                          <th className="px-4 py-3 font-medium">Name</th>
                          <th className="px-4 py-3 font-medium">Specialization</th>
@@ -183,14 +183,14 @@ export default function MentorsView() {
                        {paginatedMentors.map((mentor) => (
                          <motion.tr 
                            key={mentor.id} 
-                           className="hover:bg-muted/30 transition-colors"
+                           className="hover:bg-muted transition-colors"
                            initial={{ opacity: 0 }}
                            animate={{ opacity: 1 }}
                            transition={{ duration: 0.3 }}
                          >
                            <td className="px-4 py-3">
                              <div className="flex items-center gap-3">
-                               <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium border border-border/60">
+                               <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium border border-border">
                                  {mentor.user?.name ? mentor.user.name.charAt(0) : 'M'}
                                </div>
                                <div>
@@ -223,7 +223,7 @@ export default function MentorsView() {
                                    <MoreHorizontal className="h-4 w-4" />
                                  </Button>
                                </DropdownMenuTrigger>
-                               <DropdownMenuContent align="end" className="bg-card/95 border-border/60">
+                               <DropdownMenuContent align="end" className="bg-card border-border">
                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                  {canManageMentors && (
                                    <DropdownMenuItem onClick={() => handleOpenEdit(mentor)} className="cursor-pointer">
@@ -253,14 +253,14 @@ export default function MentorsView() {
                      {paginatedMentors.map((mentor) => (
                        <motion.div 
                          key={mentor.id} 
-                         className="bg-card/80 border border-border/60 rounded-2xl p-4 flex flex-col hover:bg-muted/30 transition-colors shadow-sm"
+                         className="bg-card border border-border rounded-xl p-4 flex flex-col hover:bg-muted transition-colors"
                          initial={{ opacity: 0, scale: 0.95 }}
                          animate={{ opacity: 1, scale: 1 }}
                          transition={{ duration: 0.3 }}
                        >
                          <div className="flex justify-between items-start mb-3">
                            <div className="flex items-center gap-3">
-                             <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium border border-border/60">
+                             <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium border border-border">
                                {mentor.user?.name ? mentor.user.name.charAt(0) : 'M'}
                              </div>
                              <div>
@@ -274,7 +274,7 @@ export default function MentorsView() {
                                  <MoreHorizontal className="h-4 w-4" />
                                </Button>
                              </DropdownMenuTrigger>
-                             <DropdownMenuContent align="end" className="bg-card/95 backdrop-blur-xl border-border/60">
+                             <DropdownMenuContent align="end" className="bg-card border-border">
                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                {canManageMentors && (
                                  <DropdownMenuItem onClick={() => handleOpenEdit(mentor)} className="cursor-pointer">
@@ -297,17 +297,17 @@ export default function MentorsView() {
                          </div>
                          
                          <div className="flex gap-2 mb-4">
-                           <Badge variant="outline" className="border-border/60 bg-muted/40 text-xs flex items-center gap-1 text-foreground">
+                           <Badge variant="outline" className="border-border bg-muted text-xs flex items-center gap-1 text-foreground">
                              <GraduationCap className="h-3 w-3 text-muted-foreground" />
                              <span className="truncate max-w-[120px]">{mentor.specialization}</span>
                            </Badge>
-                           <Badge variant="outline" className="border-border/60 bg-muted/40 text-xs flex items-center gap-1 text-foreground">
+                           <Badge variant="outline" className="border-border bg-muted text-xs flex items-center gap-1 text-foreground">
                               <Clock className="h-3 w-3 text-muted-foreground" />
                               <span>{mentor.experience_years} Yrs</span>
                            </Badge>
                          </div>
                          
-                         <div className="mt-auto pt-4 flex justify-between items-center border-t border-border/40">
+                         <div className="mt-auto pt-4 flex justify-between items-center border-t border-border">
                            <div className="text-xs text-muted-foreground">ID: {mentor.id}</div>
                            <Badge variant={mentor.is_active ? 'default' : 'secondary'} className={mentor.is_active ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" : "text-xs"}>
                              {mentor.is_active ? 'Active' : 'Inactive'}
@@ -335,7 +335,7 @@ export default function MentorsView() {
 
       {/* Form Dialog */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-lg border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="max-w-lg border border-border bg-card">
           <DialogHeader>
             <DialogTitle className="text-foreground">{selectedMentor ? 'Edit Mentor' : 'Tambah Mentor Baru'}</DialogTitle>
           </DialogHeader>

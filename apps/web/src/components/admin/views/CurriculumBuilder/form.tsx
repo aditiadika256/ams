@@ -19,7 +19,7 @@ export function ModuleForm({ newTitle, setNewTitle, handleAddModule }: ModuleFor
           value={newTitle} 
           onChange={(e) => setNewTitle(e.target.value)} 
           placeholder="e.g. Introduction to React" 
-          className="bg-background/50 border-input/50 dark:bg-white/5 dark:border-white/10 mt-2"
+          className="bg-background border-input dark:bg-card border-border mt-2"
         />
       </div>
       <div className="flex justify-end">
@@ -45,7 +45,7 @@ export function LessonForm({ newTitle, setNewTitle, handleAddLesson }: LessonFor
             value={newTitle} 
             onChange={(e) => setNewTitle(e.target.value)} 
             placeholder="e.g. Installing Node.js" 
-            className="bg-background/50 border-input/50 dark:bg-white/5 dark:border-white/10"
+            className="bg-background border-input dark:bg-card border-border"
           />
         </div>
         {/* Content Type selection could go here */}

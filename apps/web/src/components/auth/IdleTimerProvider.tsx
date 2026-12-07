@@ -226,7 +226,7 @@ export const IdleTimerProvider: React.FC<IdleTimerProviderProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-background/80 backdrop-blur-md"
+              className="absolute inset-0 bg-background"
               onClick={handleStayLoggedIn}
             />
 
@@ -234,7 +234,7 @@ export const IdleTimerProvider: React.FC<IdleTimerProviderProps> = ({
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-md overflow-hidden rounded-2xl border border-border/80 bg-card/90 p-6 shadow-2xl backdrop-blur-xl"
+              className="relative w-full max-w-md overflow-hidden rounded-xl border border-border bg-card p-6"
             >
               <div className="flex flex-col items-center space-y-4 text-center">
                 <div className="relative">
@@ -277,7 +277,7 @@ export const IdleTimerProvider: React.FC<IdleTimerProviderProps> = ({
                     type="button"
                     variant="outline"
                     onClick={handleLogout}
-                    className="order-2 flex-1 gap-2 border-border/80 hover:bg-destructive/10 hover:text-destructive sm:order-1"
+                    className="order-2 flex-1 gap-2 border-border hover:bg-destructive/10 hover:text-destructive sm:order-1"
                   >
                     <LogOut className="h-4 w-4" /> Keluar
                   </AnimatedButton>

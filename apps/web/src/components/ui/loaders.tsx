@@ -50,7 +50,7 @@ interface PageLoaderProps {
 export const PageLoader = ({ message, text = "Memuat..." }: PageLoaderProps) => {
   const displayMessage = message ?? text;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
         <div className="relative flex h-24 w-24 items-center justify-center">
           <motion.div
@@ -105,13 +105,13 @@ export const ProcessingLoader = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4"
         >
           <motion.div
             initial={{ scale: 0.9, opacity: 0, y: 20 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            className="w-full max-w-sm rounded-xl bg-background p-6 shadow-2xl border border-border"
+            className="w-full max-w-sm rounded-xl bg-card p-6 border border-border"
           >
             <div className="flex flex-col items-center text-center space-y-4">
               {status === 'processing' && (
@@ -187,7 +187,7 @@ export const FileTransferLoader = ({
           exit={{ opacity: 0, y: 50 }}
           className="fixed bottom-4 right-4 z-[50] w-full max-w-sm"
         >
-          <div className="rounded-lg bg-background border border-border shadow-lg p-4">
+          <div className="rounded-xl bg-card border border-border p-4">
             <div className="flex items-start gap-4">
               <div className={cn(
                 "p-2 rounded-full",
@@ -207,7 +207,7 @@ export const FileTransferLoader = ({
                   <motion.div 
                     className={cn(
                       "h-full rounded-full",
-                      type === 'upload' ? "bg-blue-600" : "bg-green-600"
+                      type === 'upload' ? "bg-primary" : "bg-[#346538] dark:bg-emerald-400"
                     )}
                     initial={{ width: 0 }}
                     animate={{ width: `${progress}%` }}

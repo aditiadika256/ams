@@ -259,7 +259,7 @@ export function MentorSessionModal({
             </div>
 
             {/* Honor calculation summary */}
-            <div className="rounded-lg border bg-zinc-50 dark:bg-zinc-900/50 p-3.5 flex items-center justify-between text-sm">
+            <div className="rounded-lg border bg-zinc-50 dark:bg-card p-3.5 flex items-center justify-between text-sm">
               <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
                 <Clock className="size-4" />
                 <span>Durasi: <strong>{duration} menit</strong></span>

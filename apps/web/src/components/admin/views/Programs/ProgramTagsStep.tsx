@@ -114,7 +114,7 @@ export function ProgramTagsStep({ state, setState, tags: initialTags }: ProgramS
   return (
     <div className="grid gap-6">
       {/* Free-Input Tag Bar */}
-      <div className="rounded-2xl border border-border/60 bg-card/85 p-5 shadow-sm backdrop-blur-xl">
+      <div className="rounded-xl border border-border bg-card p-5">
         <div className="flex flex-col gap-2">
           <label htmlFor="custom-tag-input" className="text-sm font-semibold text-foreground flex items-center gap-2">
             <TagIcon className="size-4 text-primary" />
@@ -132,7 +132,7 @@ export function ProgramTagsStep({ state, setState, tags: initialTags }: ProgramS
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={handleKeyDown}
               disabled={isCreatingTag}
-              className="h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+              className="h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
             />
             <Button
               type="button"
@@ -148,7 +148,7 @@ export function ProgramTagsStep({ state, setState, tags: initialTags }: ProgramS
 
         {/* Selected Tags Display */}
         {selectedTags.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-border/60">
+          <div className="mt-4 pt-4 border-t border-border">
             <span className="text-xs font-medium text-muted-foreground block mb-2">
               Tag Terpilih ({selectedTags.length}):
             </span>
@@ -157,7 +157,7 @@ export function ProgramTagsStep({ state, setState, tags: initialTags }: ProgramS
                 <Badge
                   key={tag.id}
                   variant="default"
-                  className="gap-1.5 py-1 px-3 text-xs font-medium bg-primary text-primary-foreground shadow-sm"
+                  className="gap-1.5 py-1 px-3 text-xs font-medium bg-primary text-primary-foreground"
                 >
                   <TagIcon className="size-3" />
                   {tag.name}
@@ -190,13 +190,13 @@ export function ProgramTagsStep({ state, setState, tags: initialTags }: ProgramS
               placeholder="Cari nama atau kode tag..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-10 pl-8 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+              className="h-10 pl-8 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
             />
           </div>
         </div>
 
         {filteredTags.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border/80 bg-card/40 backdrop-blur-sm p-6 text-center text-xs text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-xs text-muted-foreground">
             <TagIcon className="mx-auto mb-2 size-5 text-muted-foreground/60" />
             Tidak ada tag yang cocok dengan &quot;{searchQuery}&quot;.
             <p className="mt-1 text-[11px] text-muted-foreground">
@@ -212,8 +212,8 @@ export function ProgramTagsStep({ state, setState, tags: initialTags }: ProgramS
                   key={tag.id}
                   className={`flex min-h-12 cursor-pointer items-center justify-between rounded-xl border p-3 text-xs transition-all duration-200 ${
                     isSelected
-                      ? 'border-primary/50 bg-primary/10 font-semibold text-primary shadow-sm'
-                      : 'border-border/60 bg-card/60 text-foreground hover:border-border hover:bg-muted/40'
+                      ? 'border-primary/50 bg-primary/10 font-semibold text-primary'
+                      : 'border-border bg-card text-foreground hover:border-border hover:bg-muted'
                   }`}
                 >
                   <div className="flex items-center gap-2.5">

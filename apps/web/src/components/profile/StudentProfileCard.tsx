@@ -162,17 +162,17 @@ export default function StudentProfileCard() {
   return (
     <div className="space-y-6">
       {/* 1. Header Card Foto Profile & Ringkasan ID */}
-      <Card className="border-border/60 shadow-sm overflow-hidden bg-gradient-to-br from-card via-card to-primary/[0.04]">
+      <Card className="border-border overflow-hidden bg-card">
         <CardContent className="p-5 sm:p-6">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
             {/* Foto Profile dengan Tombol Kamera Overlay */}
             <div className="relative group shrink-0">
-              <Avatar className="size-24 sm:size-28 rounded-3xl ring-4 ring-primary/20 shadow-lg object-cover">
+              <Avatar className="size-24 sm:size-28 rounded-xl ring-4 ring-primary/20 object-cover">
                 <AvatarImage
                   src={user?.avatar_url || user?.profile_image_url || ''}
                   alt={user?.name || 'User'}
                 />
-                <AvatarFallback className="bg-primary/10 text-primary text-2xl font-bold rounded-3xl">
+                <AvatarFallback className="bg-primary/10 text-primary text-2xl font-bold rounded-xl">
                   {user?.name ? getInitials(user.name) : <User className="size-10" />}
                 </AvatarFallback>
               </Avatar>
@@ -182,7 +182,7 @@ export default function StudentProfileCard() {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploadingAvatar}
-                className="absolute -bottom-1 -right-1 size-9 rounded-2xl bg-primary text-primary-foreground shadow-md flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+                className="absolute -bottom-1 -right-1 size-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
                 title="Ganti Foto Profil"
                 aria-label="Ganti Foto Profil"
               >
@@ -221,7 +221,7 @@ export default function StudentProfileCard() {
                   size="sm"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingAvatar}
-                  className="rounded-xl text-xs gap-1.5 border-border/80 self-center sm:self-start"
+                  className="rounded-xl text-xs gap-1.5 border-border self-center sm:self-start"
                 >
                   <Camera className="size-3.5 text-primary" />
                   {uploadingAvatar ? 'Mengunggah...' : 'Ubah Foto Profil'}
@@ -249,7 +249,7 @@ export default function StudentProfileCard() {
       </Card>
 
       {/* 2. Form Konten Utama Profil Student */}
-      <Card className="border-border/60 shadow-sm">
+      <Card className="border-border">
         <CardHeader className="pb-4">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
             <User className="size-4 text-primary" />
@@ -285,7 +285,7 @@ export default function StudentProfileCard() {
                 <Button
                   type="submit"
                   disabled={savingName || name === user?.name}
-                  className="h-10 px-4 rounded-xl text-xs gap-1.5 shrink-0 font-semibold shadow-sm"
+                  className="h-10 px-4 rounded-xl text-xs gap-1.5 shrink-0 font-semibold"
                 >
                   {savingName ? (
                     <Loader2 className="size-3.5 animate-spin" />
@@ -308,7 +308,7 @@ export default function StudentProfileCard() {
                   <Lock className="size-2.5" /> Tetap (Read-Only)
                 </Badge>
               </div>
-              <div className="flex items-center justify-between h-10 px-3.5 bg-muted/40 rounded-xl border border-border/60 text-sm font-mono font-bold text-foreground">
+              <div className="flex items-center justify-between h-10 px-3.5 bg-muted rounded-xl border border-border text-sm font-mono font-bold text-foreground">
                 <span>{formattedId}</span>
                 <span className="text-xs text-muted-foreground font-normal">Internal ID: #{user?.id}</span>
               </div>
@@ -328,7 +328,7 @@ export default function StudentProfileCard() {
                   <Lock className="size-2.5" /> Tetap (Read-Only)
                 </Badge>
               </div>
-              <div className="flex items-center justify-between h-10 px-3.5 bg-muted/40 rounded-xl border border-border/60 text-sm font-semibold text-foreground">
+              <div className="flex items-center justify-between h-10 px-3.5 bg-muted rounded-xl border border-border text-sm font-semibold text-foreground">
                 <span>{formattedJoinedDate}</span>
                 <Clock className="size-4 text-muted-foreground" />
               </div>
@@ -380,7 +380,7 @@ export default function StudentProfileCard() {
             </div>
 
             {/* Field 5: Email (Editable WITH OTP) */}
-            <div className="space-y-2 p-4 bg-muted/20 border border-border/60 rounded-2xl">
+            <div className="space-y-2 p-4 bg-muted border border-border rounded-xl">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
                   <Mail className="size-3.5 text-primary" />
@@ -412,7 +412,7 @@ export default function StudentProfileCard() {
             </div>
 
             {/* Field 6: Whatsapp (Editable WITH OTP) */}
-            <div className="space-y-2 p-4 bg-muted/20 border border-border/60 rounded-2xl">
+            <div className="space-y-2 p-4 bg-muted border border-border rounded-xl">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold flex items-center gap-1.5 text-foreground">
                   <Phone className="size-3.5 text-emerald-500" />

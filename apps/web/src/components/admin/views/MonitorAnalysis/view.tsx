@@ -37,7 +37,7 @@ interface ItemAnalysisData {
   difficulty_b: number;
   discrimination_a: number;
   pseudo_guessing_c: number;
-  fit_status: 'fit' | 'unfit' | 'dropped';
+  fit_status: 'fit' |'unfit' |'dropped';
   is_dropped: boolean;
   sample_size: number;
   distractor_efficiency: Array<{
@@ -66,6 +66,7 @@ export default function MonitorAnalysisView() {
   // Drop Modal
   const [isDropModalOpen, setIsDropModalOpen] = useState(false);
   const [selectedQuestion, setSelectedQuestion] = useState<ItemAnalysisData | null>(null);
+  const [dropPolicy, setDropPolicy] = useState<'exclude' |'bonus_credit'>('exclude');
   const [dropReason, setDropReason] = useState('');
   const [isSubmittingDrop, setIsSubmittingDrop] = useState(false);
 
@@ -132,12 +133,13 @@ export default function MonitorAnalysisView() {
     try {
       await apiService.assessment.dropItemQuestion(selectedPackageId, {
         question_id: selectedQuestion.question_id,
+        drop_policy: dropPolicy,
         reason: dropReason,
       });
       setIsDropModalOpen(false);
       setDropReason('');
       await fetchAnalysis();
-      alert('Soal berhasil dianulir dan nilai seluruh siswa telah direevaluasi otomatis!');
+      alert(`Soal berhasil dianulir dengan kebijakan'${dropPolicy}' dan skor seluruh siswa telah direevaluasi otomatis!`);
     } catch (err: any) {
       alert(err.message || 'Gagal menganulir butir soal');
     } finally {
@@ -188,19 +190,19 @@ export default function MonitorAnalysisView() {
             size="sm"
             onClick={fetchAnalysis}
             disabled={isLoading}
-            className="text-xs h-9 bg-card/60 backdrop-blur-md border-border/40 hover:bg-card/90"
+            className="text-xs h-9 bg-card border-border hover:bg-card"
           >
-            <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
+            <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' :''}`} /> Segarkan
           </Button>
 
           <Button
             size="sm"
             onClick={handleRunIrtCalculation}
             disabled={isCalculating || !selectedPackageId}
-            className="text-xs h-9 bg-primary/90 hover:bg-primary text-primary-foreground shadow-lg shadow-primary/20"
+            className="text-xs h-9 bg-primary/90 hover:bg-primary text-primary-foreground"
           >
             <Sparkles className="size-3.5 mr-1.5" />
-            {isCalculating ? 'Mengkalkulasi…' : 'Jalankan Engine IRT 2PL'}
+            {isCalculating ? 'Mengkalkulasi…' :'Jalankan Engine IRT 2PL'}
           </Button>
         </div>
       </div>
@@ -208,12 +210,12 @@ export default function MonitorAnalysisView() {
       {/* Package Selector & KPI Summary */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Selector Card */}
-        <div className="p-4 rounded-xl border border-border/50 bg-card/40 backdrop-blur-md flex flex-col justify-between">
+        <div className="p-4 rounded-xl border border-border bg-card flex flex-col justify-between">
           <div className="text-xs font-semibold text-muted-foreground mb-1">Paket Blueprint Terpilih</div>
           <select
             value={selectedPackageId ?? ''}
             onChange={(e) => setSelectedPackageId(Number(e.target.value))}
-            className="w-full h-9 px-3 rounded-lg text-xs bg-background/50 border border-border/50 text-foreground focus:outline-none focus:border-primary/60 font-medium"
+            className="w-full h-9 px-3 rounded-lg text-xs bg-background border border-border text-foreground focus:outline-none focus:border-primary/60 font-medium"
           >
             {packages.map((pkg) => (
               <option key={pkg.id} value={pkg.id}>
@@ -227,7 +229,7 @@ export default function MonitorAnalysisView() {
         </div>
 
         {/* Metric: Fit Items */}
-        <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Butir Soal Valid (Fit)</div>
             <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">{summary.fit_count}</div>
@@ -237,7 +239,7 @@ export default function MonitorAnalysisView() {
         </div>
 
         {/* Metric: Unfit Items */}
-        <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Perlu Revisi (Unfit)</div>
             <div className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">{summary.unfit_count}</div>
@@ -247,7 +249,7 @@ export default function MonitorAnalysisView() {
         </div>
 
         {/* Metric: Dropped Items */}
-        <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/5 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Soal Dianulir (Dropped)</div>
             <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">{summary.dropped_count}</div>
@@ -265,14 +267,14 @@ export default function MonitorAnalysisView() {
             placeholder="Cari teks soal atau sub-tes..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs bg-card/40 backdrop-blur-md border-border/40 focus:border-primary/60"
+            className="pl-9 h-9 text-xs bg-card border-border focus:border-primary/60"
           />
         </div>
 
         <select
           value={fitFilter}
           onChange={(e) => setFitFilter(e.target.value)}
-          className="h-9 px-3 rounded-lg text-xs bg-card/40 backdrop-blur-md border border-border/40 text-foreground focus:outline-none focus:border-primary/60 min-w-[150px]"
+          className="h-9 px-3 rounded-lg text-xs bg-card border border-border text-foreground focus:outline-none focus:border-primary/60 min-w-[150px]"
         >
           <option value="all">Semua Status Butir</option>
           <option value="fit">Valid (Fit)</option>
@@ -282,10 +284,10 @@ export default function MonitorAnalysisView() {
       </div>
 
       {/* Item Analysis Table */}
-      <div className="rounded-xl border border-border/40 bg-card/30 backdrop-blur-md overflow-hidden">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-muted/40 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border/40">
+            <thead className="bg-muted text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border">
               <tr>
                 <th className="px-4 py-3">No</th>
                 <th className="px-4 py-3">Sub-tes / Teks Pertanyaan</th>
@@ -315,8 +317,8 @@ export default function MonitorAnalysisView() {
                 filteredItems.map((item, idx) => (
                   <tr
                     key={item.question_id}
-                    className={`hover:bg-card/50 transition-colors ${
-                      item.is_dropped ? 'bg-red-500/5' : ''
+                    className={`hover:bg-card transition-colors ${
+                      item.is_dropped ? 'bg-red-500/5' :''
                     }`}
                   >
                     <td className="px-4 py-3 font-semibold text-muted-foreground">{idx + 1}</td>
@@ -337,7 +339,7 @@ export default function MonitorAnalysisView() {
                             ? 'text-red-400'
                             : item.difficulty_b < -1.0
                             ? 'text-emerald-400'
-                            : 'text-foreground'
+                            :'text-foreground'
                         }`}
                       >
                         {item.difficulty_b > 0 ? `+${item.difficulty_b}` : item.difficulty_b}
@@ -352,7 +354,7 @@ export default function MonitorAnalysisView() {
                             ? 'text-emerald-400'
                             : item.discrimination_a < 0.2
                             ? 'text-red-400'
-                            : 'text-amber-600 dark:text-amber-400'
+                            :'text-amber-600 dark:text-amber-400'
                         }`}
                       >
                         {item.discrimination_a}
@@ -375,7 +377,7 @@ export default function MonitorAnalysisView() {
                                 ? 'bg-primary/20 text-primary font-bold'
                                 : opt.percentage < 5
                                 ? 'bg-rose-500/10 text-rose-700 dark:text-rose-400'
-                                : 'bg-muted/40 text-muted-foreground'
+                                :'bg-muted text-muted-foreground'
                             }`}
                             title={`${opt.key}: ${opt.percentage}% (${opt.count} siswa)`}
                           >
@@ -431,7 +433,7 @@ export default function MonitorAnalysisView() {
 
       {/* Modal: Drop Question Confirmation */}
       <Dialog open={isDropModalOpen} onOpenChange={setIsDropModalOpen}>
-        <DialogContent className="max-w-md bg-card/95 backdrop-blur-xl border-border/60">
+        <DialogContent className="max-w-md bg-card border-border">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="size-4" /> Anulir Butir Soal (Drop & Recalculate)
@@ -442,14 +444,65 @@ export default function MonitorAnalysisView() {
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs space-y-1">
               <div className="font-semibold text-rose-700 dark:text-rose-300">Konsekuensi Pembatalan Butir Soal:</div>
               <ul className="list-disc list-inside text-muted-foreground text-[11px] space-y-0.5">
-                <li>Soal akan diabaikan dari perhitungan nilai paket ujian ini.</li>
-                <li>Seluruh nilai peserta akan dihitung ulang secara otomatis.</li>
-                <li>Butir soal <strong>tidak dihapus</strong> dari Bank Soal induk.</li>
+                <li>Nilai seluruh peserta akan dihitung ulang secara otomatis sesuai kebijakan yang dipilih.</li>
+                <li>Butir soal <strong>tidak dihapus</strong> dari Bank Soal induk, hanya dinonaktifkan dari paket ini.</li>
+                <li>Log audit psikometrik akan dicatat secara permanen di sistem.</li>
               </ul>
             </div>
 
+            <div className="space-y-2">
+              <Label className="text-xs font-semibold">Kebijakan Anulir (Drop Policy)</Label>
+              <div className="grid grid-cols-1 gap-2">
+                <label
+                  className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs transition-all ${
+                    dropPolicy === 'exclude'
+                      ? 'border-primary bg-primary/10 text-foreground font-semibold'
+                      :'border-border hover:bg-muted text-muted-foreground'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="dropPolicy"
+                    value="exclude"
+                    checked={dropPolicy === 'exclude'}
+                    onChange={() => setDropPolicy('exclude')}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <div className="font-semibold text-foreground">Keluarkan Soal (Exclude) - Default</div>
+                    <div className="text-[10px] text-muted-foreground font-normal">
+                      Soal diabaikan dari perhitungan skor (total soal/bobot berkurang, skor dihitung dari sisa soal valid).
+                    </div>
+                  </div>
+                </label>
+
+                <label
+                  className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer text-xs transition-all ${
+                    dropPolicy === 'bonus_credit'
+                      ? 'border-emerald-500 bg-emerald-500/10 text-foreground font-semibold'
+                      :'border-border hover:bg-muted text-muted-foreground'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="dropPolicy"
+                    value="bonus_credit"
+                    checked={dropPolicy === 'bonus_credit'}
+                    onChange={() => setDropPolicy('bonus_credit')}
+                    className="mt-0.5"
+                  />
+                  <div>
+                    <div className="font-semibold text-foreground">Bonus Credit (Poin Penuh untuk Semua)</div>
+                    <div className="text-[10px] text-muted-foreground font-normal">
+                      Seluruh peserta yang submit otomatis dianggap menjawab benar dan mendapatkan skor penuh untuk butir soal ini.
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
             <div className="space-y-1.5">
-              <Label className="text-xs">Alasan Pembatalan / Berita Acara</Label>
+              <Label className="text-xs">Alasan Pembatalan / Catatan Berita Acara</Label>
               <Input
                 value={dropReason}
                 onChange={(e) => setDropReason(e.target.value)}
@@ -474,7 +527,7 @@ export default function MonitorAnalysisView() {
                 variant="destructive"
                 className="text-xs"
               >
-                {isSubmittingDrop ? 'Memproses…' : 'Konfirmasi Anulir Soal'}
+                {isSubmittingDrop ? 'Memproses…' :'Konfirmasi Anulir Soal'}
               </Button>
             </DialogFooter>
           </form>

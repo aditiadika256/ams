@@ -40,7 +40,7 @@ Komponen dasar sistem yang telah beroperasi dan menjadi fondasi untuk tahapan di
 - [x] Google OAuth Integration (Socialite & token exchange)
 - [x] Dukungan entitas `branches` dan kolom `branch_id` pada tabel `users`
 - [x] Frontend Auth Context & Store (Zustand persist + Axios interceptor)
-- [x] Base layout dialog & Form modal glassmorphism
+- [x] Base layout dialog & Form modal minimalis (Warm Monochrome Flat UI)
 
 ---
 

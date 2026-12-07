@@ -71,7 +71,7 @@ Controller dilengkapi anotasi L5-Swagger / zircote/swagger-php:
 ### View Component
 - File: `apps/web/src/components/admin/views/ComponentAssessments/view.tsx`
 - Layout Registration: `apps/web/src/components/admin/layout/AdminLayout.tsx` di key `'component-assessments'`.
-- Theme & Style: Glassmorphism (`backdrop-blur-md`, subtle border glows, dynamic badges).
+- Theme & Style: Minimalist Editorial UI (permukaan datar `bg-card`, border `1px solid border-border`, dan lencana status pastel).
 
 ### Visual Mode & Scoring Preview Engine
 Frontend menyediakan live badge indikator yang merefleksikan mode visual CBT (BKN CAT, UTBK, AKM, OSN, OMI) dan kalkulasi estimasi total waktu ujian dari akumulasi sub-tes.

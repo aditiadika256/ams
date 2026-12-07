@@ -29,4 +29,4 @@ Tabel: `physical_rooms`
 
 - Tampilan Admin: `apps/web/src/components/admin/views/SchedulePhysicalRoom/view.tsx`
 - Layout Key: `'schedule-physical-room'`
-- Desain Glassmorphism dengan indikator kartu okupansi, badge fasilitas dinamis, dan modal CRUD.
+- Desain Minimalist Editorial UI dengan indikator kartu okupansi, badge fasilitas dinamis pastel, dan modal CRUD datar.

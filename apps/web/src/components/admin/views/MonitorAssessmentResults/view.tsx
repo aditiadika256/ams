@@ -101,34 +101,11 @@ export default function MonitorAssessmentResultsView() {
   }, [selectedPackageId, fetchResults]);
 
   const handleExportCsv = () => {
-    if (scoreboard.length === 0) {
-      alert('Tidak ada data scoreboard untuk diekspor.');
+    if (!selectedPackageId) {
+      alert('Pilih paket soal terlebih dahulu.');
       return;
     }
-
-    const headers = ['Peringkat', 'Nama Siswa', 'Email', 'Skor Mentah', 'Skor Terstandar (IRT)', 'Status', 'Durasi (detik)', 'Waktu Selesai'];
-    const rows = scoreboard.map((s) => [
-      s.rank,
-      `"${s.student_name}"`,
-      s.student_email,
-      s.raw_score,
-      s.scaled_score,
-      s.status,
-      s.duration_seconds ?? '-',
-      s.submitted_at ?? '-',
-    ]);
-
-    const csvContent =
-      'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `scoreboard_package_${selectedPackageId}_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    window.open(`/api/v1/assessment/results/${selectedPackageId}/export-csv`, '_blank');
   };
 
   const formatDuration = (seconds?: number | null) => {
@@ -168,16 +145,16 @@ export default function MonitorAssessmentResultsView() {
             size="sm"
             onClick={fetchResults}
             disabled={isLoading}
-            className="text-xs h-9 bg-card/60 backdrop-blur-md border-border/40 hover:bg-card/90"
+            className="text-xs h-9 bg-card border-border hover:bg-card"
           >
-            <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
+            <RefreshCw className={`size-3.5 mr-1.5 ${isLoading ? 'animate-spin' :''}`} /> Segarkan
           </Button>
 
           <Button
             size="sm"
             onClick={handleExportCsv}
             disabled={scoreboard.length === 0}
-            className="text-xs h-9 bg-emerald-600/90 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-600/20"
+            className="text-xs h-9 bg-emerald-600/90 hover:bg-emerald-600 text-white"
           >
             <Download className="size-3.5 mr-1.5" /> Ekspor CSV / Excel
           </Button>
@@ -187,7 +164,7 @@ export default function MonitorAssessmentResultsView() {
       {/* Package Selector & Statistics Summary */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Selector Card */}
-        <div className="p-4 rounded-xl border border-border/50 bg-card/40 backdrop-blur-md flex flex-col justify-between">
+        <div className="p-4 rounded-xl border border-border bg-card flex flex-col justify-between">
           <div className="text-xs font-semibold text-muted-foreground mb-1">Paket Blueprint Ujian</div>
           <select
             value={selectedPackageId ?? ''}
@@ -195,7 +172,7 @@ export default function MonitorAssessmentResultsView() {
               setSelectedPackageId(Number(e.target.value));
               setCurrentPage(1);
             }}
-            className="w-full h-9 px-3 rounded-lg text-xs bg-background/50 border border-border/50 text-foreground focus:outline-none focus:border-primary/60 font-medium"
+            className="w-full h-9 px-3 rounded-lg text-xs bg-background border border-border text-foreground focus:outline-none focus:border-primary/60 font-medium"
           >
             {packages.map((pkg) => (
               <option key={pkg.id} value={pkg.id}>
@@ -209,7 +186,7 @@ export default function MonitorAssessmentResultsView() {
         </div>
 
         {/* Metric: Total Participants */}
-        <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-500/5 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Total Peserta</div>
             <div className="text-2xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">{statistics.total_participants}</div>
@@ -219,7 +196,7 @@ export default function MonitorAssessmentResultsView() {
         </div>
 
         {/* Metric: Average Score */}
-        <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Rata-rata Nilai</div>
             <div className="text-2xl font-extrabold text-primary mt-1">{statistics.average_score}</div>
@@ -229,7 +206,7 @@ export default function MonitorAssessmentResultsView() {
         </div>
 
         {/* Metric: Highest Score */}
-        <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 backdrop-blur-md flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 flex items-center justify-between">
           <div>
             <div className="text-xs font-medium text-muted-foreground">Nilai Tertinggi</div>
             <div className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">{statistics.highest_score}</div>
@@ -249,15 +226,15 @@ export default function MonitorAssessmentResultsView() {
             setSearch(e.target.value);
             setCurrentPage(1);
           }}
-          className="pl-9 h-9 text-xs bg-card/40 backdrop-blur-md border-border/40 focus:border-primary/60"
+          className="pl-9 h-9 text-xs bg-card border-border focus:border-primary/60"
         />
       </div>
 
       {/* Scoreboard Table */}
-      <div className="rounded-xl border border-border/40 bg-card/30 backdrop-blur-md overflow-hidden">
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="bg-muted/40 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border/40">
+            <thead className="bg-muted text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border">
               <tr>
                 <th className="px-4 py-3 text-center">Rank</th>
                 <th className="px-4 py-3">Nama Peserta</th>
@@ -286,27 +263,27 @@ export default function MonitorAssessmentResultsView() {
                 scoreboard.map((item) => (
                   <tr
                     key={item.attempt_id}
-                    className={`hover:bg-card/50 transition-colors ${
+                    className={`hover:bg-card transition-colors ${
                       item.rank === 1
                         ? 'bg-amber-500/10'
                         : item.rank === 2
                         ? 'bg-slate-500/10'
                         : item.rank === 3
                         ? 'bg-amber-700/10'
-                        : ''
+                        :''
                     }`}
                   >
                     <td className="px-4 py-3 text-center whitespace-nowrap">
                       {item.rank === 1 ? (
-                        <span className="inline-flex items-center justify-center size-6 rounded-full bg-amber-400 text-black font-extrabold text-[11px] shadow-sm">
+                        <span className="inline-flex items-center justify-center size-6 rounded-full bg-amber-400 text-black font-extrabold text-[11px]">
                           1
                         </span>
                       ) : item.rank === 2 ? (
-                        <span className="inline-flex items-center justify-center size-6 rounded-full bg-slate-300 text-black font-extrabold text-[11px] shadow-sm">
+                        <span className="inline-flex items-center justify-center size-6 rounded-full bg-slate-300 text-black font-extrabold text-[11px]">
                           2
                         </span>
                       ) : item.rank === 3 ? (
-                        <span className="inline-flex items-center justify-center size-6 rounded-full bg-amber-700 text-white font-extrabold text-[11px] shadow-sm">
+                        <span className="inline-flex items-center justify-center size-6 rounded-full bg-amber-700 text-white font-extrabold text-[11px]">
                           3
                         </span>
                       ) : (
@@ -337,7 +314,7 @@ export default function MonitorAssessmentResultsView() {
                         className={`text-[10px] ${
                           item.status === 'completed'
                             ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                            : 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'
+                            :'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30'
                         }`}
                       >
                         {item.status.toUpperCase()}
@@ -353,7 +330,7 @@ export default function MonitorAssessmentResultsView() {
                             hour: '2-digit',
                             minute: '2-digit',
                           })
-                        : '-'}
+                        :'-'}
                     </td>
                   </tr>
                 ))
@@ -364,7 +341,7 @@ export default function MonitorAssessmentResultsView() {
 
         {/* Pagination */}
         {lastPage > 1 && (
-          <div className="flex items-center justify-between p-3 border-t border-border/30 bg-muted/20">
+          <div className="flex items-center justify-between p-3 border-t border-border bg-muted">
             <div className="text-xs text-muted-foreground">
               Halaman {currentPage} dari {lastPage}
             </div>

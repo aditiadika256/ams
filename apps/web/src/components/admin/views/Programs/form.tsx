@@ -214,9 +214,9 @@ export function ProgramForm({
                 disabled={index > activeStep}
                 className={cn(
                   'flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors',
-                  index === activeStep && 'border-primary bg-primary text-primary-foreground shadow-sm',
+                  index === activeStep && 'border-primary bg-primary text-primary-foreground',
                   index < activeStep && 'border-primary/30 bg-primary/10 text-primary',
-                  index > activeStep && 'cursor-not-allowed border-border/50 text-muted-foreground/50',
+                  index > activeStep && 'cursor-not-allowed border-border text-muted-foreground/50',
                 )}
               >
                 <span className="grid size-5 place-items-center rounded-full border border-current text-xs">
@@ -241,7 +241,7 @@ export function ProgramForm({
         />
       </div>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-border/60 pt-5 sm:flex-row sm:justify-between items-center">
+      <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:justify-between items-center">
         <Button type="button" variant="ghost" onClick={onCancel} className="w-full sm:w-auto min-h-11 sm:min-h-10 text-xs">
           Batal
         </Button>

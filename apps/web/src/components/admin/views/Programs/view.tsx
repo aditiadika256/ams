@@ -269,12 +269,12 @@ export default function ProgramsView() {
 
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-950 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
 
-      <Card className="border border-border/60 bg-card/85 backdrop-blur-xl rounded-2xl shadow-sm">
-        <CardHeader className="gap-4 border-b border-border/60 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="border border-border bg-card rounded-xl">
+        <CardHeader className="gap-4 border-b border-border sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="text-lg">Semua program</CardTitle>
           <div className="relative w-full sm:w-80">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama, slug, status, atau tag" className="min-h-10 pl-9 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground" />
+            <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Cari nama, slug, status, atau tag" className="min-h-10 pl-9 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground" />
           </div>
         </CardHeader>
         <CardContent className="p-0">
@@ -310,14 +310,14 @@ export default function ProgramsView() {
               ))}
             </div>
           )}
-          <div className="border-t border-border/60 p-4">
+          <div className="border-t border-border p-4">
             <PaginationControls currentPage={page} lastPage={Math.max(1, Math.ceil(filtered.length / perPage))} total={filtered.length} from={filtered.length ? (page - 1) * perPage + 1 : 0} to={Math.min(page * perPage, filtered.length)} onPageChange={setPage} itemLabel="program" isLoading={isLoading} />
           </div>
         </CardContent>
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => !formLoading && setDialogOpen(open)}>
-        <DialogContent className="max-h-[92dvh] max-w-5xl overflow-y-auto border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="max-h-[92dvh] max-w-5xl overflow-y-auto border border-border bg-card">
           <DialogHeader>
             <DialogTitle>{selectedProgram ? `Edit ${selectedProgram.name}` : 'Tambah program baru'}</DialogTitle>
             <DialogDescription className="sr-only">Form wizard konfigurasi program dan silabus</DialogDescription>

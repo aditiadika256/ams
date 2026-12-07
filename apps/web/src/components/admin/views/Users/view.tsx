@@ -240,7 +240,7 @@ export default function UsersView() {
                     placeholder="Search users..."
                     value={search}
                     onChange={handleSearch}
-                    className="pl-8 w-full sm:w-[200px] lg:w-[300px] h-10 text-xs bg-background/70 border-input/60 text-foreground placeholder:text-muted-foreground"
+                    className="pl-8 w-full sm:w-[200px] lg:w-[300px] h-10 text-xs bg-background border-input text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
               </div>
@@ -257,7 +257,7 @@ export default function UsersView() {
                <div className={viewMode === 'list' ? "overflow-x-auto" : ""}>
                  {viewMode === 'list' ? (
                    <table className="w-full text-sm text-left">
-                     <thead className="text-xs text-muted-foreground uppercase bg-muted/40 border-b border-border/60">
+                     <thead className="text-xs text-muted-foreground uppercase bg-muted border-b border-border">
                        <tr>
                          <th className="px-4 py-3 font-medium">Name</th>
                          <th className="px-4 py-3 font-medium">Role</th>
@@ -275,14 +275,14 @@ export default function UsersView() {
                          return (
                            <motion.tr 
                              key={user.id} 
-                             className="hover:bg-muted/30 transition-colors"
+                             className="hover:bg-muted transition-colors"
                              initial={{ opacity: 0 }}
                              animate={{ opacity: 1 }}
                              transition={{ duration: 0.3 }}
                            >
                              <td className="px-4 py-3">
                                <div className="flex items-center gap-3">
-                                 <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium border border-border/60">
+                                 <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium border border-border">
                                    {user.name.charAt(0).toUpperCase()}
                                  </div>
                                  <div>
@@ -312,7 +312,7 @@ export default function UsersView() {
                                      <MoreHorizontal className="h-4 w-4" />
                                    </Button>
                                  </DropdownMenuTrigger>
-                                 <DropdownMenuContent align="end" className="bg-card/95 border-border/60">
+                                 <DropdownMenuContent align="end" className="bg-card border-border">
                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                    <DropdownMenuItem onClick={() => handleOpenEdit(user)} className="cursor-pointer">
                                      <Edit className="mr-2 h-4 w-4" /> Edit
@@ -339,14 +339,14 @@ export default function UsersView() {
                        return (
                          <motion.div 
                            key={user.id} 
-                           className="bg-card/80 border border-border/60 rounded-2xl p-4 flex flex-col hover:bg-muted/30 transition-colors shadow-sm"
+                           className="bg-card border border-border rounded-xl p-4 flex flex-col hover:bg-muted transition-colors"
                            initial={{ opacity: 0, scale: 0.95 }}
                            animate={{ opacity: 1, scale: 1 }}
                            transition={{ duration: 0.3 }}
                          >
                            <div className="flex justify-between items-start mb-3">
                              <div className="flex items-center gap-3">
-                               <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium border border-border/60">
+                               <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium border border-border">
                                  {user.name.charAt(0).toUpperCase()}
                                </div>
                                <div>
@@ -360,7 +360,7 @@ export default function UsersView() {
                                    <MoreHorizontal className="h-4 w-4" />
                                  </Button>
                                </DropdownMenuTrigger>
-                               <DropdownMenuContent align="end" className="bg-card/95 backdrop-blur-xl border-border/60">
+                               <DropdownMenuContent align="end" className="bg-card border-border">
                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                  <DropdownMenuItem onClick={() => handleOpenEdit(user)} className="cursor-pointer">
                                    <Edit className="mr-2 h-4 w-4" /> Edit
@@ -374,14 +374,14 @@ export default function UsersView() {
                            </div>
                            
                            <div className="flex gap-2 mb-4">
-                             <Badge variant="outline" className="border-border/60 bg-muted/40 text-xs flex items-center gap-1 text-foreground">
+                             <Badge variant="outline" className="border-border bg-muted text-xs flex items-center gap-1 text-foreground">
                                {userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'superadmin' ? <Shield className="h-3 w-3 text-primary" /> : <User className="h-3 w-3" />}
                                <span className="capitalize">{userRole.replace('_', ' ')}</span>
                              </Badge>
-                             {userBranch !== '-' && <Badge variant="outline" className="border-border/60 bg-muted/40 text-xs text-foreground">{userBranch}</Badge>}
+                             {userBranch !== '-' && <Badge variant="outline" className="border-border bg-muted text-xs text-foreground">{userBranch}</Badge>}
                            </div>
                            
-                           <div className="mt-auto pt-4 flex justify-between items-center border-t border-border/40">
+                           <div className="mt-auto pt-4 flex justify-between items-center border-t border-border">
                              <div className="text-xs text-muted-foreground">ID: {user.id}</div>
                              <Badge variant={userStatus === 'Active' ? 'default' : 'secondary'} className={userStatus === 'Active' ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" : "text-xs"}>
                                {userStatus}
@@ -410,7 +410,7 @@ export default function UsersView() {
 
       {/* Form Dialog */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-        <DialogContent className="max-w-lg border border-border/60 bg-card/95 backdrop-blur-xl">
+        <DialogContent className="max-w-lg border border-border bg-card">
           <DialogHeader>
             <DialogTitle className="text-foreground">{selectedUser ? 'Edit User' : 'Tambah User Baru'}</DialogTitle>
           </DialogHeader>

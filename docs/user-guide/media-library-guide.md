@@ -20,7 +20,7 @@ Panduan lengkap bagi Administrator dan Instruktur untuk mengelola bank materi pe
 
 1. Buka dashboard admin AMS.
 2. Pada menu sidebar sebelah kiri, buka bagian **Component Tool** lalu pilih **Media Library** (`admin://view/media-library`).
-3. Anda akan melihat halaman Media Library dengan antarmuka bergaya *Glassmorphism*, menampilkan:
+3. Anda akan melihat halaman Media Library dengan antarmuka bergaya **Minimalist Editorial** yang bersih, menampilkan:
    - **Kartu Ringkasan Metrik**: Jumlah total berkas, kapasitas penyimpanan terpakai, status CDN Cloudflare, dan jumlah program terhubung.
    - **Bar Filter & Pencarian**: Pencarian instan berdasarkan nama berkas, filter program, filter folder, dan filter jenis tipe file.
    - **Mode Tampilan Ganda**: Beralih antara Grid Kartu visual atau Tabel Rinci.

@@ -80,11 +80,11 @@ export function ComponentContentRenderer({
       </div>
 
       {loading ? (
-        <div className="grid min-h-40 place-items-center rounded-2xl border border-white/20 bg-white/40 backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/40">
+        <div className="grid min-h-40 place-items-center rounded-xl border border-border bg-card border-border dark:bg-card">
           <LoaderCircle className="size-6 animate-spin text-primary motion-reduce:animate-none" />
         </div>
       ) : contents.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
+        <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500 dark:border-zinc-800">
           Belum ada isi terbit untuk component ini.
         </div>
       ) : (
@@ -156,7 +156,7 @@ function ContentItem({
   };
 
   return (
-    <Card className="border-white/20 bg-white/70 shadow-[0_8px_30px_rgba(0,0,0,0.04)] backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70 dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)]">
+    <Card className="border-border bg-card border-border dark:bg-card dark:">
       <CardHeader>
         <CardTitle className="text-lg font-semibold">{content.title}</CardTitle>
         {content.summary && <p className="text-sm leading-6 text-zinc-500">{content.summary}</p>}
@@ -216,7 +216,7 @@ function ContentItem({
         {component.handler_template === 'IFRAME' &&
           content.external_url &&
           !driveInfo.isGoogleDrive && (
-            <div className="overflow-hidden rounded-2xl border border-white/20 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-950">
+            <div className="overflow-hidden rounded-xl border border-border bg-white border-border dark:bg-zinc-950">
               <iframe
                 src={content.external_url}
                 title={content.title}
@@ -264,8 +264,8 @@ export function WorkspaceMediaButton({
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-white/20 bg-white/60 p-4 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/60 sm:flex-row sm:items-center">
-      <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/20 bg-primary/10 text-primary dark:border-white/10 dark:bg-primary/20">
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 border-border dark:bg-card sm:flex-row sm:items-center">
+      <div className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-primary/10 text-primary border-border dark:bg-primary/20">
         <FileText className="size-4" />
       </div>
       <div className="min-w-0 flex-1">
@@ -277,7 +277,7 @@ export function WorkspaceMediaButton({
       <Button
         type="button"
         variant="outline"
-        className="min-h-11 border-white/20 bg-white/70 backdrop-blur-sm dark:border-white/10 dark:bg-zinc-800/70"
+        className="min-h-11 border-border bg-card border-border dark:bg-card"
         disabled={loading}
         onClick={() => void open()}
       >
