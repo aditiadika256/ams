@@ -300,5 +300,10 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
 | **Monitor** | Assessment Results | 🟢 Ready | Fase 1 | P1 (Tinggi) | `api-documentation-generator`, `ui-ux-pro-max` |
 | **Workspace** | Enrollment Manager (Cicilan & Drip Lock) | 🟢 Ready | Fase 2 | P1 (Tinggi) | `backend-patterns`, `eloquent-best-practices` |
 | **Schedule Tool** | Physical Room & Attendance | 🟢 Ready | Fase 2 | P2 (Menengah) | `postgresql-optimization`, `ui-ux-pro-max` |
+| **Schedule Tool** | Available Time & Bulk Slot Generator | 🟢 Ready | Fase 2 | P2 (Menengah) | `laravel-specialist`, `minimalist-ui` |
+| **Component Tool** | Schedule Component (QR/PIN & Reschedule H-1) | 🟢 Ready | Fase 2 | P1 (Tinggi) | `backend-patterns`, `minimalist-ui` |
+| **Component Tool** | External Link Registry | 🟢 Ready | Fase 2 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
+| **Monitor** | Assessment Sessions (Sesi Ruang Ujian) | 🟢 Ready | Fase 1 | P1 (Tinggi) | `laravel-specialist`, `minimalist-ui` |
+| **Monitor** | Schedule Evaluation (Presensi & Rating 2 Arah) | 🟢 Ready | Fase 2 | P2 (Menengah) | `api-documentation-generator`, `minimalist-ui` |
 | **Finance** | Transactions & Wallet (Hold Balance) | 🟢 Ready | Fase 3 | P2 (Menengah) | `backend-patterns`, `eloquent-best-practices` |
 | **Database** | Data Manager & Backup Snapshot | 🟢 Ready | Fase 3 | P3 (Normal) | `postgresql-optimization`, `ui-ux-pro-max` |

@@ -299,6 +299,41 @@ Route::prefix('v1')->group(function () {
         Route::delete('lessons/{lesson}', [\App\Domain\Learning\CurriculumController::class, 'destroyLesson'])->middleware('permission:program-content.manage');
     });
 
+    // Learning Extensions: Available Time, Schedule Component, Class Sessions, Evaluations & External Links
+    Route::prefix('learning')->middleware('auth:sanctum')->group(function () {
+        // Schedule Tool > Available Time (Admin & Bulk Generator)
+        Route::get('available-times', [\App\Domain\Learning\ScheduleController::class, 'adminIndex']);
+        Route::post('available-times/bulk-generate', [\App\Domain\Learning\ScheduleController::class, 'bulkGenerate']);
+        Route::patch('available-times/{id}', [\App\Domain\Learning\ScheduleController::class, 'updateAdmin']);
+        Route::delete('available-times/{id}', [\App\Domain\Learning\ScheduleController::class, 'destroyAdmin']);
+
+        // Component Tool > Schedule Component Definitions
+        Route::get('components/schedules', [\App\Domain\Learning\ScheduleComponentController::class, 'index']);
+        Route::post('components/schedules', [\App\Domain\Learning\ScheduleComponentController::class, 'store']);
+        Route::get('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'show']);
+        Route::put('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'update']);
+        Route::delete('components/schedules/{id}', [\App\Domain\Learning\ScheduleComponentController::class, 'destroy']);
+
+        // Class Sessions, QR/PIN Check-in, Reschedule & 2-Way Evaluations
+        Route::get('class-sessions', [\App\Domain\Learning\ScheduleComponentController::class, 'sessionsIndex']);
+        Route::post('class-sessions', [\App\Domain\Learning\ScheduleComponentController::class, 'createSession']);
+        Route::post('sessions/{sessionId}/start', [\App\Domain\Learning\ScheduleComponentController::class, 'startSession']);
+        Route::post('sessions/{sessionId}/check-in', [\App\Domain\Learning\ScheduleComponentController::class, 'checkIn']);
+        Route::post('sessions/{sessionId}/reschedule', [\App\Domain\Learning\ScheduleComponentController::class, 'reschedule']);
+        Route::post('sessions/{sessionId}/override-attendance', [\App\Domain\Learning\ScheduleComponentController::class, 'overrideAttendance']);
+        Route::post('sessions/{sessionId}/documentation', [\App\Domain\Learning\ScheduleComponentController::class, 'uploadDocumentation']);
+        Route::post('sessions/{sessionId}/feedback', [\App\Domain\Learning\ScheduleComponentController::class, 'submitFeedback']);
+
+        // Monitor > Schedule Evaluation Recap
+        Route::get('schedule-evaluations', [\App\Domain\Learning\ScheduleComponentController::class, 'evaluationsIndex']);
+
+        // Component Tool > External Links
+        Route::get('components/links', [\App\Domain\Learning\ExternalLinkController::class, 'index']);
+        Route::post('components/links', [\App\Domain\Learning\ExternalLinkController::class, 'store']);
+        Route::put('components/links/{id}', [\App\Domain\Learning\ExternalLinkController::class, 'update']);
+        Route::delete('components/links/{id}', [\App\Domain\Learning\ExternalLinkController::class, 'destroy']);
+    });
+
     // Finance
     Route::prefix('finance')->middleware(['auth:sanctum', 'permission:view_dashboard_finance|view_finance_reports|view_finance_analytics'])->group(function () {
         Route::apiResource('transactions', \App\Domain\Finance\TransactionController::class);

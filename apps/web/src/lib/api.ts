@@ -606,6 +606,10 @@ export const apiClient = {
   // Learning endpoints
   learning: {
     mentors: {
+      list: async (params?: Record<string, unknown>) => {
+        const response = await api.get<ApiResponse<any>>('/learning/mentors', { params });
+        return response.data;
+      },
       candidates: async () => {
         const response = await api.get<ApiResponse<Array<{
           id: number;
@@ -617,6 +621,135 @@ export const apiClient = {
       },
       remove: async (id: number) => {
         const response = await api.delete(`/learning/mentors/${id}`);
+        return response.data;
+      },
+    },
+    availableTimes: {
+      list: async (params?: {
+        mentor_id?: number;
+        branch_id?: number;
+        slot_status?: string;
+        learning_topic?: string;
+        start_date?: string;
+        end_date?: string;
+        page?: number;
+        per_page?: number;
+      }) => {
+        const response = await api.get<ApiResponse<any>>('/learning/available-times', { params });
+        return response.data;
+      },
+      bulkGenerate: async (data: {
+        mentor_id: number;
+        branch_id?: number | null;
+        physical_room_id?: number | null;
+        learning_topic: string;
+        start_date: string;
+        end_date: string;
+        days_of_week: number[];
+        start_time: string;
+        end_time: string;
+        duration_minutes: number;
+        break_minutes?: number;
+        location?: string | null;
+        slot_status?: 'available' | 'blocked';
+      }) => {
+        const response = await api.post<ApiResponse<any>>('/learning/available-times/bulk-generate', data);
+        return response.data;
+      },
+      update: async (id: number, data: Record<string, unknown>) => {
+        const response = await api.patch<ApiResponse<any>>(`/learning/available-times/${id}`, data);
+        return response.data;
+      },
+      remove: async (id: number) => {
+        const response = await api.delete<ApiResponse<any>>(`/learning/available-times/${id}`);
+        return response.data;
+      },
+    },
+    scheduleComponents: {
+      list: async (params?: { session_mode?: string; search?: string; page?: number; per_page?: number }) => {
+        const response = await api.get<ApiResponse<any>>('/learning/components/schedules', { params });
+        return response.data;
+      },
+      get: async (id: number) => {
+        const response = await api.get<ApiResponse<any>>(`/learning/components/schedules/${id}`);
+        return response.data;
+      },
+      create: async (data: Record<string, unknown>) => {
+        const response = await api.post<ApiResponse<any>>('/learning/components/schedules', data);
+        return response.data;
+      },
+      update: async (id: number, data: Record<string, unknown>) => {
+        const response = await api.put<ApiResponse<any>>(`/learning/components/schedules/${id}`, data);
+        return response.data;
+      },
+      remove: async (id: number) => {
+        const response = await api.delete<ApiResponse<any>>(`/learning/components/schedules/${id}`);
+        return response.data;
+      },
+    },
+    classSessions: {
+      list: async (params?: { program_id?: number; branch_id?: number; status?: string; page?: number; per_page?: number }) => {
+        const response = await api.get<ApiResponse<any>>('/learning/class-sessions', { params });
+        return response.data;
+      },
+      create: async (data: Record<string, unknown>) => {
+        const response = await api.post<ApiResponse<any>>('/learning/class-sessions', data);
+        return response.data;
+      },
+      start: async (sessionId: number) => {
+        const response = await api.post<ApiResponse<any>>(`/learning/sessions/${sessionId}/start`);
+        return response.data;
+      },
+      checkIn: async (sessionId: number, data: { pin?: string; token?: string; student_id?: number }) => {
+        const response = await api.post<ApiResponse<any>>(`/learning/sessions/${sessionId}/check-in`, data);
+        return response.data;
+      },
+      reschedule: async (sessionId: number, data: { student_id: number; reason: string; new_start?: string; new_end?: string; admin_override?: boolean }) => {
+        const response = await api.post<ApiResponse<any>>(`/learning/sessions/${sessionId}/reschedule`, data);
+        return response.data;
+      },
+      overrideAttendance: async (sessionId: number, data: { student_id: number; attendance_status: string; override_reason: string }) => {
+        const response = await api.post<ApiResponse<any>>(`/learning/sessions/${sessionId}/override-attendance`, data);
+        return response.data;
+      },
+      uploadDocumentation: async (sessionId: number, formData: FormData) => {
+        const response = await api.post<ApiResponse<any>>(`/learning/sessions/${sessionId}/documentation`, formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        return response.data;
+      },
+      submitFeedback: async (sessionId: number, data: {
+        student_id: number;
+        feedback_rating?: number;
+        feedback_criteria?: { discipline?: number; delivery?: number; mastery?: number; communication?: number };
+        feedback_notes?: string;
+        mentor_evaluation_notes?: string;
+      }) => {
+        const response = await api.post<ApiResponse<any>>(`/learning/sessions/${sessionId}/feedback`, data);
+        return response.data;
+      },
+    },
+    scheduleEvaluations: {
+      list: async (params?: { branch_id?: number; program_id?: number; status?: string }) => {
+        const response = await api.get<ApiResponse<any>>('/learning/schedule-evaluations', { params });
+        return response.data;
+      },
+    },
+    externalLinks: {
+      list: async (params?: { program_id?: number; is_locked_by_installment?: boolean; search?: string; page?: number; per_page?: number }) => {
+        const response = await api.get<ApiResponse<any>>('/learning/components/links', { params });
+        return response.data;
+      },
+      create: async (data: Record<string, unknown>) => {
+        const response = await api.post<ApiResponse<any>>('/learning/components/links', data);
+        return response.data;
+      },
+      update: async (id: number, data: Record<string, unknown>) => {
+        const response = await api.put<ApiResponse<any>>(`/learning/components/links/${id}`, data);
+        return response.data;
+      },
+      remove: async (id: number) => {
+        const response = await api.delete<ApiResponse<any>>(`/learning/components/links/${id}`);
         return response.data;
       },
     },

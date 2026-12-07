@@ -31,7 +31,11 @@ import MonitorAnalysisView from '../views/MonitorAnalysis/view';
 import MonitorAssessmentResultsView from '../views/MonitorAssessmentResults/view';
 import MonitorSessionsView from '../views/MonitorSessions/view';
 import EnrollmentsView from '../views/Enrollments/view';
+import ScheduleAvailableTimeView from '../views/ScheduleAvailableTime/view';
 import SchedulePhysicalRoomView from '../views/SchedulePhysicalRoom/view';
+import ComponentSchedulesView from '../views/ComponentSchedules/view';
+import ComponentLinksView from '../views/ComponentLinks/view';
+import MonitorScheduleEvaluationsView from '../views/MonitorScheduleEvaluations/view';
 import DatabaseManagerView from '../views/DatabaseManager/view';
 import FinanceHoldsView from '../views/FinanceHolds/view';
 import MediaLibraryView from '../views/MediaLibrary/view';
@@ -59,8 +63,12 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'monitor-sessions': MonitorSessionsView,
   'monitor-analysis': MonitorAnalysisView,
   'monitor-assessment-results': MonitorAssessmentResultsView,
+  'monitor-schedule-evaluations': MonitorScheduleEvaluationsView,
   'enrollments': EnrollmentsView,
+  'schedule-available-time': ScheduleAvailableTimeView,
   'schedule-physical-room': SchedulePhysicalRoomView,
+  'component-schedules': ComponentSchedulesView,
+  'component-links': ComponentLinksView,
   'database-manager': DatabaseManagerView,
   'finance-holds': FinanceHoldsView,
   // Fallbacks or others
@@ -93,8 +101,12 @@ const ViewPermissions: Record<string, string[]> = {
   'monitor-sessions': ['manage_global_settings', 'manage_learning_content', 'view_dashboard_learning'],
   'monitor-analysis': ['manage_global_settings', 'manage_learning_content'],
   'monitor-assessment-results': ['manage_global_settings', 'manage_learning_content', 'view_dashboard_learning'],
+  'monitor-schedule-evaluations': ['schedule-evaluation.view', 'manage_learning_content', 'manage_global_settings'],
   'enrollments': ['manage_students', 'manage_global_settings', 'view_finance_analytics'],
+  'schedule-available-time': ['schedule-available-time.view', 'manage_learning_content', 'manage_global_settings'],
   'schedule-physical-room': ['manage_global_settings', 'manage_learning_content'],
+  'component-schedules': ['component-schedule.manage', 'component-definition.view', 'manage_learning_content', 'manage_global_settings'],
+  'component-links': ['component-link.manage', 'component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'database-manager': ['manage_global_settings'],
   'finance-holds': ['view_finance_analytics', 'manage_global_settings'],
   'cms-pages': ['manage_global_settings'],
