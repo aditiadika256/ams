@@ -22,3 +22,5 @@ This repo is configured to run the full development stack with Docker Compose (r
 For detailed operational steps, troubleshooting and common commands see: `docs/ops/README.md`.
 
 Kontrak cutover Program dan Workspace didokumentasikan di `docs/program-workspace-api.md`. Karena implementasi memakai strategi big-bang development, jalankan `migrate:fresh --seed` hanya pada database yang aman untuk dibuat ulang.
+
+Uji coba branch 11/12/2026
