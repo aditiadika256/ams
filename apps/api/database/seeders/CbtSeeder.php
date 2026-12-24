@@ -2,11 +2,12 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Enums\QuestionType;
 use App\Models\QuestionBank;
 use App\Models\Question;
 use App\Models\ExamPackage;
 use App\Models\ExamSection;
+use Illuminate\Database\Seeder;
 
 class CbtSeeder extends Seeder
 {
@@ -24,7 +25,7 @@ class CbtSeeder extends Seeder
         for ($i = 1; $i <= 5; $i++) {
             Question::create([
                 'bank_id' => $bank->id,
-                'type' => 'mcq',
+                'type' => QuestionType::SingleChoice->value,
                 'stem' => "Ini adalah soal contoh nomor $i. Berapakah hasil dari 1 + 1?",
                 'options' => [
                     'A' => '1',
