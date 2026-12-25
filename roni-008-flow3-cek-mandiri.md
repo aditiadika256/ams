@@ -24,6 +24,22 @@
 - [] daftar, perlu perbaikan | tampilannya kegencet atau kurng rapi
 
 ## Login
-### Sebagai Student
-- setelah login, laman pertama yang muncul adalah workspace, itu tepat.
+### Sebagai Admin
+- [] Branch, fungsi | Tidak berjalan untuk memanage (CRUD) - utamanya tidak bisa edit dan nambah branch
+- [] User, fungsi mengatur branch tidak berjalan atau tidak tersimpan (versi admin),
+- [] User, fitur edit ada tetapi fitur Klik detail | tidak ada tombolmya dan tidak menampilkan informasi yang memadai perihal profile setiap usernya, 
+- [] User, active | belum ada pengaturan menonaktifkan user tertentu
+- [] User, ubah role | ini tidak bisa mengubah ke student secara langsung kecuali ada program yang sedang enroll kan ya, dan juga ada bug fitur admin mengubah role itu tidak berpengaruh di akun user
+- [] User, role | ada role user di seed datanya, itu apakah juga ada logikanya di backend?
+- [] **PRIORITAS**, perlu membuat perbedaan antara role per role admin di menu dashboard admin, dan mengecek dengan login setiap usernya
+- [] mentor
+
+
+### Sebagai User (member)
+- [] Branch, ada di profile | bisa berfungsi dengan baik jika ingin mengedit atau berpindah branch tetapi ini melengceng dari konsep karena kita pakai sistem pengajuan (diterima atau ditolak), - [] Profile, penambahan fitur edit profile dan save | jangan langsung berubah saat di edit tapi melalui proses klik edit, bisa edit, lalu klik simpan, dan ada warning jika melakukan perubahan tetapi berpindah tab atau mau mereload halaman.
+- [] Halaman profile | dan bawaan didalamnya *tetap bisa terekpose meskipun belum login*
+- [] Learning Topic muncul di sisi user member padahal ini khusus untuk mentor
+- [] antara setting dan profile ini tumpang tindih fiturnya
+- [] Label member di profil selalu muncul meskipun sdh diganti role nya
+
 
