@@ -516,9 +516,9 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
                 className="h-10 rounded-xl border border-input bg-background px-3 pr-8 text-xs font-medium text-foreground transition hover:border-input focus:outline-none focus:ring-2 focus:ring-ring/40"
               >
                 <option value="">+ Tambah Komponen Baru…</option>
-                {definitions.map((def) => (
-                  <option key={def.id} value={def.id} disabled={!def.is_available}>
-                    {def.name} {!def.is_available ? '(Belum tersedia)' : ''}
+                {definitions.map((definition) => (
+                  <option key={definition.id} value={definition.id} disabled={!definition.is_available}>
+                    {definition.name} {!definition.is_available ? '(Belum tersedia)' : ''}
                   </option>
                 ))}
               </select>
