@@ -35,7 +35,8 @@ class QuestionScorer
     {
         // key: "B" or ["correct" => "B"]
         $correct = is_array($key) ? ($key['correct'] ?? $key[0] ?? null) : $key;
-        $isCorrect = mb_strtoupper(trim((string) $answer)) === mb_strtoupper(trim((string) $correct));
+        $answerValue = is_array($answer) ? ($answer['correct'] ?? $answer[0] ?? null) : $answer;
+        $isCorrect = mb_strtoupper(trim((string) $answerValue)) === mb_strtoupper(trim((string) $correct));
 
         return ['is_correct' => $isCorrect, 'score' => $isCorrect ? $weight : 0];
     }

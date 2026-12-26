@@ -68,6 +68,19 @@ class MenuSeederTest extends TestCase
         $this->assertDatabaseMissing('menus', ['url' => 'admin://view/program-types']);
     }
 
+    public function test_seeded_permission_rules_fit_the_menu_schema(): void
+    {
+        $this->seed(MenuSeeder::class);
+
+        $materials = Menu::query()
+            ->where('seed_key', 'admin.sidebar.materials')
+            ->firstOrFail();
+
+        $this->assertLessThanOrEqual(255, strlen((string) $materials->required_permission));
+        $this->assertStringContainsString('materials-topic.view', (string) $materials->required_permission);
+        $this->assertStringContainsString('manage_learning_content', (string) $materials->required_permission);
+    }
+
     public function test_admin_seeded_views_match_the_frontend_view_map(): void
     {
         $this->seed(MenuSeeder::class);
@@ -91,6 +104,7 @@ class MenuSeederTest extends TestCase
             'documentation',
             'enrollments',
             'finance',
+            'finance-holds',
             'finance-invoices',
             'finance-orders',
             'finance-reports',
@@ -104,8 +118,12 @@ class MenuSeederTest extends TestCase
             'media-library',
             'mentors',
             'menus',
+            'monitor-analysis',
             'monitor-assessment-results',
+            'monitor-certificate-validation',
+            'monitor-proctoring',
             'monitor-schedule-evaluations',
+            'monitor-sessions',
             'programs',
             'roles',
             'schedule-available-time',

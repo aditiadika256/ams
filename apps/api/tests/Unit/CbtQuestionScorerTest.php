@@ -36,6 +36,19 @@ it('scores single choice correctly', function () {
         ->and($resultNull['score'])->toBe(0);
 });
 
+it('scores single choice array answer shapes correctly', function () {
+    $question = new Question([
+        'type' => QuestionType::SingleChoice,
+        'answer_key' => ['A'],
+        'score_weight' => 5,
+    ]);
+
+    $result = $this->scorer->score($question, ['A']);
+
+    expect($result['is_correct'])->toBeTrue()
+        ->and($result['score'])->toBe(5.0);
+});
+
 it('scores multiple choice with partial and full scoring', function () {
     $question = new Question([
         'type' => QuestionType::MultipleChoice,

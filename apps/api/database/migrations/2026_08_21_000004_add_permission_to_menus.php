@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('menus', function (Blueprint $table): void {
-            $table->string('required_permission', 120)->nullable()->after('order')->index();
+            $table->string('required_permission', 255)->nullable()->after('order')->index();
         });
     }
 
