@@ -1960,8 +1960,24 @@ export const apiClient = {
       const response = await api.get<PaginatedApiResponse<any[]>>('/assessment/questions', { params });
       return response.data;
     },
-    getQuestionBanks: async () => {
-      const response = await api.get<ApiResponse<any>>('/assessment/question-banks');
+    getQuestionBanks: async (params?: { include_archived?: boolean }) => {
+      const response = await api.get<ApiResponse<Array<{ id: number; name: string; level: string; subject: string; row_status: number }>>>('/assessment/question-banks', { params });
+      return response.data;
+    },
+    createQuestionBank: async (data: { name: string; level: string; subject: string }) => {
+      const response = await api.post<ApiResponse<{ id: number; name: string; level: string; subject: string; row_status: number }>>('/assessment/question-banks', data);
+      return response.data;
+    },
+    updateQuestionBank: async (id: number, data: { name: string; level: string; subject: string }) => {
+      const response = await api.put<ApiResponse<{ id: number; name: string; level: string; subject: string; row_status: number }>>(`/assessment/question-banks/${id}`, data);
+      return response.data;
+    },
+    archiveQuestionBank: async (id: number) => {
+      const response = await api.delete<ApiResponse<null>>(`/assessment/question-banks/${id}`);
+      return response.data;
+    },
+    restoreQuestionBank: async (id: number) => {
+      const response = await api.post<ApiResponse<{ id: number; name: string; level: string; subject: string; row_status: number }>>(`/assessment/question-banks/${id}/restore`);
       return response.data;
     },
     getQuestion: async (id: number) => {

@@ -80,3 +80,5 @@ Frontend menyediakan live badge indikator yang merefleksikan mode visual CBT (BK
 - Mendukung penambahan dinamis sub-tes dengan reordering (*drag or sort buttons*).
 - Menghitung agregat total butir soal dan durasi langsung di sisi klien sebelum submit.
 - Validasi instan form: minimal 1 sub-tes, durasi $> 0$, dan nama blueprint unik.
+- Form Question Bank memuat bank aktif dari `GET /assessment/question-banks`; opsi tambah baru membuat bank melalui `POST /assessment/question-banks` lalu memilih ID yang dikembalikan sebelum soal disimpan.
+- Kontrol Kelola Bank menggunakan `PUT` untuk mengedit, `DELETE` untuk mengarsipkan, dan `POST /{id}/restore` untuk memulihkan. `row_status=0` mempertahankan soal dan relasi lama; arsip ditolak selama bank dipakai seksi blueprint aktif dan bank arsip tidak dapat dipakai untuk penugasan baru.
