@@ -117,7 +117,7 @@ class QuestionController extends Controller
                 properties: [
                     new OA\Property(property: 'context_id', type: 'integer', nullable: true, example: 1),
                     new OA\Property(property: 'stem', type: 'string', example: 'Berapakah nilai $$x$$ jika $$2x + 4 = 10$$?'),
-                    new OA\Property(property: 'type', type: 'string', example: 'single'),
+                    new OA\Property(property: 'type', type: 'string', example: 'single_choice'),
                     new OA\Property(property: 'options', type: 'array', items: new OA\Items(type: 'object')),
                     new OA\Property(property: 'answer_key', type: 'object'),
                     new OA\Property(property: 'difficulty', type: 'string', enum: ['easy', 'medium', 'hard', 'hots'], default: 'medium'),

@@ -1,14 +1,49 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Wallet, ArrowDownLeft, ArrowUpRight, ShieldCheck, KeyRound,
-  Download, Clock, CheckCircle2, AlertCircle, Loader2, RefreshCw
+  ArrowDownLeft,
+  ArrowUpDown,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Clock,
+  Coins,
+  Download,
+  GraduationCap,
+  Info,
+  KeyRound,
+  ListFilter,
+  Loader2,
+  Lock,
+  ReceiptText,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Wallet,
+  X,
+  XCircle,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -30,17 +65,96 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { PageLoader } from '@/components/ui/loaders';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { ViewToggle, type ViewMode } from '@/components/ui/view-toggle';
 import { apiClient } from '@/lib/api';
 import { getErrorMessage } from '@/lib/get-error-message';
+import {
+  formatRupiah,
+  formatWalletDate,
+  getWalletCategoryMeta,
+  getWalletStatusMeta,
+  normalizeWalletCategory,
+  normalizeWalletStatus,
+  type WalletTransactionItem,
+  type WalletTxCategory,
+  type WalletTxStatus,
+} from '@/lib/walletStatus';
 import { alertActions } from '@/store/useAlertStore';
 import { useAuthStore } from '@/store/useAuthStore';
 
-function currency(val: string | number): string {
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(val));
+type CategoryFilter = 'all' | WalletTxCategory;
+type StatusFilter = 'all' | WalletTxStatus;
+type SortOption =
+  | 'date_desc'
+  | 'date_asc'
+  | 'amount_desc'
+  | 'amount_asc'
+  | 'desc_asc'
+  | 'desc_desc';
+type FloatingPanelKey = 'A' | 'B' | null;
+
+const PAGE_SIZE_OPTIONS = [6, 10, 12, 20, 50] as const;
+
+const SORT_OPTIONS: { id: SortOption; label: string }[] = [
+  { id: 'date_desc', label: 'Terbaru' },
+  { id: 'date_asc', label: 'Terlama' },
+  { id: 'amount_desc', label: 'Nominal Terbesar' },
+  { id: 'amount_asc', label: 'Nominal Terkecil' },
+  { id: 'desc_asc', label: 'Keterangan A–Z' },
+  { id: 'desc_desc', label: 'Keterangan Z–A' },
+];
+
+const CATEGORY_OPTIONS: { id: CategoryFilter; label: string }[] = [
+  { id: 'all', label: 'Semua' },
+  { id: 'withdrawal', label: 'Tarik Honor' },
+  { id: 'refund', label: 'Refund Program' },
+  { id: 'honor', label: 'Honor Mengajar' },
+  { id: 'payment', label: 'Pembayaran' },
+];
+
+const STATUS_OPTIONS: { id: StatusFilter; label: string }[] = [
+  { id: 'all', label: 'Semua' },
+  { id: 'pending', label: 'Diproses' },
+  { id: 'completed', label: 'Selesai' },
+  { id: 'rejected', label: 'Ditolak' },
+];
+
+interface WalletResponse {
+  has_pin: boolean;
+  is_pin_locked: boolean;
+  is_mentor?: boolean;
+  total_balance?: string;
+  total_pending_balance?: string;
+  student_wallet: { id: number; balance: string; pending_balance: string };
+  mentor_wallet: { id: number; balance: string; pending_balance: string };
+  recent_transactions: WalletTransactionItem[];
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+interface NormalizedTx {
+  id: number;
+  category: WalletTxCategory;
+  status: WalletTxStatus;
+  statusLabel: string;
+  direction: 'in' | 'out';
+  referenceCode: string;
+  description: string;
+  amount: number;
+  balanceAfter: number;
+  createdAt: string;
+  hasProof: boolean;
+}
+
+function renderStatusIcon(status: WalletTxStatus) {
+  if (status === 'pending') return <Clock className="mr-1 size-3 shrink-0" />;
+  if (status === 'rejected') return <XCircle className="mr-1 size-3 shrink-0" />;
+  return <CheckCircle2 className="mr-1 size-3 shrink-0" />;
 }
 
 export default function WalletPage() {
@@ -54,12 +168,15 @@ export default function WalletPage() {
   } | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // PIN modal
+  // Collapsible Wallet Info & Terms
+  const [infoOpen, setInfoOpen] = useState(false);
+
+  // PIN modal (Wallet PIN only, separate from Points PIN)
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
 
-  // Withdraw modal
+  // Withdraw modal (Mentor only)
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState('');
   const [bankName, setBankName] = useState('');
@@ -69,7 +186,25 @@ export default function WalletPage() {
   const [withdrawNotes, setWithdrawNotes] = useState('');
   const [withdrawLoading, setWithdrawLoading] = useState(false);
 
-  const fetchWallet = async () => {
+  // Filters, sorting, pagination & view state (matching /orders & /saldo-dan-points)
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sortBy, setSortBy] = useState<SortOption>('date_desc');
+  const [view, setView] = useState<ViewMode>('list');
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState<number>(10);
+  const [openPanel, setOpenPanel] = useState<FloatingPanelKey>(null);
+
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const floatingDockRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const fetchWallet = useCallback(async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiClient.wallet.me();
@@ -79,21 +214,67 @@ export default function WalletPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isAuthenticated]);
 
   useEffect(() => {
-    if (isAuthenticated) void fetchWallet();
-  }, [isAuthenticated]);
+    void fetchWallet();
+  }, [fetchWallet]);
+
+  // Auto-focus search when Panel A opens
+  useEffect(() => {
+    if (openPanel === 'A') {
+      const id = window.setTimeout(() => searchInputRef.current?.focus(), 80);
+      return () => window.clearTimeout(id);
+    }
+  }, [openPanel]);
+
+  // Close floating panel on outside click or Escape
+  useEffect(() => {
+    if (!openPanel) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (floatingDockRef.current && !floatingDockRef.current.contains(event.target as Node)) {
+        setOpenPanel(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenPanel(null);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openPanel]);
+
+  const roleIsMentor = Boolean(
+    user?.mentor ||
+      user?.roles?.some((r) => ['mentor', 'mentor_utama', 'mentor_harian'].includes(r))
+  );
+  const isMentor = data?.is_mentor !== undefined ? Boolean(data.is_mentor) : roleIsMentor;
+
+  const studentBalance = Number(data?.student_wallet?.balance ?? 0);
+  const mentorBalance = Number(data?.mentor_wallet?.balance ?? 0);
+  const totalBalance =
+    data?.total_balance !== undefined ? Number(data.total_balance) : studentBalance + mentorBalance;
+  const totalPending =
+    data?.total_pending_balance !== undefined
+      ? Number(data.total_pending_balance)
+      : Number(data?.student_wallet?.pending_balance ?? 0) +
+        Number(data?.mentor_wallet?.pending_balance ?? 0);
 
   const handleSavePin = async () => {
     if (!/^\d{6}$/.test(pinInput)) {
-      alertActions.error('PIN tidak valid', 'PIN harus berupa 6 digit angka.');
+      alertActions.error('PIN tidak valid', 'PIN Wallet harus berupa 6 digit angka.');
       return;
     }
     setPinLoading(true);
     try {
       await apiClient.wallet.setPin(pinInput);
-      alertActions.success('Berhasil', 'PIN transaksi Anda berhasil disimpan.');
+      alertActions.success(
+        'PIN Wallet tersimpan',
+        'PIN transaksi 6-digit khusus Saldo Wallet berhasil disimpan.'
+      );
       setPinModalOpen(false);
       setPinInput('');
       void fetchWallet();
@@ -105,17 +286,25 @@ export default function WalletPage() {
   };
 
   const handleWithdraw = async () => {
+    if (!isMentor) {
+      alertActions.error('Akses terbatas', 'Fitur tarik honor ke rekening hanya aktif untuk Mentor.');
+      return;
+    }
     const amount = Number(withdrawAmount);
     if (!amount || amount < 10000) {
-      alertActions.error('Nominal tidak valid', 'Minimal penarikan adalah Rp 10.000.');
+      alertActions.error('Nominal tidak valid', 'Minimal penarikan adalah Rp10.000.');
+      return;
+    }
+    if (amount > totalBalance) {
+      alertActions.error('Saldo tidak cukup', 'Nominal melebihi saldo wallet yang tersedia.');
       return;
     }
     if (!bankName.trim() || !accountNumber.trim() || !accountName.trim()) {
-      alertActions.error('Data rekening belum lengkap', 'Mohon isi semua data bank.');
+      alertActions.error('Data rekening belum lengkap', 'Mohon isi nama bank, nomor, dan pemilik rekening.');
       return;
     }
     if (!/^\d{6}$/.test(withdrawPin)) {
-      alertActions.error('PIN tidak valid', 'PIN harus berupa 6 digit angka.');
+      alertActions.error('PIN tidak valid', 'PIN Wallet harus berupa 6 digit angka.');
       return;
     }
 
@@ -123,25 +312,49 @@ export default function WalletPage() {
     try {
       await apiClient.wallet.withdraw({
         amount,
-        bank_name: bankName,
-        bank_account_number: accountNumber,
-        bank_account_name: accountName,
+        bank_name: bankName.trim(),
+        bank_account_number: accountNumber.trim(),
+        bank_account_name: accountName.trim(),
         pin: withdrawPin,
-        notes: withdrawNotes || undefined,
+        notes: withdrawNotes.trim() || undefined,
       });
-      alertActions.success('Pengajuan Berhasil', 'Pengajuan pencairan honor telah terkirim dan segera diverifikasi admin.');
+      alertActions.success(
+        'Pengajuan Terkirim',
+        'Permintaan tarik honor sedang diproses admin. Anda dapat memantau status dan bukti transaksi di detail mutasi.'
+      );
       setWithdrawModalOpen(false);
       setWithdrawAmount('');
       setWithdrawPin('');
+      setWithdrawNotes('');
       void fetchWallet();
     } catch (err) {
-      alertActions.error('Pencairan Gagal', getErrorMessage(err));
+      alertActions.error('Penarikan Gagal', getErrorMessage(err));
     } finally {
       setWithdrawLoading(false);
     }
   };
 
-  if (authLoading || (loading && !data)) return <PageLoader />;
+  const normalizedTxs = useMemo<NormalizedTx[]>(() => {
+    const rawList = Array.isArray(data?.recent_transactions) ? data.recent_transactions : [];
+    return rawList.map((tx) => {
+      const category = normalizeWalletCategory(tx.category, tx.reference_type);
+      const status = normalizeWalletStatus(tx.status);
+      const statusMeta = getWalletStatusMeta(status);
+      return {
+        id: Number(tx.id),
+        category,
+        status,
+        statusLabel: tx.status_label || statusMeta.label,
+        direction: tx.type === 'credit' ? 'in' : 'out',
+        referenceCode: tx.reference_code || `WLT-${String(tx.id).padStart(5, '0')}`,
+        description: tx.description || 'Transaksi Saldo Wallet',
+        amount: Math.abs(Number(tx.amount ?? 0)),
+        balanceAfter: Number(tx.balance_after ?? 0),
+        createdAt: tx.created_at || new Date().toISOString(),
+        hasProof: Boolean(tx.has_proof || category === 'withdrawal' || category === 'refund'),
+      };
+    });
+  }, [data]);
 
   const studentBalance = Number(data?.student_wallet?.balance ?? 0);
   const mentorBalance = Number(data?.mentor_wallet?.balance ?? 0);
@@ -153,187 +366,305 @@ export default function WalletPage() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dompet Saya</h1>
-          <p className="mt-1 text-sm text-zinc-500">Kelola saldo deposit, refund belanja, dan honor mengajar mentor.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void fetchWallet()} className="gap-1.5">
-            <RefreshCw className="size-4" />
-            Muat Ulang
-          </Button>
+    <main className="mx-auto w-full max-w-7xl px-4 pb-44 pt-8 sm:px-6 md:pb-24 md:pt-12 lg:px-8">
+      {/* Header */}
+      <header className="mx-auto max-w-3xl text-center">
+        <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground">
+          Dompet Terpadu Siswa &amp; Mentor
+        </p>
+        <h1 className="text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          Dompet Saya
+        </h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:mt-4 sm:text-base">
+          Satu dompet untuk pembayaran program, pengembalian dana (refund), serta honor mengajar mentor lengkap dengan bukti transaksi.
+        </p>
+      </header>
 
-          {/* PIN Setup Dialog */}
-          <Dialog open={pinModalOpen} onOpenChange={setPinModalOpen}>
-            <DialogTrigger asChild>
-              <Button variant="secondary" size="sm" className="gap-1.5">
-                <KeyRound className="size-4" />
-                {data?.has_pin ? 'Ubah PIN Transaksi' : 'Atur PIN Transaksi'}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
-                  <ShieldCheck className="size-5 text-primary" />
-                  {data?.has_pin ? 'Ubah PIN Transaksi 6-Digit' : 'Atur PIN Transaksi 6-Digit'}
-                </DialogTitle>
-                <DialogDescription>
-                  PIN digunakan untuk otentikasi saat pembayaran dompet dan penarikan saldo.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-3 py-2">
-                <Label htmlFor="new-pin">Masukkan 6 Digit Angka</Label>
-                <Input
-                  id="new-pin"
-                  type="password"
-                  maxLength={6}
-                  placeholder="******"
-                  value={pinInput}
-                  onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
-                  disabled={pinLoading}
-                  autoFocus
-                />
-              </div>
-              <DialogFooter>
-                <Button onClick={() => void handleSavePin()} disabled={pinLoading || pinInput.length !== 6}>
-                  {pinLoading ? <><Loader2 className="size-4 animate-spin mr-2" />Menyimpan…</> : 'Simpan PIN'}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
+      {/* Unified Gradient Wallet Card (Mobile & Tablet Friendly) */}
+      <section className="mt-6 sm:mt-8">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-700 to-slate-900 p-5 text-white shadow-lg sm:rounded-3xl sm:p-7">
+          <div className="pointer-events-none absolute -right-14 -top-14 size-52 rounded-full bg-white/10 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 left-1/4 size-48 rounded-full bg-cyan-300/10 blur-3xl" />
 
-      {/* Wallet Cards Grid */}
-      <div className="grid gap-6 sm:grid-cols-2 mb-8">
-        {/* Student Wallet */}
-        <Card className="border-zinc-200 shadow-sm dark:border-zinc-800">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Dompet Siswa</span>
-              <Badge variant="secondary" className="font-normal">Deposit & Refund</Badge>
-            </div>
-            <CardTitle className="text-3xl font-bold text-primary mt-2">
-              {currency(studentBalance)}
-            </CardTitle>
-            <CardDescription>
-              Dapat langsung digunakan untuk membayar pesanan program di checkout.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline" size="sm" className="w-full">
-              <Link href="/programs">Belanja Program Sekarang</Link>
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Mentor Wallet */}
-        <Card className="border-zinc-200 shadow-sm dark:border-zinc-800">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Dompet Mentor</span>
-              {mentorPending > 0 && (
-                <Badge variant="outline" className="text-amber-600 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30">
-                  <Clock className="size-3 mr-1" />
-                  Pending: {currency(mentorPending)}
-                </Badge>
-              )}
-            </div>
-            <CardTitle className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">
-              {currency(mentorBalance)}
-            </CardTitle>
-            <CardDescription>
-              Akumulasi honor sesi mengajar yang siap ditarik ke rekening bank Anda.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {/* Withdraw Modal */}
-            <Dialog open={withdrawModalOpen} onOpenChange={setWithdrawModalOpen}>
-              <DialogTrigger asChild>
-                <Button size="sm" className="w-full gap-1.5" disabled={mentorBalance < 10000}>
-                  <Download className="size-4" />
-                  Tarik Honor ke Rekening
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                  <DialogTitle>Tarik Honor Mentor</DialogTitle>
-                  <DialogDescription>
-                    Saldo yang dapat ditarik: <strong>{currency(mentorBalance)}</strong> (minimal Rp 10.000).
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-3 py-2 text-sm">
-                  <div>
-                    <Label htmlFor="w-amount">Nominal Penarikan (Rp)</Label>
-                    <Input
-                      id="w-amount"
-                      type="number"
-                      placeholder="Contoh: 50000"
-                      value={withdrawAmount}
-                      onChange={(e) => setWithdrawAmount(e.target.value)}
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label htmlFor="w-bank">Nama Bank</Label>
-                      <Input
-                        id="w-bank"
-                        placeholder="BCA / Mandiri / BNI / BRI"
-                        value={bankName}
-                        onChange={(e) => setBankName(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="w-acc-num">Nomor Rekening</Label>
-                      <Input
-                        id="w-acc-num"
-                        placeholder="1234567890"
-                        value={accountNumber}
-                        onChange={(e) => setAccountNumber(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="w-acc-name">Nama Pemilik Rekening</Label>
-                    <Input
-                      id="w-acc-name"
-                      placeholder="Sesuai buku tabungan"
-                      value={accountName}
-                      onChange={(e) => setAccountName(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="w-pin">PIN Transaksi (6 Digit)</Label>
-                    <Input
-                      id="w-pin"
-                      type="password"
-                      maxLength={6}
-                      placeholder="******"
-                      value={withdrawPin}
-                      onChange={(e) => setWithdrawPin(e.target.value.replace(/\D/g, ''))}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="w-notes">Catatan (Opsional)</Label>
-                    <Input
-                      id="w-notes"
-                      placeholder="Contoh: Honor Batch September"
-                      value={withdrawNotes}
-                      onChange={(e) => setWithdrawNotes(e.target.value)}
-                    />
-                  </div>
+          <div className="relative z-10 flex flex-col gap-5">
+            {/* Top Row: Unified Balance + Role Badge */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-100/90">
+                  <Wallet className="size-4 shrink-0" />
+                  Total Saldo Wallet Terpadu
+                </p>
+                <p className="mt-1.5 truncate text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
+                  {formatRupiah(totalBalance)}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-emerald-50/90 sm:text-xs">
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-white/12 px-2.5 py-1 tabular-nums backdrop-blur-sm">
+                    Deposit &amp; Refund: <strong>{formatRupiah(studentBalance)}</strong>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-white/12 px-2.5 py-1 tabular-nums backdrop-blur-sm">
+                    <GraduationCap className="size-3.5 shrink-0" />
+                    Honor Mentor: <strong>{formatRupiah(mentorBalance)}</strong>
+                  </span>
+                  {totalPending > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-amber-300/40 bg-amber-400/20 px-2.5 py-1 font-medium text-amber-100 tabular-nums">
+                      <Clock className="size-3 shrink-0" />
+                      Diproses: {formatRupiah(totalPending)}
+                    </span>
+                  )}
                 </div>
-                <DialogFooter>
-                  <Button onClick={() => void handleWithdraw()} disabled={withdrawLoading}>
-                    {withdrawLoading ? <><Loader2 className="size-4 animate-spin mr-2" />Memproses…</> : 'Ajukan Penarikan'}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm">
+                  {isMentor ? (
+                    <>
+                      <GraduationCap className="size-3.5 text-emerald-200" />
+                      Akun Mentor
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="size-3.5 text-emerald-200" />
+                      Akun Siswa
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            {/* Action Buttons (Mobile-Friendly Grid) */}
+            <div className="grid grid-cols-1 gap-2.5 border-t border-white/15 pt-4 sm:grid-cols-3">
+              <Button
+                asChild
+                size="sm"
+                className="h-10 rounded-xl bg-white px-4 text-xs font-semibold text-emerald-950 hover:bg-emerald-50 sm:text-sm"
+              >
+                <Link href="/programs">
+                  <BookOpen className="mr-1.5 size-4 shrink-0" />
+                  Belanja Program
+                </Link>
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setPinModalOpen(true)}
+                className="h-10 rounded-xl border-white/25 bg-white/10 px-4 text-xs font-medium text-white backdrop-blur-sm hover:bg-white/20 hover:text-white sm:text-sm"
+              >
+                <KeyRound className="mr-1.5 size-4 shrink-0" />
+                {data?.has_pin ? 'Ubah PIN Wallet' : 'Atur PIN Wallet'}
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                disabled={!isMentor || totalBalance < 10000}
+                onClick={() => setWithdrawModalOpen(true)}
+                className={
+                  isMentor
+                    ? 'h-10 rounded-xl border border-cyan-200/40 bg-cyan-400/25 px-4 text-xs font-semibold text-white backdrop-blur-sm hover:bg-cyan-400/35 disabled:opacity-50 sm:text-sm'
+                    : 'h-10 rounded-xl border border-white/15 bg-black/20 px-4 text-xs font-medium text-white/70 hover:bg-black/20 sm:text-sm'
+                }
+              >
+                {isMentor ? (
+                  <>
+                    <Download className="mr-1.5 size-4 shrink-0" />
+                    Tarik Honor ke Rekening
+                  </>
+                ) : (
+                  <>
+                    <Lock className="mr-1.5 size-3.5 shrink-0" />
+                    Tarik Honor (Khusus Mentor)
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Collapsible Wallet Information & Terms (Directly above Riwayat Mutasi) */}
+      <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card/80">
+        <button
+          type="button"
+          onClick={() => setInfoOpen((prev) => !prev)}
+          aria-expanded={infoOpen}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/40 sm:px-5"
+        >
+          <span className="flex min-w-0 items-center gap-2.5 text-xs font-semibold text-foreground sm:text-sm">
+            <Info className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span className="truncate">Informasi &amp; Ketentuan Pengelolaan Wallet</span>
+          </span>
+          <ChevronDown
+            className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
+              infoOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        <AnimatePresence initial={false}>
+          {infoOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden border-t border-border"
+            >
+              <div className="space-y-3 p-4 text-xs leading-relaxed text-muted-foreground sm:p-5 sm:text-sm">
+                <ul className="space-y-2.5">
+                  <li className="flex items-start gap-2.5">
+                    <Wallet className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <span>
+                      <strong className="text-foreground">Saldo Terpadu Siswa &amp; Mentor:</strong>{' '}
+                      Deposit, pengembalian dana (refund) program, dan honor mengajar kini digabung dalam satu saldo dompet agar lebih ringkas dan mudah digunakan.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <Download className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                    <span>
+                      <strong className="text-foreground">Tarik Honor ke Rekening (Khusus Mentor):</strong>{' '}
+                      Fitur pencairan ke rekening bank hanya aktif untuk akun <strong>Mentor</strong> dengan minimal penarikan <strong>Rp10.000</strong>. Alurnya sederhana: <em>Diajukan → Diproses Admin / Selesai</em> (atau <em>Ditolak</em> jika data tidak sesuai dan saldo kembali otomatis).
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <RotateCcw className="mt-0.5 size-4 shrink-0 text-violet-600 dark:text-violet-400" />
+                    <span>
+                      <strong className="text-foreground">Alur Refund Program ke Wallet:</strong>{' '}
+                      Pengembalian dana pesanan program yang memenuhi syarat akan masuk otomatis ke Saldo Wallet Anda dengan alur sederhana: <em>Pengajuan Refund → Dana Masuk Wallet (Selesai)</em> disertai bukti transaksi digital.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <ShieldCheck
+                      className={`mt-0.5 size-4 shrink-0 ${
+                        data?.has_pin
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-amber-600 dark:text-amber-400'
+                      }`}
+                    />
+                    <span>
+                      <strong className="text-foreground">
+                        PIN Wallet ({data?.has_pin ? 'Aktif' : 'Belum diatur'}):
+                      </strong>{' '}
+                      PIN 6-digit khusus untuk pembayaran program dengan wallet dan penarikan honor. PIN ini terpisah dari <strong>PIN Poin</strong> di halaman Saldo &amp; Poin.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <ReceiptText className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <span>
+                      <strong className="text-foreground">Bukti Transaksi:</strong>{' '}
+                      Klik baris mutasi atau tombol <strong>Detail</strong> pada tabel di bawah untuk melihat rincian refund, rekening penarikan honor, linimasa status, serta bukti transaksi yang dapat dicetak.
+                    </span>
+                  </li>
+                </ul>
+
+                <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                  <Button asChild variant="outline" size="sm" className="h-8 rounded-lg text-xs">
+                    <Link href="/saldo-dan-points">
+                      <Coins className="mr-1.5 size-3.5" /> Buka Saldo &amp; Poin
+                    </Link>
                   </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </CardContent>
-        </Card>
+                  <Button asChild variant="outline" size="sm" className="h-8 rounded-lg text-xs">
+                    <Link href="/orders">
+                      <ShoppingBag className="mr-1.5 size-3.5" /> Riwayat Order
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+
+      {/* Toolbar: Count, Active Chips, Sort Select, Refresh, ViewToggle */}
+      <div
+        ref={resultsRef}
+        className="mb-5 mt-8 flex flex-col gap-3 border-b border-border/70 pb-4 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <h2 className="mr-1 text-base font-semibold text-foreground sm:text-lg">
+            Riwayat Mutasi Saldo
+          </h2>
+          <p className="text-muted-foreground tabular-nums">
+            (<span className="font-semibold text-foreground">{filteredAndSorted.length}</span> data)
+          </p>
+
+          {searchActive && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <Search className="size-3 text-muted-foreground" />
+              <span className="max-w-[140px] truncate">{search.trim()}</span>
+              <X className="size-3 opacity-70" />
+            </button>
+          )}
+
+          {categoryFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('all')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15"
+            >
+              <span>{getWalletCategoryMeta(categoryFilter).label}</span>
+              <X className="size-3 opacity-70" />
+            </button>
+          )}
+
+          {statusFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => setStatusFilter('all')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
+            >
+              <span>{getWalletStatusMeta(statusFilter).label}</span>
+              <X className="size-3 opacity-70" />
+            </button>
+          )}
+
+          {hasAnyFilter && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              <RotateCcw className="size-3" /> Reset
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Select value={sortBy} onValueChange={(val) => setSortBy(val as SortOption)}>
+            <SelectTrigger
+              aria-label="Urutkan mutasi wallet"
+              className="h-9 w-[160px] rounded-lg bg-card text-xs sm:w-[175px]"
+            >
+              <ArrowUpDown className="mr-1.5 size-3.5 shrink-0 text-muted-foreground" />
+              <SelectValue placeholder="Urutkan" />
+            </SelectTrigger>
+            <SelectContent className="border-border bg-popover text-popover-foreground">
+              {SORT_OPTIONS.map((opt) => (
+                <SelectItem key={opt.id} value={opt.id} className="text-xs">
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={loading}
+            onClick={() => void fetchWallet()}
+            className="h-9 rounded-lg text-xs"
+          >
+            <RefreshCw className={`mr-1.5 size-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Segarkan</span>
+          </Button>
+          <ViewToggle view={view} onViewChange={setView} />
+        </div>
       </div>
 
       {/* Transactions History */}
@@ -359,19 +690,206 @@ export default function WalletPage() {
                       <div className={`p-2 rounded-full ${isCredit ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' : 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'}`}>
                         {isCredit ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">{tx.description}</p>
-                        <p className="text-xs text-zinc-500">
-                          {formatDate(tx.created_at)} · Saldo setelahnya: {currency(tx.balance_after)}
+
+                      <div className="space-y-1">
+                        <p className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
+                          {tx.description}
+                        </p>
+                        <p className="text-[11px] text-muted-foreground tabular-nums">
+                          {tx.referenceCode} · {formatWalletDate(tx.createdAt)}
                         </p>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <span className={`text-sm font-bold ${isCredit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-                        {isCredit ? '+' : '-'}{currency(tx.amount)}
-                      </span>
-                    </div>
-                  </div>
+
+                      <div className="mt-auto flex items-end justify-between gap-2 border-t border-border pt-3">
+                        <div>
+                          <p className="text-[10px] text-muted-foreground">Nominal</p>
+                          <p
+                            className={`text-base font-bold tabular-nums ${
+                              isIn
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }`}
+                          >
+                            {isIn ? '+' : '-'}
+                            {formatRupiah(tx.amount)}
+                          </p>
+                        </div>
+                        <Button asChild variant="outline" size="sm" className="h-8 rounded-lg text-xs">
+                          <Link href={`/wallet/${tx.id}`}>
+                            <ReceiptText className="mr-1.5 size-3.5" />
+                            Detail
+                          </Link>
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              );
+            })}
+          </div>
+        ) : (
+          <>
+            {/* Desktop & Tablet Landscape Table */}
+            <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      <th className="px-4 py-3.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleColumnSort('date')}
+                          className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+                        >
+                          Tanggal {renderSortIcon('date')}
+                        </button>
+                      </th>
+                      <th className="px-4 py-3.5">Kategori</th>
+                      <th className="px-4 py-3.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleColumnSort('desc')}
+                          className="inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+                        >
+                          Keterangan &amp; Referensi {renderSortIcon('desc')}
+                        </button>
+                      </th>
+                      <th className="px-4 py-3.5">Status</th>
+                      <th className="px-4 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => toggleColumnSort('amount')}
+                          className="ml-auto inline-flex items-center gap-1.5 transition-colors hover:text-foreground"
+                        >
+                          Nominal {renderSortIcon('amount')}
+                        </button>
+                      </th>
+                      <th className="px-4 py-3.5 text-right">Saldo Akhir</th>
+                      <th className="px-4 py-3.5 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {paginatedTxs.map((tx) => {
+                      const catMeta = getWalletCategoryMeta(tx.category);
+                      const statusMeta = getWalletStatusMeta(tx.status);
+                      const isIn = tx.direction === 'in';
+                      return (
+                        <tr key={tx.id} className="transition-colors hover:bg-muted/40">
+                          <td className="whitespace-nowrap px-4 py-3.5 text-xs text-muted-foreground tabular-nums">
+                            {formatWalletDate(tx.createdAt)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <Badge variant="outline" className={catMeta.badgeClass}>
+                              {catMeta.label}
+                            </Badge>
+                          </td>
+                          <td className="max-w-[300px] px-4 py-3.5">
+                            <Link
+                              href={`/wallet/${tx.id}`}
+                              className="block truncate font-semibold text-foreground transition-colors hover:text-primary"
+                            >
+                              {tx.description}
+                            </Link>
+                            <p className="mt-0.5 text-[11px] font-mono text-muted-foreground">
+                              {tx.referenceCode}
+                              {tx.hasProof ? ' · Bukti tersedia' : ''}
+                            </p>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3.5">
+                            <Badge variant="outline" className={statusMeta.badgeClass}>
+                              {renderStatusIcon(tx.status)}
+                              {tx.statusLabel}
+                            </Badge>
+                          </td>
+                          <td
+                            className={`whitespace-nowrap px-4 py-3.5 text-right font-bold tabular-nums ${
+                              isIn
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              {isIn ? (
+                                <ArrowDownLeft className="size-3.5" />
+                              ) : (
+                                <ArrowUpRight className="size-3.5" />
+                              )}
+                              {isIn ? '+' : '-'}
+                              {formatRupiah(tx.amount)}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3.5 text-right text-xs font-semibold tabular-nums text-foreground">
+                            {formatRupiah(tx.balanceAfter)}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                            <Button asChild variant="outline" size="sm" className="h-8 rounded-lg text-xs">
+                              <Link href={`/wallet/${tx.id}`}>
+                                Detail
+                                <ChevronRight className="ml-1 size-3.5" />
+                              </Link>
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Mobile & Small Tablet Stacked Card View */}
+            <div className="grid gap-2.5 md:hidden">
+              {paginatedTxs.map((tx) => {
+                const catMeta = getWalletCategoryMeta(tx.category);
+                const statusMeta = getWalletStatusMeta(tx.status);
+                const isIn = tx.direction === 'in';
+                return (
+                  <Link key={tx.id} href={`/wallet/${tx.id}`} className="block">
+                    <Card className="overflow-hidden border-border bg-card shadow-none transition-colors hover:border-foreground/30">
+                      <CardContent className="space-y-2.5 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Badge variant="outline" className={catMeta.badgeClass}>
+                            {catMeta.label}
+                          </Badge>
+                          <Badge variant="outline" className={statusMeta.badgeClass}>
+                            {renderStatusIcon(tx.status)}
+                            {tx.statusLabel}
+                          </Badge>
+                        </div>
+
+                        <div>
+                          <p className="text-sm font-semibold leading-snug text-foreground">
+                            {tx.description}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                            {tx.referenceCode} · {formatWalletDate(tx.createdAt)}
+                          </p>
+                        </div>
+
+                        <div className="flex items-end justify-between border-t border-border pt-2.5">
+                          <div>
+                            <p
+                              className={`text-sm font-bold tabular-nums ${
+                                isIn
+                                  ? 'text-emerald-600 dark:text-emerald-400'
+                                  : 'text-rose-600 dark:text-rose-400'
+                              }`}
+                            >
+                              {isIn ? '+' : '-'}
+                              {formatRupiah(tx.amount)}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                              Sisa: <span className="font-semibold text-foreground">{formatRupiah(tx.balanceAfter)}</span>
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                            Lihat Detail
+                            <ChevronRight className="size-3.5" />
+                          </span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
                 );
               })}
             </div>

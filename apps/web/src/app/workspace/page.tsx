@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Archive,
@@ -23,8 +23,13 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-motion';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import {
+  CategoryFilterContent,
+  TagFilterContent,
+  getGroupTone,
+} from '@/components/programs/ProgramFilterGroups';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -48,15 +53,50 @@ import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { CertificateModal } from '@/components/workspace/CertificateModal';
 import type { AccessStatus, WorkspaceAccess } from '@/types/workspace';
 
-const filters: Array<{ label: string; value?: AccessStatus }> = [
-  { label: 'Aktif', value: 'ACTIVE' },
-  { label: 'Menunggu', value: 'WAITING' },
-  { label: 'Selesai', value: 'COMPLETED' },
-  { label: 'Semua' },
+type WorkspaceTab = 'programs' | 'schedule' | 'materials';
+type FloatingPanelKey = 'A' | 'B' | 'C' | null;
+type StatusFilterKey = 'ALL' | 'ACTIVE' | 'WAITING' | 'COMPLETED' | 'ARCHIVED';
+type SortOption =
+  | 'recent_desc'
+  | 'name_asc'
+  | 'name_desc'
+  | 'progress_desc'
+  | 'progress_asc';
+
+const PAGE_SIZE_OPTIONS = [6, 10, 12, 20, 50] as const;
+
+const FLOATING_TABS: Array<{
+  id: WorkspaceTab;
+  label: string;
+  icon: typeof BookOpen;
+}> = [
+  { id: 'programs', label: 'My Programs', icon: BookOpen },
+  { id: 'schedule', label: 'Schedule', icon: CalendarDays },
+  { id: 'materials', label: 'Materials', icon: FolderOpen },
 ];
 
-function date(value?: string | null): string {
-  return value ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : 'Belum dijadwalkan';
+const SORT_OPTIONS: Array<{ id: SortOption; label: string }> = [
+  { id: 'recent_desc', label: 'Terakhir Diakses' },
+  { id: 'name_asc', label: 'Nama Program A–Z' },
+  { id: 'name_desc', label: 'Nama Program Z–A' },
+  { id: 'progress_desc', label: 'Progress Tertinggi' },
+  { id: 'progress_asc', label: 'Progress Terendah' },
+];
+
+const STATUS_LABELS: Record<StatusFilterKey, string> = {
+  ALL: 'Semua',
+  ACTIVE: 'Aktif',
+  WAITING: 'Menunggu',
+  COMPLETED: 'Selesai',
+  ARCHIVED: 'Arsip',
+};
+
+function formatDate(value?: string | null): string {
+  return value
+    ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
+        new Date(value)
+      )
+    : 'Belum dijadwalkan';
 }
 
 function getStatusBadgeClass(status: AccessStatus, isArchived: boolean): string {
@@ -287,30 +327,314 @@ export default function WorkspacePage() {
 
   // Filters, sorting, pagination & view state (matching /programs, /orders, /wallet)
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<AccessStatus | undefined>('ACTIVE');
-  const [archived, setArchived] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [code, setCode] = useState('');
-  const [codeType, setCodeType] = useState<'enrollment-code' | 'voucher'>('enrollment-code');
-  const [redeeming, setRedeeming] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('ACTIVE');
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedMode, setSelectedMode] = useState<string | null>(null);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<SortOption>('recent_desc');
+  const [view, setView] = useState<ViewMode>('grid');
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState<number>(12);
+  const [openPanel, setOpenPanel] = useState<FloatingPanelKey>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const floatingDockRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Sync floating sub-header hide/show behavior with TopBar scroll animation
+  const [navHidden, setNavHidden] = useState(false);
+  const { scrollY } = useScroll();
+
+  useMotionValueEvent(scrollY, 'change', (latest) => {
+    const previous = scrollY.getPrevious() || 0;
+    if (latest > previous && latest > 150) {
+      setNavHidden(true);
+    } else {
+      setNavHidden(false);
+    }
+  });
+
+  // Read optional initial tab from URL query (?tab=programs|schedule|materials)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const tabParam = new URLSearchParams(window.location.search).get('tab');
+    if (tabParam === 'programs' || tabParam === 'schedule' || tabParam === 'materials') {
+      setActiveTab(tabParam);
+    }
+  }, []);
+
+  const fetchAllData = useCallback(async () => {
+    if (!isAuthenticated) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const [activeRes, archivedRes, tagRes] = await Promise.allSettled([
+        apiClient.workspace.list({
+          archived: 0,
+          page: 1,
+          per_page: 200,
+          sort_by: 'last_accessed_at',
+          sort_dir: 'desc',
+        }),
+        apiClient.workspace.list({
+          archived: 1,
+          page: 1,
+          per_page: 200,
+          sort_by: 'last_accessed_at',
+          sort_dir: 'desc',
+        }),
+        apiClient.sales.getProgramTags(),
+      ]);
+
+      if (activeRes.status === 'fulfilled' && activeRes.value?.data?.data) {
+        setActiveAccesses(activeRes.value.data.data);
+      } else if (activeRes.status === 'rejected') {
+        setError('Gagal memuat daftar program Workspace.');
+      }
+
+      if (archivedRes.status === 'fulfilled' && archivedRes.value?.data?.data) {
+        setArchivedAccesses(archivedRes.value.data.data);
+      }
+
+      if (tagRes.status === 'fulfilled' && Array.isArray(tagRes.value?.data)) {
+        setApiTags(tagRes.value.data);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
-    if (activeTab === 'student') {
-      const timeout = window.setTimeout(() => {
-        void fetchWorkspace({ search: search || undefined, status, archived: archived ? 1 : 0, page: currentPage, per_page: 12, sort_by: 'last_accessed_at', sort_dir: 'desc' });
-      }, 250);
-      return () => window.clearTimeout(timeout);
+    void fetchAllData();
+  }, [fetchAllData]);
+
+  // Auto-focus search when Panel A opens
+  useEffect(() => {
+    if (openPanel === 'A') {
+      const id = window.setTimeout(() => searchInputRef.current?.focus(), 80);
+      return () => window.clearTimeout(id);
     }
-  }, [activeTab, archived, currentPage, fetchWorkspace, search, status]);
+  }, [openPanel]);
+
+  // Close floating panel on outside pointer or Escape
+  useEffect(() => {
+    if (!openPanel) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (floatingDockRef.current && !floatingDockRef.current.contains(event.target as Node)) {
+        setOpenPanel(null);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenPanel(null);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openPanel]);
+
+  // Combine database tags with any tags attached to enrollments
+  const combinedTags = useMemo<ProgramTag[]>(() => {
+    const map = new Map<string, ProgramTag>();
+    apiTags.forEach((t) => {
+      map.set(t.code, t);
+    });
+    let syntheticId = 10000;
+    [...activeAccesses, ...archivedAccesses].forEach((acc) => {
+      (acc.program.tags || []).forEach((t) => {
+        if (!map.has(t.code)) {
+          syntheticId += 1;
+          map.set(t.code, {
+            id: t.id ?? syntheticId,
+            code: t.code,
+            name: t.name,
+            group: t.group ?? null,
+          });
+        }
+      });
+    });
+    return Array.from(map.values());
+  }, [apiTags, activeAccesses, archivedAccesses]);
+
+  const activeTagObj = useMemo(
+    () => (selectedTag ? combinedTags.find((t) => t.code === selectedTag) ?? null : null),
+    [combinedTags, selectedTag]
+  );
+
+  // Live counts for Status & Archive inside the floating panel
+  const statusCounts = useMemo(() => {
+    return {
+      ALL: activeAccesses.length,
+      ACTIVE: activeAccesses.filter((a) => a.status === 'ACTIVE').length,
+      WAITING: activeAccesses.filter((a) => a.status === 'WAITING').length,
+      COMPLETED: activeAccesses.filter((a) => a.status === 'COMPLETED').length,
+      ARCHIVED: archivedAccesses.length,
+    };
+  }, [activeAccesses, archivedAccesses]);
+
+  const normalizedSearch = search.trim().toLocaleLowerCase('id-ID');
+
+  const filteredAndSorted = useMemo(() => {
+    const pool = statusFilter === 'ARCHIVED' ? archivedAccesses : activeAccesses;
+
+    const filtered = pool.filter((access) => {
+      if (statusFilter !== 'ALL' && statusFilter !== 'ARCHIVED' && access.status !== statusFilter) {
+        return false;
+      }
+      if (
+        selectedCategory &&
+        String(access.program.category_type || '').toLowerCase() !== selectedCategory.toLowerCase()
+      ) {
+        return false;
+      }
+      if (selectedMode && !matchesMode(access, selectedMode)) {
+        return false;
+      }
+      if (selectedTag && !access.program.tags?.some((t) => t.code === selectedTag)) {
+        return false;
+      }
+      if (!normalizedSearch) return true;
+      const haystacks = [
+        access.program.name,
+        access.program.short_description || '',
+        access.program.category_type || '',
+        access.batch?.name || '',
+        access.batch?.code || '',
+        access.next_session?.title || '',
+        ...(access.program.tags?.map((t) => `${t.name} ${t.code}`) || []),
+      ];
+      return haystacks.some((h) => h.toLocaleLowerCase('id-ID').includes(normalizedSearch));
+    });
+
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'name_asc':
+          return a.program.name.localeCompare(b.program.name, 'id-ID');
+        case 'name_desc':
+          return b.program.name.localeCompare(a.program.name, 'id-ID');
+        case 'progress_desc':
+          return b.progress.percent - a.progress.percent;
+        case 'progress_asc':
+          return a.progress.percent - b.progress.percent;
+        case 'recent_desc':
+        default: {
+          const ta = new Date(a.last_accessed_at || a.activated_at || 0).getTime();
+          const tb = new Date(b.last_accessed_at || b.activated_at || 0).getTime();
+          return tb - ta;
+        }
+      }
+    });
+  }, [
+    activeAccesses,
+    archivedAccesses,
+    statusFilter,
+    selectedCategory,
+    selectedMode,
+    selectedTag,
+    normalizedSearch,
+    sortBy,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / perPage));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * perPage;
+  const endIndex = Math.min(startIndex + perPage, filteredAndSorted.length);
+  const paginatedAccesses = filteredAndSorted.slice(startIndex, endIndex);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, statusFilter, selectedCategory, selectedMode, selectedTag, sortBy, perPage]);
+
+  const visiblePageNumbers = useMemo(() => {
+    const pages: number[] = [];
+    const windowStart = Math.max(1, safePage - 2);
+    const windowEnd = Math.min(totalPages, windowStart + 4);
+    for (let p = windowStart; p <= windowEnd; p += 1) {
+      pages.push(p);
+    }
+    return pages;
+  }, [safePage, totalPages]);
+
+  const searchActive = Boolean(search.trim());
+  const categoryPanelActiveCount =
+    (statusFilter !== 'ACTIVE' ? 1 : 0) +
+    (selectedCategory ? 1 : 0) +
+    (selectedMode ? 1 : 0);
+  const tagActiveCount = selectedTag ? 1 : 0;
+  const hasAnyFilter =
+    searchActive ||
+    statusFilter !== 'ACTIVE' ||
+    Boolean(selectedCategory) ||
+    Boolean(selectedMode) ||
+    Boolean(selectedTag) ||
+    sortBy !== 'recent_desc';
+
+  const resetAllFilters = () => {
+    setSearch('');
+    setStatusFilter('ACTIVE');
+    setSelectedCategory(null);
+    setSelectedMode(null);
+    setSelectedTag(null);
+    setSortBy('recent_desc');
+    setOpenPanel(null);
+  };
+
+  const toggleColumnSort = (column: 'name' | 'progress') => {
+    setSortBy((prev) => {
+      if (column === 'name') return prev === 'name_asc' ? 'name_desc' : 'name_asc';
+      return prev === 'progress_desc' ? 'progress_asc' : 'progress_desc';
+    });
+  };
+
+  const renderSortIcon = (column: 'name' | 'progress') => {
+    const isAsc =
+      (column === 'name' && sortBy === 'name_asc') ||
+      (column === 'progress' && sortBy === 'progress_asc');
+    const isDesc =
+      (column === 'name' && sortBy === 'name_desc') ||
+      (column === 'progress' && sortBy === 'progress_desc');
+    if (isAsc) return <ChevronUp className="size-3.5 text-primary" />;
+    if (isDesc) return <ChevronDown className="size-3.5 text-primary" />;
+    return <ArrowUpDown className="size-3 opacity-50" />;
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(nextPage, totalPages));
+    setPage(clamped);
+    if (resultsRef.current) {
+      const top = resultsRef.current.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+  };
+
+  const handleTabChange = (nextTab: WorkspaceTab) => {
+    setActiveTab(nextTab);
+    setOpenPanel(null);
+    setNavHidden(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   const handleArchive = async (id: number) => {
     try {
-      await archive(id);
-      alertActions.success('Kartu diarsipkan', 'Entitlement tetap aktif dan dapat dipulihkan kapan saja.');
+      await apiClient.workspace.archive(id);
+      alertActions.success(
+        'Kartu diarsipkan',
+        'Entitlement tetap aktif dan dapat dipulihkan kapan saja.'
+      );
+      void fetchAllData();
     } catch {
       alertActions.error('Gagal mengarsipkan', 'Kartu Workspace tidak dapat diarsipkan.');
     }
   };
+
   const handleRestore = async (id: number) => {
     try { await restore(id); alertActions.success('Kartu dipulihkan', 'Enrollment kembali tampil di Workspace utama.'); }
     catch { alertActions.error('Gagal memulihkan', 'Kartu Workspace tidak dapat dipulihkan.'); }
@@ -344,58 +668,60 @@ export default function WorkspacePage() {
 
   return (
     <ProtectedRoute>
-      <main className="mx-auto min-h-[70vh] w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <header className="grid gap-6 border-b border-zinc-200 pb-8 dark:border-zinc-800 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
-                {activeTab === 'student' ? 'Arkanin Plus (A+) Learning' : 'Arkanin Teams (A-Teams)'}
-              </span>
-            </div>
-            <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Workspace</h1>
-            <p className="mt-3 max-w-2xl text-zinc-500">
-              {activeTab === 'student'
-                ? 'Semua program belajar, jadwal tatap muka, dan asesmen CBT Anda dalam satu antarmuka terstruktur.'
-                : 'Portal mengajar pengajar Arkanin: presensi kelas real-time, jadwal mengajar, dan rekap honor digital.'}
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-end gap-3">
-            {/* Mode Switch: Student A+ vs Mentor A-Teams */}
-            <div className="flex rounded-xl border border-zinc-200 bg-zinc-100 p-1 dark:border-zinc-700 dark:bg-zinc-900">
+      {/* Floating Sub-Header Menu directly beneath TopBar (Desktop & Mobile) — hides on scroll down matching TopBar */}
+      <motion.nav
+        aria-label="Navigasi Workspace"
+        variants={{
+          visible: { y: 0, opacity: 1 },
+          hidden: { y: -140, opacity: 0 },
+        }}
+        animate={navHidden ? 'hidden' : 'visible'}
+        transition={{ duration: 0.3, ease: 'easeInOut' }}
+        className="fixed left-1/2 top-[76px] z-30 w-[calc(100%-24px)] max-w-fit -translate-x-1/2 md:top-[76px]"
+      >
+        <div className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-border/90 bg-background/92 p-1 shadow-lg backdrop-blur-md">
+          {FLOATING_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
               <button
+                key={tab.id}
                 type="button"
-                onClick={() => setActiveTab('student')}
-                className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                  activeTab === 'student' ? 'bg-white text-foreground shadow-sm dark:bg-zinc-800' : 'text-zinc-500 hover:text-foreground'
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => handleTabChange(tab.id)}
+                className={`relative flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm ${
+                  isActive
+                    ? 'text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
                 }`}
               >
-                <BookOpen className="size-3.5" />
-                Siswa (A+)
+                {isActive && (
+                  <motion.span
+                    layoutId="workspaceFloatingTabIndicator"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 -z-10 rounded-xl bg-primary shadow-sm"
+                  />
+                )}
+                <Icon className="size-3.5 shrink-0 sm:size-4" />
+                <span>{tab.label}</span>
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('mentor')}
-                className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                  activeTab === 'mentor' ? 'bg-white text-foreground shadow-sm dark:bg-zinc-800' : 'text-zinc-500 hover:text-foreground'
-                }`}
-              >
-                <GraduationCap className="size-3.5" />
-                Mengajar (A-Teams)
-              </button>
-            </div>
+            );
+          })}
+        </div>
+      </motion.nav>
 
-            {activeTab === 'student' && (
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-zinc-100 px-3.5 py-2 dark:bg-zinc-900"><strong className="block text-lg">{summary.ACTIVE ?? 0}</strong><span className="text-xs text-zinc-500">Aktif</span></div>
-                <div className="rounded-xl bg-zinc-100 px-3.5 py-2 dark:bg-zinc-900"><strong className="block text-lg">{summary.WAITING ?? 0}</strong><span className="text-xs text-zinc-500">Menunggu</span></div>
-                <div className="rounded-xl bg-zinc-100 px-3.5 py-2 dark:bg-zinc-900"><strong className="block text-lg">{summary.COMPLETED ?? 0}</strong><span className="text-xs text-zinc-500">Selesai</span></div>
-              </div>
-            )}
+      <main className="mx-auto min-h-[70vh] w-full max-w-7xl px-4 pb-44 pt-[76px] sm:px-6 sm:pt-[84px] md:pb-24 lg:px-8">
+        <header className="border-b border-border pb-7">
+          <div className="mb-2 flex items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
+              {headerEyebrow}
+            </span>
           </div>
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Workspace</h1>
+          <p className="mt-3 max-w-2xl text-muted-foreground">{headerDescription}</p>
         </header>
 
-        {activeTab === 'mentor' ? (
+        {activeTab === 'schedule' ? (
           <div className="mt-8">
             {isMentorRole ? (
               <MentorWorkspaceView />
@@ -406,23 +732,101 @@ export default function WorkspacePage() {
               />
             )}
           </div>
+        ) : activeTab === 'materials' ? (
+          <div className="mt-8">
+            <WorkspaceMaterialsView accesses={activeAccesses} accessesLoading={loading} />
+          </div>
         ) : (
           <>
-            <section className="my-6 grid gap-4 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/40 lg:grid-cols-[auto_1fr_auto] lg:items-center">
-              <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><KeyRound className="size-5" /></div><div><h2 className="text-sm font-semibold">Punya kode akses?</h2><p className="text-xs text-zinc-500">Voucher atau enrollment code</p></div></div>
-              <div className="grid gap-2 sm:grid-cols-[auto_1fr]"><div className="flex rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-700 dark:bg-zinc-950"><button type="button" className={`min-h-9 rounded-lg px-3 text-xs font-medium ${codeType === 'enrollment-code' ? 'bg-primary text-primary-foreground' : 'text-zinc-500'}`} onClick={() => setCodeType('enrollment-code')}>Enrollment</button><button type="button" className={`min-h-9 rounded-lg px-3 text-xs font-medium ${codeType === 'voucher' ? 'bg-primary text-primary-foreground' : 'text-zinc-500'}`} onClick={() => setCodeType('voucher')}>Voucher</button></div><Input value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="Masukkan kode" className="min-h-11 bg-white font-mono uppercase dark:bg-zinc-950" /></div>
-              <Button disabled={redeeming || code.trim().length < 4} onClick={() => void redeemCode()}>{redeeming ? 'Memproses…' : 'Gunakan kode'}</Button>
+            {/* Collapsible Usage Guide (directly before toolbar & table/grid) */}
+            <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card/80">
+              <button
+                type="button"
+                onClick={() => setGuideOpen((prev) => !prev)}
+                aria-expanded={guideOpen}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 sm:px-5"
+              >
+                <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-foreground sm:text-sm">
+                  <Info className="size-4 shrink-0 text-primary" />
+                  <span className="truncate">Petunjuk Penggunaan My Programs</span>
+                </span>
+                <ChevronDown
+                  className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ${
+                    guideOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              <AnimatePresence initial={false}>
+                {guideOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden border-t border-border"
+                  >
+                    <div className="p-4 text-xs leading-relaxed text-muted-foreground sm:p-5 sm:text-sm">
+                      <ul className="grid gap-2.5 sm:grid-cols-2">
+                        <li className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/25 p-3">
+                          <ChevronRight className="mt-0.5 size-4 shrink-0 text-primary" />
+                          <span>
+                            <strong className="text-foreground">Detail Program:</strong>{' '}
+                            Membuka halaman ruang kelas program yang di dalamnya sudah tersedia{' '}
+                            <strong>Materi (Class)</strong>, <strong>Jadwal Sesi</strong>,{' '}
+                            <strong>CBT / Ujian</strong>, dan <strong>Sertifikat Kelulusan</strong>.
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/25 p-3">
+                          <Archive className="mt-0.5 size-4 shrink-0 text-zinc-600 dark:text-zinc-300" />
+                          <span>
+                            <strong className="text-foreground">Arsipkan / Pulihkan:</strong>{' '}
+                            Menyembunyikan kartu dari daftar utama tanpa menghapus hak akses belajar.
+                            Buka filter <strong>Arsip</strong> di panel kiri bawah untuk memulihkan kapan saja.
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/25 p-3">
+                          <CalendarDays className="mt-0.5 size-4 shrink-0 text-sky-600 dark:text-sky-400" />
+                          <span>
+                            <strong className="text-foreground">Tentang Tab Schedule:</strong>{' '}
+                            Tab <strong>Schedule</strong> di Workspace saat ini menampilkan jadwal mengajar &amp; honor mentor (A-Teams). Jadwal sesi kelas siswa dapat dilihat di dalam <strong>Detail Program</strong> masing-masing.
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5 rounded-xl border border-border/60 bg-muted/25 p-3">
+                          <LayoutGrid className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                          <span>
+                            <strong className="text-foreground">Tampilan &amp; Filter Kiri Bawah:</strong>{' '}
+                            Tampilan bawaan adalah <strong>Grid</strong> (2 kolom di mobile, adaptif 3 kolom di layar lebih besar) dan dapat diubah ke <strong>List</strong>. Gunakan panel mengambang kiri bawah untuk mencari, memantau status, serta filter kategori &amp; tag.
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </section>
 
-            <section className="my-6 grid gap-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 lg:grid-cols-[minmax(240px,1fr)_auto] lg:items-center">
-              <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" /><Input value={search} onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }} placeholder="Cari Program, Batch, atau tag" className="min-h-11 pl-9" /></div>
-              <div className="flex gap-2 overflow-x-auto pb-1">{filters.map((filter) => <Button key={filter.label} variant={status === filter.value && !archived ? 'default' : 'outline'} size="sm" className="min-h-11 shrink-0" onClick={() => { setStatus(filter.value); setArchived(false); setCurrentPage(1); }}>{filter.label}</Button>)}<Button variant={archived ? 'default' : 'outline'} size="sm" className="min-h-11 shrink-0" onClick={() => { setArchived(true); setStatus(undefined); setCurrentPage(1); }}>Arsip ({summary.ARCHIVED ?? 0})</Button></div>
-            </section>
+            {/* Minimalist Toolbar: Count + Active Chips (only when non-default) | Sort, Refresh & ViewToggle */}
+            <div
+              ref={resultsRef}
+              className="mb-5 mt-5 flex flex-col gap-2.5 border-b border-border/70 pb-3.5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground tabular-nums sm:text-sm">
+                  <strong className="font-semibold text-foreground">{filteredAndSorted.length}</strong>{' '}
+                  program
+                </span>
 
-            {error && <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-950 dark:bg-red-950/40 dark:text-red-300">{error}</div>}
-            {loading && accesses.length === 0 ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="h-80 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-900" />)}</div> : accesses.length === 0 ? (
-              <div className="grid min-h-80 place-items-center rounded-2xl border border-dashed border-zinc-300 p-8 text-center dark:border-zinc-700"><div><BookOpen className="mx-auto mb-4 size-10 text-zinc-400" /><h2 className="text-xl font-semibold">{archived ? 'Arsip masih kosong' : 'Belum ada enrollment'}</h2><p className="mx-auto mt-2 max-w-md text-sm text-zinc-500">{archived ? 'Kartu yang Anda arsipkan akan tampil di sini.' : 'Temukan Program di katalog atau gunakan kode enrollment yang diberikan admin.'}</p>{!archived && <Button asChild className="mt-5"><Link href="/programs">Jelajahi Program</Link></Button>}</div></div>
-            ) : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{accesses.map((access) => <AccessCard key={access.id} access={access} onArchive={handleArchive} onRestore={handleRestore} />)}</div>}
+                {statusFilter !== 'ACTIVE' && (
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter('ACTIVE')}
+                    className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-muted/50 px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    <span>{STATUS_LABELS[statusFilter]}</span>
+                    <X className="size-3 opacity-60" />
+                  </button>
+                )}
 
             {error && (
               <div

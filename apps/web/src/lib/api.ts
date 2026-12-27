@@ -108,7 +108,7 @@ api.get = function <T = any, R = AxiosResponse<T>, D = any>(
     inflightGets.set(key, promise);
   }
 
-  return promise;
+  return promise as Promise<R>;
 };
 
 /**
@@ -332,6 +332,11 @@ export const apiClient = {
       return response.data;
     },
 
+    getProgramTags: async () => {
+      const response = await api.get<ApiResponse<ProgramTag[]>>('/programs/tags');
+      return response.data;
+    },
+
     getProgram: async (id: number | string) => {
       const response = await api.get<ApiResponse<Program>>(`/programs/${id}`);
       return response.data;
@@ -351,6 +356,14 @@ export const apiClient = {
 
     createOrder: async (payload: CreateOrderPayload) => {
       const response = await api.post<ApiResponse<Order>>('/orders', payload);
+      return response.data;
+    },
+    cancelOrder: async (id: number | string, reason?: string) => {
+      const response = await api.post<ApiResponse<Order>>(`/orders/${id}/cancel`, { reason });
+      return response.data;
+    },
+    requestOrderRefund: async (id: number | string, reason?: string) => {
+      const response = await api.post<ApiResponse<Order>>(`/orders/${id}/refund`, { reason });
       return response.data;
     },
   },
@@ -482,16 +495,23 @@ export const apiClient = {
     },
   },
 
-  // Wallet endpoints (Student & Mentor)
+  // Wallet endpoints (Unified Student & Mentor)
   wallet: {
     me: async () => {
       const response = await api.get<ApiResponse<{
         has_pin: boolean;
         is_pin_locked: boolean;
+        is_mentor?: boolean;
+        total_balance?: string;
+        total_pending_balance?: string;
         student_wallet: { id: number; balance: string; pending_balance: string };
         mentor_wallet: { id: number; balance: string; pending_balance: string };
         recent_transactions: any[];
       }>>('/wallet/me');
+      return response.data;
+    },
+    transactionDetail: async (id: number | string) => {
+      const response = await api.get<ApiResponse<any>>(`/wallet/transactions/${id}`);
       return response.data;
     },
     setPin: async (pin: string) => {
@@ -1477,8 +1497,13 @@ export const apiClient = {
         balance: number;
         total_earned: number;
         total_spent: number;
+        has_pin?: boolean;
         transactions: any;
       }>>('/points/me');
+      return response.data;
+    },
+    setPin: async (pin: string) => {
+      const response = await api.post<ApiResponse<{ has_pin: boolean }>>('/points/pin', { pin });
       return response.data;
     },
     leaderboard: async () => {
@@ -1778,12 +1803,16 @@ export const apiClient = {
     },
     checkout: async (data: {
       items: Array<{ product_id: number; quantity: number }>;
-      payment_method: 'points' | 'cash' | 'mixed';
+      payment_method: 'points' | 'cash' | 'mixed' | 'manual' | 'duitku';
+      payment_channel?: string;
+      shipping_method?: string;
       shipping_name: string;
       shipping_phone: string;
       shipping_address: string;
       shipping_city?: string;
       shipping_postal_code?: string;
+      promo_code?: string;
+      shipping_voucher_code?: string;
       notes?: string;
     }) => {
       const response = await api.post<ApiResponse<any>>('/store/orders', data);
@@ -1793,8 +1822,93 @@ export const apiClient = {
       const response = await api.get<ApiResponse<any>>('/store/orders', { params });
       return response.data;
     },
-    orderDetail: async (id: number) => {
+    orderDetail: async (id: number | string) => {
       const response = await api.get<ApiResponse<any>>(`/store/orders/${id}`);
+      return response.data;
+    },
+    cancelOrder: async (id: number | string, reason?: string) => {
+      const response = await api.post<ApiResponse<any>>(`/store/orders/${id}/cancel`, { reason });
+      return response.data;
+    },
+    confirmReceived: async (id: number | string) => {
+      const response = await api.post<ApiResponse<any>>(`/store/orders/${id}/confirm-received`);
+      return response.data;
+    },
+    requestRefund: async (id: number | string, reason?: string) => {
+      const response = await api.post<ApiResponse<any>>(`/store/orders/${id}/refund`, { reason });
+      return response.data;
+    },
+  },
+
+  // Unified Checkout Config & Voucher Validation (Public + Private)
+  checkout: {
+    getConfig: async (scope: 'program' | 'store' | 'all' = 'all') => {
+      const response = await api.get<ApiResponse<{
+        payment_gateway: { manual_enabled: boolean; duitku_enabled: boolean; duitku_mode: string };
+        payment_methods: Array<{
+          code: string;
+          name: string;
+          group: 'manual' | 'duitku';
+          provider: string;
+          category: string;
+          description: string;
+          fee: number;
+          enabled: boolean;
+          sort_order: number;
+        }>;
+        public_promo_vouchers: Array<{
+          id: number;
+          code: string;
+          title: string;
+          description: string;
+          type: 'promo' | 'shipping';
+          visibility: 'public' | 'private';
+          applies_to: 'all' | 'program' | 'store';
+          discount_type: 'percent' | 'fixed';
+          discount_value: number;
+          max_discount?: number | null;
+          min_purchase?: number;
+        }>;
+        public_shipping_vouchers: Array<{
+          id: number;
+          code: string;
+          title: string;
+          description: string;
+          type: 'promo' | 'shipping';
+          visibility: 'public' | 'private';
+          applies_to: 'all' | 'program' | 'store';
+          discount_type: 'percent' | 'fixed';
+          discount_value: number;
+          max_discount?: number | null;
+          min_purchase?: number;
+        }>;
+        shipping_options: Array<{
+          code: string;
+          name: string;
+          eta: string;
+          cost: number;
+        }>;
+      }>>('/checkout/config', { params: { scope } });
+      return response.data;
+    },
+    validateVoucher: async (payload: {
+      code: string;
+      type: 'promo' | 'shipping';
+      scope: 'program' | 'store' | 'all';
+      subtotal: number;
+      shipping_cost?: number;
+    }) => {
+      const response = await api.post<ApiResponse<{
+        code: string;
+        title: string;
+        description: string;
+        type: 'promo' | 'shipping';
+        visibility: 'public' | 'private';
+        applies_to: 'all' | 'program' | 'store';
+        discount_type: 'percent' | 'fixed';
+        discount_value: number;
+        discount_amount: number;
+      }>>('/checkout/validate-voucher', payload);
       return response.data;
     },
   },

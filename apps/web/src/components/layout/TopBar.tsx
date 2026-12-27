@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -20,8 +20,17 @@ import {
   Package,
   HelpCircle,
   Trophy,
+  ReceiptText,
+  LogIn,
+  UserPlus,
+  ChevronDown,
+  Swords,
+  Target,
+  Zap,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { apiClient } from '@/lib/api';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,9 +41,11 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useMotionValueEvent } from 'framer-motion';
 import { ModeToggle } from '../mode-toggle';
 import { useMenuStore } from '@/store/useMenuStore';
+import { useCartStore } from '@/store/useCartStore';
+import { CartDrawer } from '@/components/programs/CartDrawer';
 import { cn } from '@/lib/utils';
 
 const iconMap: Record<string, any> = {
@@ -202,7 +213,7 @@ const TopBar = () => {
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     const previous = scrollY.getPrevious() || 0;
-    if (latest > previous && latest > 150) {
+    if (latest > previous && latest > 150 && !mobileStatsOpen) {
       setHidden(true);
     } else {
       setHidden(false);
@@ -236,7 +247,7 @@ const TopBar = () => {
   // Derive desktop main nav items (posisi: Beranda, Workspace, Programs, Store)
   const navLinks = useMemo(() => {
     const topLevel = topbarMenus
-      .filter((m) => !m.parent_id && m.url !== '/notifications')
+      .filter((m) => !m.parent_id && m.url !== '/notifications' && m.url !== '/points' && m.url !== '/saldo-dan-points')
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
     const baseList =
@@ -312,11 +323,42 @@ const TopBar = () => {
     };
   }, [isAuthenticated, user]);
 
+  // Keep the mobile hanging notch centered directly beneath the logo
+  useEffect(() => {
+    if (!isAuthenticated || !mounted) {
+      setNotchCenterX(null);
+      return;
+    }
+    const updateNotchPosition = () => {
+      const logoEl = logoRef.current;
+      const trackEl = notchTrackRef.current;
+      if (!logoEl || !trackEl) return;
+      const logoRect = logoEl.getBoundingClientRect();
+      const trackRect = trackEl.getBoundingClientRect();
+      if (logoRect.width === 0 || trackRect.width === 0) return;
+      setNotchCenterX(logoRect.left - trackRect.left + logoRect.width / 2);
+    };
+    updateNotchPosition();
+    const logoEl = logoRef.current;
+    const trackEl = notchTrackRef.current;
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateNotchPosition)
+        : null;
+    if (observer && logoEl) observer.observe(logoEl);
+    if (observer && trackEl) observer.observe(trackEl);
+    window.addEventListener('resize', updateNotchPosition);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateNotchPosition);
+    };
+  }, [isAuthenticated, mounted, branding.badge, branding.subtitle]);
+
   return (
     <motion.header
       variants={{
         visible: { y: 0 },
-        hidden: { y: '-100%' },
+        hidden: { y: 'calc(-100% - 8px)' },
       }}
       animate={hidden ? 'hidden' : 'visible'}
       transition={{ duration: 0.3, ease: 'easeInOut' }}
@@ -328,11 +370,12 @@ const TopBar = () => {
     >
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
         {/* Left: Branding Logo */}
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-2 sm:gap-3 md:gap-6">
           <Link
+            ref={logoRef}
             href="/"
             title="Arkanin Education Platform"
-            className="flex items-center gap-2.5 font-bold text-xl tracking-tight group"
+            className="flex items-center gap-2 sm:gap-2.5 font-bold text-lg sm:text-xl tracking-tight group"
           >
             <div className="relative flex items-center justify-center">
               <div className="size-9 rounded-lg bg-card border border-border flex items-center justify-center font-serif font-semibold text-xl text-foreground transition-colors group-hover:border-foreground/30">
@@ -659,23 +702,28 @@ const TopBar = () => {
             </div>
           </div> */}
 
-          {/* 3. Shopping Cart (Sesuai wireframe - icon Troli) */}
+          {/* 3. Shopping Cart (terhubung ke Keranjang Program + badge jumlah item) */}
           <div className="relative group">
             <Button
+              type="button"
               variant="ghost"
               size="icon"
-              asChild
+              onClick={() => setCartOpen(true)}
+              aria-label={cartCount > 0 ? `Keranjang (${cartCount} item)` : 'Keranjang'}
               className={cn(
-                'rounded-xl size-10 text-muted-foreground hover:text-primary hover:bg-muted/60 transition-colors',
-                pathname === '/store' && 'text-primary bg-primary/10'
+                'relative rounded-xl size-10 text-muted-foreground hover:text-primary hover:bg-muted/60 transition-colors',
+                cartCount > 0 && 'text-foreground'
               )}
             >
-              <Link href="/store" aria-label="Store / Keranjang">
-                <ShoppingCart className="size-5" />
-              </Link>
+              <ShoppingCart className="size-5" />
+              {cartCount > 0 && (
+                <span className="absolute right-1 top-1 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none tabular-nums text-primary-foreground">
+                  {cartCount > 99 ? '99+' : cartCount}
+                </span>
+              )}
             </Button>
             <div className="hidden md:block absolute top-full mt-2 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 translate-y-1 transition-all duration-150 z-50 whitespace-nowrap bg-popover text-popover-foreground text-xs font-medium px-2.5 py-1 rounded-md border border-border">
-              Store & Keranjang
+              Keranjang{cartCount > 0 ? ` (${cartCount})` : ''}
             </div>
           </div>
 
@@ -726,11 +774,17 @@ const TopBar = () => {
                     </Link>
                   </DropdownMenuItem>
                 )}
-                {/* 3 Menu Terpisah untuk Student dan Mentor: Profile, Achievement, Setting */}
+                {/* 4 Menu Terpisah untuk Student dan Mentor: Profile, Order, Achievement, Setting */}
                 <DropdownMenuItem asChild>
                   <Link href="/profile" className="cursor-pointer font-medium">
                     <UserCircle className="mr-2.5 size-4 text-primary" />
                     <span>Profile</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/orders" className="cursor-pointer font-medium">
+                    <ReceiptText className="mr-2.5 size-4 text-sky-600 dark:text-sky-400" />
+                    <span>Order</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
@@ -757,17 +811,204 @@ const TopBar = () => {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <div className="flex items-center gap-1.5">
-              <Button variant="ghost" size="sm" asChild className="text-xs font-semibold">
-                <Link href="/auth/login">Masuk</Link>
-              </Button>
-              <Button size="sm" asChild className="rounded-md px-4 text-xs font-semibold">
-                <Link href="/auth/register">Daftar</Link>
-              </Button>
-            </div>
+            <>
+              {/* Desktop: Inline Masuk & Daftar buttons */}
+              <div className="hidden items-center gap-1.5 sm:flex">
+                <Button variant="ghost" size="sm" asChild className="text-xs font-semibold">
+                  <Link href="/auth/login">Masuk</Link>
+                </Button>
+                <Button size="sm" asChild className="rounded-md px-4 text-xs font-semibold">
+                  <Link href="/auth/register">Daftar</Link>
+                </Button>
+              </div>
+
+              {/* Mobile: Compact People icon dropdown for Masuk & Daftar */}
+              <div className="sm:hidden">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Menu akun: Masuk atau Daftar"
+                      className="size-10 rounded-xl border border-border bg-muted/50 text-foreground hover:bg-muted"
+                    >
+                      <User className="size-5" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48 border-border p-1.5">
+                    <DropdownMenuLabel className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                      Akun Arkanin
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/auth/login" className="cursor-pointer font-medium">
+                        <LogIn className="mr-2.5 size-4 text-primary" />
+                        <span>Masuk</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/auth/register" className="cursor-pointer font-medium">
+                        <UserPlus className="mr-2.5 size-4 text-emerald-600 dark:text-emerald-400" />
+                        <span>Daftar</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </>
           )}
         </div>
       </div>
+
+      {/* Collapsible Mobile Quick-Info Panel + Hanging Notch directly beneath logo */}
+      {isAuthenticated && (
+        <div ref={mobilePanelRef} className="relative md:hidden">
+          <AnimatePresence initial={false}>
+            {mobileStatsOpen && (
+              <motion.div
+                key="mobile-stats-panel"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden border-t border-border/60 bg-background shadow-[0_8px_20px_-10px_rgba(0,0,0,0.16)]"
+              >
+                <div className="mx-auto max-w-7xl space-y-2 px-3 pb-3 pt-2.5 sm:px-6">
+                  {/* 1. Saldo & Point -> /saldo-dan-points */}
+                  <Link
+                    href="/saldo-dan-points"
+                    onClick={() => setMobileStatsOpen(false)}
+                    className={cn(
+                      'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs font-semibold tabular-nums transition-colors',
+                      pathname?.startsWith('/saldo-dan-points')
+                        ? 'border-amber-500/50 bg-amber-500/10 text-foreground'
+                        : 'border-border bg-card hover:bg-muted'
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 text-foreground">
+                        <Wallet className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        Saldo {formattedWallet}
+                      </span>
+                      <span className="text-muted-foreground/50" aria-hidden="true">|</span>
+                      <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                        <Coins className="size-3.5 shrink-0" />
+                        Point {formattedPoints}
+                      </span>
+                    </div>
+                    <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+                  </Link>
+
+                  {/* 2. EXP & Rank -> /missions */}
+                  <Link
+                    href="/missions"
+                    onClick={() => setMobileStatsOpen(false)}
+                    className="block rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:bg-muted"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                          <Swords className="size-3" />
+                          {rankTitle || '...'}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-foreground">
+                          <Zap className="size-3.5 text-amber-500" />
+                          EXP {formattedExp}
+                        </span>
+                      </div>
+                      <span className="text-[11px] tabular-nums text-muted-foreground">
+                        {nextRankTitle && nextRankMinExp !== null
+                          ? `Next: ${nextRankTitle}`
+                          : 'Max Rank'}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-amber-500 transition-all duration-300"
+                        style={{ width: `${rankProgressPct}%` }}
+                      />
+                    </div>
+                  </Link>
+
+                  {/* 3. Single Active Mission -> /missions */}
+                  <Link
+                    href="/missions"
+                    onClick={() => setMobileStatsOpen(false)}
+                    className={cn(
+                      'flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition-colors',
+                      activeMission?.can_claim
+                        ? 'border-emerald-500/40 bg-emerald-500/10'
+                        : 'border-border bg-card hover:bg-muted'
+                    )}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <Target className="size-3 text-primary" />
+                        <span>Mission</span>
+                        {activeMission?.can_claim && (
+                          <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold text-white leading-none">
+                            Siap Klaim
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 truncate text-xs font-semibold text-foreground">
+                        {activeMission ? activeMission.title : 'Lihat semua misi aktif'}
+                      </p>
+                      {activeMission && (
+                        <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                          Progres {activeMission.progress}/{activeMission.target} · +{activeMission.exp_reward} EXP
+                        </p>
+                      )}
+                    </div>
+                    <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+                  </Link>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Minimal flush pull-handle line — blended right into the bottom edge beneath the logo, pulls straight down with the panel */}
+          <div
+            ref={notchTrackRef}
+            className="pointer-events-none relative mx-auto h-0 w-full max-w-7xl px-3 sm:px-6"
+          >
+            <button
+              ref={mobileTriggerRef}
+              type="button"
+              onClick={() => setMobileStatsOpen((prev) => !prev)}
+              aria-expanded={mobileStatsOpen}
+              aria-label={
+                mobileStatsOpen
+                  ? 'Tutup ringkasan saldo, poin, misi, EXP dan rank'
+                  : 'Buka ringkasan saldo, poin, misi, EXP dan rank'
+              }
+              style={
+                notchCenterX !== null
+                  ? { left: `${notchCenterX}px`, transform: 'translateX(-50%)' }
+                  : undefined
+              }
+              className="group pointer-events-auto absolute left-3 top-[-12px] z-10 flex h-6 w-20 cursor-pointer items-center justify-center gap-1.5 bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 sm:left-6"
+            >
+              <span
+                className={cn(
+                  'h-[5px] rounded-full transition-all duration-200',
+                  mobileStatsOpen
+                    ? 'w-11 bg-primary'
+                    : 'w-9 bg-foreground/30 group-hover:w-11 group-hover:bg-foreground/60 group-active:bg-primary'
+                )}
+              />
+              {!mobileStatsOpen && activeMission?.can_claim && (
+                <span className="relative flex size-1.5 shrink-0" aria-label="Ada misi siap diklaim">
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <CartDrawer />
     </motion.header>
   );
 };

@@ -2,6 +2,7 @@
 
 use App\Actions\Programs\TransitionProgram;
 use App\Enums\ProgramStatus;
+use App\Enums\QuestionType;
 use App\Exceptions\ProgramCompositionException;
 use App\Models\AccessEvent;
 use App\Models\ComponentDefinition;
@@ -213,7 +214,7 @@ it('records assessment progress only after a configured exam is submitted', func
     ]);
     $question = Question::query()->create([
         'bank_id' => $bank->id,
-        'type' => 'mcq',
+        'type' => QuestionType::SingleChoice->value,
         'stem' => 'Jawaban benar?',
         'options' => ['A', 'B'],
         'answer_key' => ['A'],

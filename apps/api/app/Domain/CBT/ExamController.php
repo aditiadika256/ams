@@ -274,7 +274,7 @@ class ExamController extends Controller
                                 properties: [
                                     new OA\Property(property: 'id', type: 'integer', example: 101),
                                     new OA\Property(property: 'question_id', type: 'integer', example: 50),
-                                    new OA\Property(property: 'type', type: 'string', example: 'mcq'),
+                                    new OA\Property(property: 'type', type: 'string', example: 'single_choice'),
                                     new OA\Property(property: 'stem', type: 'string', example: 'What is 2+2?'),
                                     new OA\Property(property: 'options', type: 'object', example: ['A' => '3', 'B' => '4']),
                                     new OA\Property(property: 'user_answer', type: 'string', example: null, nullable: true),
