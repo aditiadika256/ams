@@ -92,6 +92,14 @@ Route::prefix('v1')->group(function () {
 
         Route::get('question-banks', [\App\Domain\CBT\QuestionBankController::class, 'index'])
             ->middleware('permission:assessment-question.view|assessment-question.create|assessment-blueprint.view|assessment-blueprint.manage|component-definition.view|manage_learning_content');
+        Route::post('question-banks', [\App\Domain\CBT\QuestionBankController::class, 'store'])
+            ->middleware('permission:assessment-question.create|manage_learning_content');
+        Route::put('question-banks/{id}', [\App\Domain\CBT\QuestionBankController::class, 'update'])
+            ->middleware('permission:assessment-question.update|manage_learning_content');
+        Route::delete('question-banks/{id}', [\App\Domain\CBT\QuestionBankController::class, 'destroy'])
+            ->middleware('permission:assessment-question.delete|manage_learning_content');
+        Route::post('question-banks/{id}/restore', [\App\Domain\CBT\QuestionBankController::class, 'restore'])
+            ->middleware('permission:assessment-question.delete|manage_learning_content');
         Route::get('questions', [\App\Domain\CBT\QuestionController::class, 'index'])->middleware("permission:{$questionReadPermissions}");
         Route::get('questions/{id}', [\App\Domain\CBT\QuestionController::class, 'show'])->middleware("permission:{$questionReadPermissions}");
         Route::post('questions', [\App\Domain\CBT\QuestionController::class, 'store'])

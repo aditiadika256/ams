@@ -5,10 +5,12 @@ namespace App\Domain\CBT;
 use App\Domain\Gamification\PointService;
 use App\Http\Controllers\Controller;
 use App\Models\Question;
+use App\Models\QuestionBank;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -154,7 +156,7 @@ class QuestionController extends Controller
     {
         $validated = $request->validate([
             'context_id' => 'nullable|integer|exists:assessment_contexts,id',
-            'bank_id' => 'required|integer|exists:question_banks,id',
+            'bank_id' => 'required|integer|exists:question_banks,id,row_status,1',
             'stem' => 'required|string',
             'type' => 'required|string',
             'options' => 'nullable|array',
@@ -180,7 +182,11 @@ class QuestionController extends Controller
         $validated['score_weight'] = $validated['score_weight'] ?? 1.00;
         $validated['status'] = $validated['status'] ?? 'draft';
 
-        $question = Question::create($validated);
+        $question = DB::transaction(function () use ($validated): Question {
+            $this->lockActiveQuestionBank((int) $validated['bank_id']);
+
+            return Question::create($validated);
+        });
         $question->load('context:id,title,media_type');
 
         return response()->json([
@@ -260,7 +266,7 @@ class QuestionController extends Controller
 
         $validated = $request->validate([
             'context_id' => 'nullable|integer|exists:assessment_contexts,id',
-            'bank_id' => 'sometimes|required|integer|exists:question_banks,id',
+            'bank_id' => 'sometimes|required|integer|exists:question_banks,id,row_status,1',
             'stem' => 'sometimes|required|string',
             'type' => 'sometimes|required|string',
             'options' => 'nullable|array',
@@ -284,7 +290,13 @@ class QuestionController extends Controller
             );
         }
 
-        $question->update($validated);
+        DB::transaction(function () use ($question, $validated): void {
+            if (isset($validated['bank_id'])) {
+                $this->lockActiveQuestionBank((int) $validated['bank_id']);
+            }
+
+            $question->update($validated);
+        });
         $question->load('context:id,title,media_type');
 
         return response()->json([
@@ -292,6 +304,17 @@ class QuestionController extends Controller
             'message' => 'Question updated successfully',
             'data' => $question,
         ]);
+    }
+
+    private function lockActiveQuestionBank(int $bankId): void
+    {
+        $bank = QuestionBank::query()->lockForUpdate()->find($bankId);
+
+        if (! $bank || $bank->row_status !== 1) {
+            throw ValidationException::withMessages([
+                'bank_id' => 'The selected bank is archived and cannot receive new questions.',
+            ]);
+        }
     }
 
     /**

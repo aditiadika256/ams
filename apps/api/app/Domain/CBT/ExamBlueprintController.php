@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ExamPackage;
 use App\Models\ExamSection;
 use App\Models\Question;
+use App\Models\QuestionBank;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -134,12 +135,13 @@ class ExamBlueprintController extends Controller
             'sections.*.break_duration_seconds' => 'nullable|integer|min:0',
             'sections.*.section_timer_minutes' => 'nullable|integer|min:1',
             'sections.*.num_questions' => 'sometimes|integer|min:1',
-            'sections.*.bank_id' => 'required|integer|exists:question_banks,id',
+            'sections.*.bank_id' => 'required|integer|exists:question_banks,id,row_status,1',
             'sections.*.question_ids' => 'required|array|min:1',
             'sections.*.question_ids.*' => 'required|integer|distinct|exists:questions,id',
         ]);
 
         $blueprint = DB::transaction(function () use ($validated) {
+            $this->lockActiveBanks($validated['sections']);
             $this->validateSelectedQuestions($validated['sections']);
             $package = ExamPackage::create([
                 'name' => $validated['name'],
@@ -231,7 +233,7 @@ class ExamBlueprintController extends Controller
             'sections.*.break_duration_seconds' => 'nullable|integer|min:0',
             'sections.*.section_timer_minutes' => 'nullable|integer|min:1',
             'sections.*.num_questions' => 'sometimes|integer|min:1',
-            'sections.*.bank_id' => 'required_with:sections|integer|exists:question_banks,id',
+            'sections.*.bank_id' => 'required_with:sections|integer|exists:question_banks,id,row_status,1',
             'sections.*.question_ids' => 'required_with:sections|array|min:1',
             'sections.*.question_ids.*' => 'required|integer|distinct|exists:questions,id',
         ]);
@@ -243,6 +245,7 @@ class ExamBlueprintController extends Controller
                 ->findOrFail($package->id);
 
             if (isset($validated['sections'])) {
+                $this->lockActiveBanks($validated['sections']);
                 $this->validateSelectedQuestions($validated['sections']);
             }
 
@@ -260,6 +263,33 @@ class ExamBlueprintController extends Controller
             'message' => 'Blueprint updated successfully',
             'data' => $package,
         ]);
+    }
+
+    private function lockActiveBanks(array $sections): void
+    {
+        $bankIds = collect($sections)
+            ->pluck('bank_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->sort()
+            ->values();
+
+        $banks = QuestionBank::query()
+            ->whereIn('id', $bankIds)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id', 'row_status'])
+            ->keyBy('id');
+
+        foreach ($sections as $index => $section) {
+            $bank = $banks->get((int) $section['bank_id']);
+
+            if (! $bank || $bank->row_status !== 1) {
+                throw ValidationException::withMessages([
+                    "sections.{$index}.bank_id" => 'The selected bank is archived and cannot be assigned to a blueprint.',
+                ]);
+            }
+        }
     }
 
     private function validateSelectedQuestions(array $sections): void
