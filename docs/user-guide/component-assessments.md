@@ -36,17 +36,22 @@ Admin juga dapat mengaktifkan **Sistem Minus / Negative Marking** (misal: benar 
 
 ## 3. Langkah Merangkai Paket Blueprint
 
-1. Siapkan butir soal di menu **Question Bank**. Pilih bank saat membuat atau mengubah soal; soal baru berstatus **Draft** secara default.
-2. Ajukan soal untuk review dan pastikan soal yang akan dipakai berstatus **Disetujui (Approved)**. Blueprint hanya menampilkan soal aktif yang sudah disetujui.
-3. Buka **Programs & Components** $\rightarrow$ **Component Assessments** (`admin://view/component-assessments`) dan klik **Rancang Paket Blueprint**.
-4. Isi informasi paket: nama, durasi, visual mode, metode penilaian, negative marking, dan opsi **Acak Urutan Soal**. Jika pengacakan dimatikan, urutan soal mengikuti susunan yang dibuat pada setiap seksi.
-5. Untuk setiap **Sub-tes / Seksi Soal**:
+1. Buka menu **Question Bank** dan mulai tambah soal. Pada pilihan **Bank Soal**, pilih bank yang sudah ada atau pilih **Tambah bank soal baru…**. Isi nama, jenjang, dan mata pelajaran; setelah disimpan, bank baru langsung terpilih untuk soal yang sedang dibuat.
+   - Gunakan **Kelola Bank** untuk mengubah nama, jenjang, atau mata pelajaran. Bank yang tidak diperlukan dapat **diarsipkan**; arsip tidak menghapus soal dan bank masih dapat dipulihkan.
+   - Bank yang sedang dipakai oleh seksi blueprint aktif tidak dapat diarsipkan. Ubah blueprint tersebut terlebih dahulu.
+2. Lengkapi butir soal di bank tersebut. Soal baru berstatus **Draft** secara default.
+3. Ajukan soal untuk review dan pastikan soal yang akan dipakai berstatus **Disetujui (Approved)**. Blueprint hanya menampilkan soal aktif yang sudah disetujui.
+4. Buka **Programs & Components** $\rightarrow$ **Component Assessments** (`admin://view/component-assessments`) dan klik **Rancang Paket Blueprint**.
+5. Isi informasi paket: nama, durasi, visual mode, metode penilaian, negative marking, dan opsi **Acak Urutan Soal**. Jika pengacakan dimatikan, urutan soal mengikuti susunan yang dibuat pada setiap seksi.
+6. Untuk setiap **Sub-tes / Seksi Soal**:
    - Masukkan nama seksi dan pilih satu **Bank Soal**.
    - Klik **Pilih soal**, cari butir yang diperlukan, lalu centang soal Approved dari bank tersebut.
    - Susun urutan butir dengan tombol naik/turun; hapus atau tambahkan butir kapan saja.
    - Jumlah soal seksi dan total soal blueprint dihitung dari pilihan aktual, bukan angka yang diketik terpisah.
    - Pilih mode transisi: *Langsung Lanjut* atau *Jeda Terjadwal*.
-6. Tambahkan, hapus, dan susun urutan seksi menggunakan kontrol pada builder. Setiap seksi wajib memiliki bank dan minimal satu soal Approved sebelum blueprint dapat disimpan.
-7. Klik **Simpan Blueprint**. Saat ujian dibuat dari blueprint, sistem memakai butir yang terpilih; soal lain di bank tidak ikut otomatis.
+7. Tambahkan, hapus, dan susun urutan seksi menggunakan kontrol pada builder. Setiap seksi wajib memiliki bank dan minimal satu soal Approved sebelum blueprint dapat disimpan.
+8. Klik **Simpan Blueprint**. Saat ujian dibuat dari blueprint, sistem memakai butir yang terpilih; soal lain di bank tidak ikut otomatis.
 
 Blueprint lama yang belum mempunyai daftar soal pilihan tetap menggunakan perilaku pemilihan bank yang lama sampai diedit. Saat mengeditnya, lengkapi setiap seksi dengan bank dan soal Approved sebelum menyimpan.
+
+Bank yang diarsipkan tidak tersedia untuk soal atau blueprint baru, tetapi soal dan relasi historis tetap dipertahankan. Pulihkan bank dari **Kelola Bank** bila akan digunakan kembali.

@@ -97,6 +97,9 @@ graph TD
     - Context mendukung teks kaya (Markdown, HTML, rumus TeX/LaTeX via KaTeX, dan sisipan gambar/audio).
     - Butir soal (*Question*) dapat ditautkan ke satu `context_id` (relasi 1-to-N).
     - Soal ditempatkan pada satu `bank_id`; form admin menyediakan pilihan bank yang tersedia.
+    - Pada pilihan bank di form Question Bank, admin dengan permission `assessment-question.create` dapat menambah bank baru (nama, jenjang, mata pelajaran); setelah tersimpan, bank langsung terpilih untuk soal yang sedang dibuat.
+    - Admin dengan permission update dapat mengubah metadata bank; admin dengan permission delete dapat mengarsipkan dan memulihkan bank. Arsip mempertahankan soal serta relasi historis dan ditolak selama bank dipakai seksi blueprint aktif.
+    - Bank arsip dikecualikan dari pilihan untuk soal atau blueprint baru sampai dipulihkan.
     - API baca dan perubahan soal memakai permission `assessment-question.*`; autentikasi saja tidak memberi hak pengelolaan, dan status `Approved` hanya dapat ditetapkan oleh role dengan hak review (`assessment-question.review` atau fallback `manage_learning_content`).
     - Tersedia indikator estimasi waktu per soal (*estimated seconds*) dan tingkat kesulitan (Mudah, Sedang, Sulit, HOTS).
 - **Story 1.2**: Sebagai *Mentor*, saya ingin memasukkan usulan soal ke Bank Soal dengan status review agar saya memperoleh Poin Gamifikasi saat soal disetujui.

@@ -4,6 +4,47 @@ Spesifikasi endpoint backend untuk perakitan paket ujian (*Exam Package Blueprin
 
 ---
 
+## 0. Question Banks (`/api/v1/assessment/question-banks`)
+
+Bank soal dibuat dari opsi **Tambah bank soal baru…** pada pilihan Bank Soal di form Question Bank. Endpoint ini mengembalikan bank yang sama untuk pemilihan saat mengisi soal dan saat menyusun seksi blueprint.
+
+### 0.1 List Question Banks
+- **URL**: `GET /api/v1/assessment/question-banks`
+- **Authentication**: Bearer Token (Sanctum)
+- **Permissions**: `assessment-question.view`, `assessment-question.create`, `assessment-blueprint.view`, `assessment-blueprint.manage`, `component-definition.view`, atau `manage_learning_content`
+- **Query**: `include_archived=true` menyertakan bank yang diarsipkan; secara default hanya bank aktif yang dikembalikan.
+
+### 0.2 Create Question Bank
+- **URL**: `POST /api/v1/assessment/question-banks`
+- **Authentication**: Bearer Token (Sanctum)
+- **Permissions**: `assessment-question.create` atau `manage_learning_content`
+- **Request Body**:
+```json
+{
+  "name": "Bank Soal SNBT 2027",
+  "level": "sma",
+  "subject": "Penalaran Umum"
+}
+```
+- `name`: required, string, maks. 255 karakter.
+- `level`: required, salah satu `sd`, `smp`, `sma`, `cpns`, `umum`.
+- `subject`: required, string, maks. 255 karakter.
+- **Response**: `201 Created` berisi bank baru (`id`, `name`, `level`, `subject`, `row_status`); UI langsung memilihnya untuk butir soal baru.
+
+### 0.3 Update Question Bank
+- **URL**: `PUT /api/v1/assessment/question-banks/{id}`
+- **Permissions**: `assessment-question.update` atau `manage_learning_content`
+- **Request Body**: field `name`, `level`, dan `subject` (aturan validasi sama seperti create).
+- **Response**: `200 OK`; hanya bank aktif yang dapat diedit.
+
+### 0.4 Archive and Restore
+- **Arsipkan**: `DELETE /api/v1/assessment/question-banks/{id}` dengan permission `assessment-question.delete` atau `manage_learning_content`.
+- Pengarsipan mengubah `row_status` menjadi `0`; soal dan relasi riwayat tidak dihapus. Bank yang masih dipakai seksi blueprint aktif ditolak dengan `409 Conflict`.
+- **Pulihkan**: `POST /api/v1/assessment/question-banks/{id}/restore` dengan permission yang sama.
+- Bank arsip tidak tampil pada daftar default dan tidak dapat dipakai untuk membuat atau memindahkan soal/seksi blueprint baru.
+
+---
+
 ## 1. Blueprint Packages (`/api/v1/assessment/blueprints`)
 
 ### 1.1 List Blueprints

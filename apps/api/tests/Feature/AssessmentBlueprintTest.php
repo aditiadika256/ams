@@ -11,6 +11,7 @@ use App\Models\ProgramAccess;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -42,12 +43,238 @@ function createAssessmentQuestion(QuestionBank $bank, string $stem, string $stat
 
 function grantAssessmentPermissions(User $user, string ...$permissions): void
 {
-    foreach ($permissions as $permission) {
-        Permission::findOrCreate($permission, 'web');
-    }
+    $permissionModels = collect($permissions)
+        ->map(fn (string $permission): Permission => Permission::findOrCreate($permission, 'web'));
 
-    $user->givePermissionTo($permissions);
+    $user->givePermissionTo($permissionModels);
 }
+
+test('question bank can be created by an authorized question author', function (): void {
+    $user = User::factory()->create();
+    grantAssessmentPermissions($user, 'assessment-question.create');
+    Sanctum::actingAs($user);
+
+    $this->postJson('/api/v1/assessment/question-banks', [
+        'name' => 'Bank Literasi',
+        'level' => 'sma',
+        'subject' => 'Bahasa Indonesia',
+    ])->assertCreated()
+        ->assertJsonPath('data.name', 'Bank Literasi')
+        ->assertJsonPath('data.level', 'sma')
+        ->assertJsonPath('data.subject', 'Bahasa Indonesia');
+
+    $bank = QuestionBank::query()->where('name', 'Bank Literasi')->firstOrFail();
+
+    $this->getJson('/api/v1/assessment/question-banks')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $bank->id);
+
+    expect(QuestionBank::query()->where('name', 'Bank Literasi')->count())->toBe(1);
+});
+
+test('question bank creation validates its required fields and permission', function (): void {
+    $user = User::factory()->create();
+    Sanctum::actingAs($user);
+
+    $this->postJson('/api/v1/assessment/question-banks', [])
+        ->assertForbidden();
+
+    $questionAuthor = User::factory()->create();
+    grantAssessmentPermissions($questionAuthor, 'assessment-question.create');
+    Sanctum::actingAs($questionAuthor);
+
+    $this->postJson('/api/v1/assessment/question-banks', [
+        'name' => '',
+        'level' => 'unsupported',
+        'subject' => '',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'level', 'subject']);
+});
+
+test('question banks can be edited by an authorized question editor', function (): void {
+    $user = User::factory()->create();
+    grantAssessmentPermissions($user, 'assessment-question.update');
+    Sanctum::actingAs($user);
+    $bank = createAssessmentBank('Bank Lama');
+
+    $this->putJson("/api/v1/assessment/question-banks/{$bank->id}", [
+        'name' => 'Bank Baru',
+        'level' => 'sma',
+        'subject' => 'Bahasa Indonesia',
+    ])->assertOk()
+        ->assertJsonPath('data.name', 'Bank Baru')
+        ->assertJsonPath('data.subject', 'Bahasa Indonesia');
+});
+
+test('question banks can be archived without deleting questions and restored later', function (): void {
+    $user = User::factory()->create();
+    grantAssessmentPermissions($user, 'assessment-question.view', 'assessment-question.delete', 'assessment-question.update');
+    Sanctum::actingAs($user);
+    $bank = createAssessmentBank('Bank Arsip');
+    $question = createAssessmentQuestion($bank, 'Soal tetap dipertahankan');
+
+    $this->deleteJson("/api/v1/assessment/question-banks/{$bank->id}")
+        ->assertOk();
+
+    expect(Question::query()->find($question->id))->not->toBeNull();
+    $this->getJson('/api/v1/assessment/question-banks')
+        ->assertOk()
+        ->assertJsonMissing(['id' => $bank->id]);
+    $this->getJson('/api/v1/assessment/question-banks?include_archived=1')
+        ->assertOk()
+        ->assertJsonPath('data.0.row_status', 0);
+
+    $this->postJson("/api/v1/assessment/question-banks/{$bank->id}/restore")
+        ->assertOk();
+    $this->getJson('/api/v1/assessment/question-banks')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $bank->id);
+});
+
+test('question banks used by active blueprint sections cannot be archived', function (): void {
+    $user = User::factory()->create();
+    grantAssessmentPermissions($user, 'assessment-question.delete');
+    Sanctum::actingAs($user);
+    $bank = createAssessmentBank('Bank Terpakai');
+    $package = ExamPackage::query()->create([
+        'name' => 'Blueprint aktif',
+        'level' => 'umum',
+        'duration_minutes' => 60,
+    ]);
+    ExamSection::query()->create([
+        'package_id' => $package->id,
+        'subject' => 'Bahasa',
+        'sort_order' => 1,
+        'num_questions' => 1,
+        'bank_id' => $bank->id,
+    ]);
+
+    $this->deleteJson("/api/v1/assessment/question-banks/{$bank->id}")
+        ->assertStatus(409);
+
+    expect($bank->fresh()->row_status)->toBe(1);
+});
+
+test('question banks referenced only by inactive blueprints can be archived', function (): void {
+    $user = User::factory()->create();
+    grantAssessmentPermissions($user, 'assessment-question.delete');
+    Sanctum::actingAs($user);
+    $bank = createAssessmentBank('Bank Blueprint Nonaktif');
+    $package = ExamPackage::query()->create([
+        'name' => 'Blueprint nonaktif',
+        'level' => 'umum',
+        'duration_minutes' => 60,
+        'row_status' => 0,
+    ]);
+    ExamSection::query()->create([
+        'package_id' => $package->id,
+        'subject' => 'Bahasa',
+        'sort_order' => 1,
+        'num_questions' => 1,
+        'bank_id' => $bank->id,
+    ]);
+
+    $this->deleteJson("/api/v1/assessment/question-banks/{$bank->id}")
+        ->assertOk();
+
+    expect($bank->fresh()->row_status)->toBe(0);
+});
+
+test('archived banks cannot be assigned to new questions or blueprint sections', function (): void {
+    $user = User::factory()->create();
+    grantAssessmentPermissions($user, 'assessment-question.create', 'assessment-blueprint.manage');
+    Sanctum::actingAs($user);
+    $bank = createAssessmentBank('Bank Arsip');
+    $approvedQuestion = createAssessmentQuestion($bank, 'Soal historis');
+    $bank->update(['row_status' => 0]);
+
+    $this->postJson('/api/v1/assessment/questions', [
+        'bank_id' => $bank->id,
+        'stem' => 'Soal baru pada bank arsip',
+        'type' => QuestionType::SingleChoice->value,
+        'options' => ['A' => 'Pilihan'],
+        'answer_key' => ['A'],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('bank_id');
+
+    $this->postJson('/api/v1/assessment/blueprints', [
+        'name' => 'Blueprint bank arsip',
+        'duration_minutes' => 60,
+        'sections' => [[
+            'subject' => 'Bahasa',
+            'bank_id' => $bank->id,
+            'question_ids' => [$approvedQuestion->id],
+        ]],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('sections.0.bank_id');
+});
+
+test('question creation rechecks bank status after request validation', function (): void {
+    $user = User::factory()->create();
+    grantAssessmentPermissions($user, 'assessment-question.create');
+    Sanctum::actingAs($user);
+    $bank = createAssessmentBank('Bank berubah saat request');
+    $bankChangedAfterValidation = false;
+
+    DB::listen(function (QueryExecuted $query) use ($bank, &$bankChangedAfterValidation): void {
+        if (
+            ! $bankChangedAfterValidation
+            && str_starts_with(strtolower($query->sql), 'select')
+            && str_contains($query->sql, 'question_banks')
+            && str_contains($query->sql, 'row_status')
+        ) {
+            $bankChangedAfterValidation = true;
+            DB::table('question_banks')->where('id', $bank->id)->update(['row_status' => 0]);
+        }
+    });
+
+    $this->postJson('/api/v1/assessment/questions', [
+        'bank_id' => $bank->id,
+        'stem' => 'Soal yang tidak boleh masuk',
+        'type' => QuestionType::SingleChoice->value,
+        'options' => ['A' => 'Pilihan'],
+        'answer_key' => ['A'],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('bank_id');
+
+    expect($bankChangedAfterValidation)->toBeTrue()
+        ->and(Question::query()->where('stem', 'Soal yang tidak boleh masuk')->exists())->toBeFalse();
+});
+
+test('blueprint creation rechecks bank status inside its transaction', function (): void {
+    $user = User::factory()->create();
+    grantAssessmentPermissions($user, 'assessment-blueprint.manage');
+    Sanctum::actingAs($user);
+    $bank = createAssessmentBank('Bank berubah saat blueprint dibuat');
+    $question = createAssessmentQuestion($bank, 'Soal blueprint');
+    $bankChangedAfterValidation = false;
+
+    DB::listen(function (QueryExecuted $query) use ($bank, &$bankChangedAfterValidation): void {
+        if (
+            ! $bankChangedAfterValidation
+            && str_starts_with(strtolower($query->sql), 'select')
+            && str_contains($query->sql, 'question_banks')
+            && str_contains($query->sql, 'row_status')
+        ) {
+            $bankChangedAfterValidation = true;
+            DB::table('question_banks')->where('id', $bank->id)->update(['row_status' => 0]);
+        }
+    });
+
+    $this->postJson('/api/v1/assessment/blueprints', [
+        'name' => 'Blueprint dengan bank yang baru diarsipkan',
+        'duration_minutes' => 60,
+        'sections' => [[
+            'subject' => 'Bahasa',
+            'bank_id' => $bank->id,
+            'question_ids' => [$question->id],
+        ]],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('sections.0.bank_id');
+
+    expect($bankChangedAfterValidation)->toBeTrue()
+        ->and(ExamPackage::query()->where('name', 'Blueprint dengan bank yang baru diarsipkan')->exists())->toBeFalse();
+});
 
 test('question bank options can be listed and new questions are assigned to a selected bank', function (): void {
     $user = User::factory()->create();
