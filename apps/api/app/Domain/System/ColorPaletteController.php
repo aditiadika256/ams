@@ -28,12 +28,8 @@ class ColorPaletteController extends Controller
      */
     public function index(): JsonResponse
     {
-        try {
-            $palettes = ColorPalette::all()->map(fn($p) => $p->toFrontend());
-            return response()->json($palettes);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
-        }
+        $palettes = ColorPalette::all()->map(fn($p) => $p->toFrontend());
+        return response()->json($palettes);
     }
 
     /**
@@ -47,19 +43,15 @@ class ColorPaletteController extends Controller
      */
     public function active(): JsonResponse
     {
-        try {
-            $palette = ColorPalette::getActiveCached();
+        $palette = ColorPalette::getActiveCached();
 
-            if (! $palette) {
-                return response()->json(['error' => 'No palettes found'], 404);
-            }
-
-            return response()
-                ->json($palette)
-                ->header('Cache-Control', 'no-cache, must-revalidate');
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+        if (! $palette) {
+            return response()->json(['error' => 'No palettes found'], 404);
         }
+
+        return response()
+            ->json($palette)
+            ->header('Cache-Control', 'no-cache, must-revalidate');
     }
 
     /**
@@ -178,8 +170,6 @@ class ColorPaletteController extends Controller
             return response()->json($palette->toFrontend(), 201);
         } catch (ValidationException $e) {
             return response()->json(['errors' => $e->errors()], 422);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 
@@ -201,8 +191,6 @@ class ColorPaletteController extends Controller
             return response()->json($palette->toFrontend());
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['error' => 'Palette not found'], 404);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 
@@ -325,8 +313,6 @@ class ColorPaletteController extends Controller
             return response()->json(['error' => 'Palette not found'], 404);
         } catch (ValidationException $e) {
             return response()->json(['errors' => $e->errors()], 422);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 
@@ -349,8 +335,6 @@ class ColorPaletteController extends Controller
             return response()->json($palette->toFrontend());
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['error' => 'Palette not found'], 404);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 
@@ -380,8 +364,6 @@ class ColorPaletteController extends Controller
             return response()->json(null, 204);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['error' => 'Palette not found'], 404);
-        } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
         }
     }
 }
