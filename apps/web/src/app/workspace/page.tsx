@@ -52,6 +52,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { CertificateModal } from '@/components/workspace/CertificateModal';
 import type { AccessStatus, WorkspaceAccess } from '@/types/workspace';
+import { WorkspaceMaterialsView } from '@/components/workspace/WorkspaceMaterialsView';
+import type { ProgramTag } from '@/types/sales';
 
 type WorkspaceTab = 'programs' | 'schedule' | 'materials';
 type FloatingPanelKey = 'A' | 'B' | 'C' | null;
@@ -316,6 +318,7 @@ function AccessCard({
 
 export default function WorkspacePage() {
   const { isAuthenticated, user } = useAuthStore();
+  const restore = useWorkspaceStore((state) => state.restore);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('programs');
 
   // All enrollments (active + archived) & indexed tags from API
@@ -636,8 +639,13 @@ export default function WorkspacePage() {
   };
 
   const handleRestore = async (id: number) => {
-    try { await restore(id); alertActions.success('Kartu dipulihkan', 'Enrollment kembali tampil di Workspace utama.'); }
-    catch { alertActions.error('Gagal memulihkan', 'Kartu Workspace tidak dapat dipulihkan.'); }
+    try {
+      await restore(id);
+      alertActions.success('Kartu dipulihkan', 'Enrollment kembali tampil di Workspace utama.');
+      void fetchAllData();
+    } catch {
+      alertActions.error('Gagal memulihkan', 'Kartu Workspace tidak dapat dipulihkan.');
+    }
   };
 
   const isMentorRole = Boolean(
@@ -827,6 +835,8 @@ export default function WorkspacePage() {
                     <X className="size-3 opacity-60" />
                   </button>
                 )}
+              </div>
+            </div>
 
             {error && (
               <div

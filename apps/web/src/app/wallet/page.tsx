@@ -35,7 +35,13 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -55,24 +61,7 @@ import {
 } from '@/components/ui/select';
 import { ViewToggle, type ViewMode } from '@/components/ui/view-toggle';
 import { MentorHonorSection } from '@/components/wallet/MentorHonorSection';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import { PageLoader } from '@/components/ui/loaders';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { ViewToggle, type ViewMode } from '@/components/ui/view-toggle';
 import { apiClient } from '@/lib/api';
 import { getErrorMessage } from '@/lib/get-error-message';
 import {
@@ -159,13 +148,7 @@ function renderStatusIcon(status: WalletTxStatus) {
 
 export default function WalletPage() {
   const { isAuthenticated, isLoading: authLoading, user } = useAuthStore();
-  const [data, setData] = useState<{
-    has_pin: boolean;
-    is_pin_locked: boolean;
-    student_wallet: { id: number; balance: string; pending_balance: string };
-    mentor_wallet: { id: number; balance: string; pending_balance: string };
-    recent_transactions: any[];
-  } | null>(null);
+  const [data, setData] = useState<WalletResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   // Collapsible Wallet Info & Terms
@@ -356,14 +339,119 @@ export default function WalletPage() {
     });
   }, [data]);
 
-  const studentBalance = Number(data?.student_wallet?.balance ?? 0);
-  const mentorBalance = Number(data?.mentor_wallet?.balance ?? 0);
-  const mentorPending = Number(data?.mentor_wallet?.pending_balance ?? 0);
-  const totalBalance = mentorBalance;
-  const isMentor = Boolean(
-    user?.roles?.some((role) => role === 'mentor' || role === 'mentor_utama' || role === 'mentor_harian') ||
-      user?.mentor
-  );
+  const normalizedSearch = search.trim().toLocaleLowerCase('id-ID');
+
+  const filteredAndSorted = useMemo(() => {
+    const filtered = normalizedTxs.filter((tx) => {
+      if (categoryFilter !== 'all' && tx.category !== categoryFilter) return false;
+      if (statusFilter !== 'all' && tx.status !== statusFilter) return false;
+      if (!normalizedSearch) return true;
+      const catLabel = getWalletCategoryMeta(tx.category).label;
+      return [
+        tx.description,
+        tx.referenceCode,
+        catLabel,
+        tx.statusLabel,
+        String(tx.amount),
+        formatWalletDate(tx.createdAt),
+      ].some((value) => value.toLocaleLowerCase('id-ID').includes(normalizedSearch));
+    });
+
+    return [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'date_asc':
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case 'date_desc':
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+        case 'amount_desc':
+          return b.amount - a.amount;
+        case 'amount_asc':
+          return a.amount - b.amount;
+        case 'desc_asc':
+          return a.description.localeCompare(b.description, 'id-ID');
+        case 'desc_desc':
+          return b.description.localeCompare(a.description, 'id-ID');
+      }
+    });
+  }, [normalizedTxs, categoryFilter, statusFilter, normalizedSearch, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredAndSorted.length / perPage));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * perPage;
+  const endIndex = Math.min(startIndex + perPage, filteredAndSorted.length);
+  const paginatedTxs = filteredAndSorted.slice(startIndex, endIndex);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, categoryFilter, statusFilter, sortBy, perPage]);
+
+  const searchActive = Boolean(search.trim());
+  const hasAnyFilter =
+    searchActive || categoryFilter !== 'all' || statusFilter !== 'all' || sortBy !== 'date_desc';
+
+  const resetAllFilters = () => {
+    setSearch('');
+    setCategoryFilter('all');
+    setStatusFilter('all');
+    setSortBy('date_desc');
+    setOpenPanel(null);
+  };
+
+  const toggleColumnSort = (column: 'date' | 'desc' | 'amount') => {
+    setSortBy((prev) => {
+      if (column === 'date') return prev === 'date_desc' ? 'date_asc' : 'date_desc';
+      if (column === 'amount') return prev === 'amount_desc' ? 'amount_asc' : 'amount_desc';
+      return prev === 'desc_asc' ? 'desc_desc' : 'desc_asc';
+    });
+  };
+
+  const renderSortIcon = (column: 'date' | 'desc' | 'amount') => {
+    const isAsc =
+      (column === 'date' && sortBy === 'date_asc') ||
+      (column === 'amount' && sortBy === 'amount_asc') ||
+      (column === 'desc' && sortBy === 'desc_asc');
+    const isDesc =
+      (column === 'date' && sortBy === 'date_desc') ||
+      (column === 'amount' && sortBy === 'amount_desc') ||
+      (column === 'desc' && sortBy === 'desc_desc');
+    if (isAsc) return <ChevronUp className="size-3.5 text-primary" />;
+    if (isDesc) return <ChevronDown className="size-3.5 text-primary" />;
+    return <ArrowUpDown className="size-3 opacity-50" />;
+  };
+
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(nextPage, totalPages));
+    setPage(clamped);
+    if (resultsRef.current) {
+      const top = resultsRef.current.getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="py-24">
+        <PageLoader text="Memuat dompet Anda..." />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4 px-4 py-16 text-center">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+          <Wallet className="size-7" />
+        </div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Dompet Saya</h1>
+        <p className="text-sm text-muted-foreground">
+          Silakan masuk terlebih dahulu untuk mengakses saldo terpadu, pengaturan PIN Wallet, dan riwayat mutasi lengkap Anda.
+        </p>
+        <Button asChild>
+          <Link href="/auth/login?redirect=/wallet">Masuk ke Akun</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 pb-44 pt-8 sm:px-6 md:pb-24 md:pt-12 lg:px-8">
@@ -681,54 +769,6 @@ export default function WalletPage() {
             </div>
           ) : (
             <>
-            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-              {data.recent_transactions.map((tx: any) => {
-                const isCredit = tx.type === 'credit';
-                return (
-                  <div key={tx.id} className="py-3.5 flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-full ${isCredit ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400' : 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400'}`}>
-                        {isCredit ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
-                      </div>
-
-                      <div className="space-y-1">
-                        <p className="line-clamp-2 text-sm font-semibold leading-snug text-foreground">
-                          {tx.description}
-                        </p>
-                        <p className="text-[11px] text-muted-foreground tabular-nums">
-                          {tx.referenceCode} · {formatWalletDate(tx.createdAt)}
-                        </p>
-                      </div>
-
-                      <div className="mt-auto flex items-end justify-between gap-2 border-t border-border pt-3">
-                        <div>
-                          <p className="text-[10px] text-muted-foreground">Nominal</p>
-                          <p
-                            className={`text-base font-bold tabular-nums ${
-                              isIn
-                                ? 'text-emerald-600 dark:text-emerald-400'
-                                : 'text-rose-600 dark:text-rose-400'
-                            }`}
-                          >
-                            {isIn ? '+' : '-'}
-                            {formatRupiah(tx.amount)}
-                          </p>
-                        </div>
-                        <Button asChild variant="outline" size="sm" className="h-8 rounded-lg text-xs">
-                          <Link href={`/wallet/${tx.id}`}>
-                            <ReceiptText className="mr-1.5 size-3.5" />
-                            Detail
-                          </Link>
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </div>
-        ) : (
-          <>
             {/* Desktop & Tablet Landscape Table */}
             <div className="hidden overflow-hidden rounded-2xl border border-border bg-card md:block">
               <div className="overflow-x-auto">
@@ -967,7 +1007,8 @@ export default function WalletPage() {
               Tarik Honor ke Rekening
             </DialogTitle>
             <DialogDescription>
-              Khusus akun Mentor.               Saldo tersedia: <strong>{currency(totalBalance)}</strong> (minimal Rp10.000).
+              Khusus akun Mentor. Saldo tersedia:{' '}
+              <strong>{formatRupiah(totalBalance)}</strong> (minimal Rp10.000).
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3 py-2 text-sm">
