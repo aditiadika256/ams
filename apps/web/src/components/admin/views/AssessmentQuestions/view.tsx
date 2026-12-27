@@ -32,6 +32,8 @@ import { apiService } from '@/lib/api';
 
 export interface QuestionItem {
   id: number;
+  bank_id: number;
+  bank?: { id: number; name: string } | null;
   context_id?: number | null;
   context?: { id: number; title: string; media_type?: string | null } | null;
   stem: string;
@@ -56,7 +58,10 @@ export interface QuestionItem {
 export default function AssessmentQuestionsView() {
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
   const [contexts, setContexts] = useState<Array<{ id: number; title: string }>>([]);
+  const [banks, setBanks] = useState<Array<{ id: number; name: string; level: string; subject: string }>>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isBanksLoading, setIsBanksLoading] = useState(true);
+  const [bankLoadError, setBankLoadError] = useState('');
 
   // Filters
   const [search, setSearch] = useState('');
@@ -69,6 +74,7 @@ export default function AssessmentQuestionsView() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [stem, setStem] = useState('');
+  const [bankId, setBankId] = useState<number | ''>('');
   const [contextId, setContextId] = useState<number |''>('');
   const [type, setType] = useState('single');
   const [difficulty, setDifficulty] = useState<'easy' |'medium' |'hard' |'hots'>('medium');
@@ -95,6 +101,7 @@ export default function AssessmentQuestionsView() {
   ]);
   const [correctKey, setCorrectKey] = useState('A');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const fetchQuestions = async () => {
     setIsLoading(true);
@@ -127,8 +134,25 @@ export default function AssessmentQuestionsView() {
     }
   };
 
+  const fetchQuestionBanks = async () => {
+    setIsBanksLoading(true);
+    try {
+      const res = await apiService.assessment.getQuestionBanks();
+      const availableBanks = res?.data ?? [];
+      setBanks(availableBanks);
+      setBankId((current) => current || availableBanks[0]?.id || '');
+      setBankLoadError('');
+    } catch (error) {
+      console.error(error);
+      setBankLoadError('Daftar bank soal gagal dimuat.');
+    } finally {
+      setIsBanksLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchContexts();
+    fetchQuestionBanks();
   }, []);
 
   useEffect(() => {
@@ -140,7 +164,9 @@ export default function AssessmentQuestionsView() {
 
   const handleOpenCreate = () => {
     setEditingId(null);
+    setFormError('');
     setStem('');
+    setBankId(banks[0]?.id ?? '');
     setContextId('');
     setType('single');
     setDifficulty('medium');
@@ -161,7 +187,9 @@ export default function AssessmentQuestionsView() {
 
   const handleOpenEdit = (q: QuestionItem) => {
     setEditingId(q.id);
+    setFormError('');
     setStem(q.stem);
+    setBankId(q.bank_id);
     setContextId(q.context_id ?? '');
     setType(q.type);
     setDifficulty(q.difficulty);
@@ -194,10 +222,16 @@ export default function AssessmentQuestionsView() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stem.trim()) return;
+    if (!bankId) {
+      setFormError('Pilih bank soal sebelum menyimpan.');
+      return;
+    }
 
     setIsSubmitting(true);
+    setFormError('');
     try {
       const payload: any = {
+        bank_id: Number(bankId),
         context_id: contextId ? Number(contextId) : null,
         stem: stem.trim(),
         type,
@@ -223,6 +257,7 @@ export default function AssessmentQuestionsView() {
       fetchQuestions();
     } catch (err) {
       console.error(err);
+      setFormError('Soal gagal disimpan. Periksa isian dan coba lagi.');
     } finally {
       setIsSubmitting(false);
     }
@@ -475,6 +510,7 @@ export default function AssessmentQuestionsView() {
                     <span className="text-xs font-semibold text-primary">#{idx + 1}</span>
                     {getStatusBadge(q.status, q.points_rewarded)}
                     {getDifficultyBadge(q.difficulty)}
+                    {q.bank && <Badge variant="outline" className="text-[10px]">{q.bank.name}</Badge>}
                     <Badge variant="secondary" className="text-[10px] uppercase font-mono">
                       {q.type}
                     </Badge>
@@ -577,7 +613,40 @@ export default function AssessmentQuestionsView() {
           </DialogHeader>
 
           <form onSubmit={handleSubmit} className="space-y-4 py-2">
+            {formError && (
+              <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                {formError}
+              </p>
+            )}
+            {bankLoadError && (
+              <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                {bankLoadError}
+              </p>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="q-bank" className="text-xs">
+                  Bank Soal <span className="text-destructive">*</span>
+                </Label>
+                <select
+                  id="q-bank"
+                  aria-label="Pilih bank soal"
+                  required
+                  disabled={isBanksLoading || banks.length === 0}
+                  value={bankId}
+                  onChange={(e) => setBankId(e.target.value ? Number(e.target.value) : '')}
+                  className="w-full h-10 rounded-xl border border-input bg-background px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-60"
+                >
+                  <option value="">
+                    {isBanksLoading ? 'Memuat bank soal…' : banks.length === 0 ? 'Belum ada bank soal' : 'Pilih bank soal'}
+                  </option>
+                  {banks.map((bank) => (
+                    <option key={bank.id} value={bank.id}>
+                      {bank.name} — {bank.subject}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="q-context" className="text-xs">
                   Tautkan ke Wacana Induk
@@ -776,7 +845,7 @@ export default function AssessmentQuestionsView() {
               </Button>
               <Button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || isBanksLoading || banks.length === 0}
                 className="w-full sm:w-auto text-xs min-h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
               >
                 {isSubmitting ? 'Menyimpan…' : editingId ? 'Perbarui Soal' :'Simpan Soal'}

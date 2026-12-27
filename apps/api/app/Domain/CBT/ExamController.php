@@ -18,6 +18,7 @@ use App\Support\Access\AssessmentAccessAuthorizer;
 use App\Support\CBT\QuestionScorer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -309,7 +310,7 @@ class ExamController extends Controller
         $this->authorizeAttempt($user, $attempt, true);
 
         // Check if answers already generated
-        $answers = $attempt->answers()->with('question')->get();
+        $answers = $attempt->answers()->with('question')->orderBy('id')->get();
 
         if ($answers->isEmpty()) {
             // Generate questions
@@ -619,18 +620,38 @@ class ExamController extends Controller
 
     private function generateQuestions(ExamAttempt $attempt)
     {
-        $package = $attempt->session->package;
-        $sections = $package->sections;
+        return DB::transaction(function () use ($attempt) {
+            $attempt = ExamAttempt::query()->lockForUpdate()->findOrFail($attempt->id);
+            $existingAnswers = $attempt->answers()->with('question')->orderBy('id')->get();
 
-        $generatedAnswers = collect([]);
+            if ($existingAnswers->isNotEmpty()) {
+                return $existingAnswers;
+            }
 
-        DB::transaction(function () use ($sections, $attempt, &$generatedAnswers) {
+            $package = $attempt->session->package;
+            $sections = $package->sections()->active()->get();
+            $generatedAnswers = collect([]);
+
             foreach ($sections as $section) {
-                // Simple random selection for now
-                $questions = Question::where('bank_id', $section->bank_id)
-                    ->inRandomOrder()
-                    ->limit($section->num_questions)
-                    ->get();
+                $questions = $section->questions()->lockForUpdate()->get();
+
+                if ($questions->isNotEmpty()) {
+                    if ($questions->contains(fn (Question $question) => $question->status !== 'approved' || $question->row_status !== 1 || $question->bank_id !== $section->bank_id)) {
+                        throw ValidationException::withMessages([
+                            'questions' => 'Blueprint ini memiliki soal yang tidak lagi aktif, Approved, atau berada di bank yang dipilih.',
+                        ]);
+                    }
+
+                    if ($package->randomize) {
+                        $questions = $questions->shuffle();
+                    }
+                } else {
+                    $questions = Question::query()
+                        ->where('bank_id', $section->bank_id)
+                        ->inRandomOrder()
+                        ->limit($section->num_questions)
+                        ->get();
+                }
 
                 foreach ($questions as $question) {
                     $ans = ExamAnswer::create([
@@ -644,9 +665,9 @@ class ExamController extends Controller
                     $generatedAnswers->push($ans);
                 }
             }
-        });
 
-        return $generatedAnswers;
+            return $generatedAnswers;
+        });
     }
 
     private function authorizeAttempt(User $user, ExamAttempt $attempt, bool $readOnly = false): void

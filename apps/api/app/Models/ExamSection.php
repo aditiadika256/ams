@@ -52,6 +52,7 @@ class ExamSection extends Model
         return $this->belongsToMany(Question::class, 'exam_section_questions', 'exam_section_id', 'question_id')
             ->withPivot(['sort_order', 'custom_weight', 'row_status'])
             ->withTimestamps()
+            ->wherePivot('row_status', 1)
             ->orderByPivot('sort_order');
     }
 
