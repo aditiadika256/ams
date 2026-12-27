@@ -53,7 +53,6 @@ Route::prefix('v1')->group(function () {
         Route::post('withdraw', [\App\Domain\Finance\WalletController::class, 'withdraw']);
     });
 
-
     Route::prefix('workspace')->middleware('auth:sanctum')->group(function () {
         Route::get('/', [\App\Domain\Workspace\WorkspaceController::class, 'index']);
         Route::get('accesses/{programAccess}', [\App\Domain\Workspace\WorkspaceController::class, 'show']);
@@ -83,16 +82,41 @@ Route::prefix('v1')->group(function () {
         Route::get('sessions/{session}/participants', \App\Domain\Learning\MentorSessionParticipantController::class);
     });
 
-
     // CBT Layer 1, 2, 4: Master Assessment, Blueprints, Live Proctoring & IRT Analysis
     Route::prefix('assessment')->middleware('auth:sanctum')->group(function () {
         Route::apiResource('contexts', \App\Domain\CBT\AssessmentContextController::class);
-        Route::post('questions/{id}/submit-review', [\App\Domain\CBT\QuestionController::class, 'submitReview']);
-        Route::post('questions/{id}/approve', [\App\Domain\CBT\QuestionController::class, 'approve']);
-        Route::post('questions/{id}/reject', [\App\Domain\CBT\QuestionController::class, 'reject']);
-        Route::post('questions/bulk-review', [\App\Domain\CBT\QuestionController::class, 'bulkReview']);
-        Route::apiResource('questions', \App\Domain\CBT\QuestionController::class);
-        Route::apiResource('blueprints', \App\Domain\CBT\ExamBlueprintController::class);
+        $questionReadPermissions = 'assessment-question.view|assessment-blueprint.view|assessment-blueprint.manage|component-definition.view|manage_learning_content';
+        $questionWriteFallback = '|manage_learning_content';
+        $blueprintReadPermissions = 'assessment-blueprint.view|component-definition.view|manage_learning_content';
+        $blueprintWritePermissions = 'assessment-blueprint.manage|manage_learning_content';
+
+        Route::get('question-banks', [\App\Domain\CBT\QuestionBankController::class, 'index'])
+            ->middleware('permission:assessment-question.view|assessment-question.create|assessment-blueprint.view|assessment-blueprint.manage|component-definition.view|manage_learning_content');
+        Route::get('questions', [\App\Domain\CBT\QuestionController::class, 'index'])->middleware("permission:{$questionReadPermissions}");
+        Route::get('questions/{id}', [\App\Domain\CBT\QuestionController::class, 'show'])->middleware("permission:{$questionReadPermissions}");
+        Route::post('questions', [\App\Domain\CBT\QuestionController::class, 'store'])
+            ->middleware('permission:assessment-question.create'.$questionWriteFallback);
+        Route::put('questions/{id}', [\App\Domain\CBT\QuestionController::class, 'update'])
+            ->middleware('permission:assessment-question.update'.$questionWriteFallback);
+        Route::patch('questions/{id}', [\App\Domain\CBT\QuestionController::class, 'update'])
+            ->middleware('permission:assessment-question.update'.$questionWriteFallback);
+        Route::delete('questions/{id}', [\App\Domain\CBT\QuestionController::class, 'destroy'])
+            ->middleware('permission:assessment-question.delete'.$questionWriteFallback);
+        Route::post('questions/{id}/submit-review', [\App\Domain\CBT\QuestionController::class, 'submitReview'])
+            ->middleware('permission:assessment-question.review'.$questionWriteFallback);
+        Route::post('questions/{id}/approve', [\App\Domain\CBT\QuestionController::class, 'approve'])
+            ->middleware('permission:assessment-question.review'.$questionWriteFallback);
+        Route::post('questions/{id}/reject', [\App\Domain\CBT\QuestionController::class, 'reject'])
+            ->middleware('permission:assessment-question.review'.$questionWriteFallback);
+        Route::post('questions/bulk-review', [\App\Domain\CBT\QuestionController::class, 'bulkReview'])
+            ->middleware('permission:assessment-question.review'.$questionWriteFallback);
+
+        Route::get('blueprints', [\App\Domain\CBT\ExamBlueprintController::class, 'index'])->middleware("permission:{$blueprintReadPermissions}");
+        Route::post('blueprints', [\App\Domain\CBT\ExamBlueprintController::class, 'store'])->middleware("permission:{$blueprintWritePermissions}");
+        Route::get('blueprints/{id}', [\App\Domain\CBT\ExamBlueprintController::class, 'show'])->middleware("permission:{$blueprintReadPermissions}");
+        Route::put('blueprints/{id}', [\App\Domain\CBT\ExamBlueprintController::class, 'update'])->middleware("permission:{$blueprintWritePermissions}");
+        Route::patch('blueprints/{id}', [\App\Domain\CBT\ExamBlueprintController::class, 'update'])->middleware("permission:{$blueprintWritePermissions}");
+        Route::delete('blueprints/{id}', [\App\Domain\CBT\ExamBlueprintController::class, 'destroy'])->middleware("permission:{$blueprintWritePermissions}");
 
         // Layer 4: Assessment Sessions, Proctor Assignments & Hybrid Roster
         Route::apiResource('sessions', \App\Domain\CBT\AssessmentSessionController::class);
@@ -302,9 +326,6 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-
-
-
     // Learning
     Route::prefix('learning')->middleware(['auth:sanctum', 'permission:view_dashboard_learning|manage_learning_content|program-content.view|program-content.manage'])->group(function () {
         // Mentors
@@ -414,7 +435,6 @@ Route::prefix('v1')->group(function () {
         // Database Manager Tools
         Route::get('../admin/database/metrics', [\App\Domain\System\DatabaseManagerController::class, 'metrics']);
         Route::post('../admin/database/execute', [\App\Domain\System\DatabaseManagerController::class, 'executeAction']);
-
 
         // Reports
         Route::get('reports/custom', [\App\Domain\Finance\ReportController::class, 'custom'])->middleware('permission:view_finance_reports|finance-report.view');

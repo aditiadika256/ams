@@ -3,14 +3,12 @@
 namespace App\Domain\CBT;
 
 use App\Domain\Gamification\PointService;
-use App\Enums\QuestionType;
 use App\Http\Controllers\Controller;
 use App\Models\Question;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -22,6 +20,7 @@ class QuestionController extends Controller
     public function __construct(
         protected PointService $pointService
     ) {}
+
     /**
      * List all assessment questions with filter & search.
      */
@@ -37,6 +36,7 @@ class QuestionController extends Controller
             new OA\Parameter(name: 'difficulty', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['easy', 'medium', 'hard', 'hots'])),
             new OA\Parameter(name: 'type', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'status', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['draft', 'under_review', 'approved', 'revision_needed'])),
+            new OA\Parameter(name: 'bank_id', in: 'query', required: false, schema: new OA\Schema(type: 'integer')),
             new OA\Parameter(name: 'page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 1)),
             new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 15)),
         ],
@@ -57,35 +57,50 @@ class QuestionController extends Controller
     )]
     public function index(Request $request): JsonResponse
     {
+        $validated = $request->validate([
+            'bank_id' => 'sometimes|integer|exists:question_banks,id',
+            'search' => 'sometimes|string|max:255',
+            'context_id' => 'sometimes|integer|exists:assessment_contexts,id',
+            'difficulty' => 'sometimes|string|in:easy,medium,hard,hots',
+            'type' => 'sometimes|string|max:100',
+            'status' => 'sometimes|string|in:draft,under_review,approved,revision_needed',
+            'page' => 'sometimes|integer|min:1',
+            'per_page' => 'sometimes|integer|min:1|max:100',
+        ]);
+
         $query = Question::query()
             ->active()
-            ->with(['context:id,title,media_type']);
+            ->with(['context:id,title,media_type', 'bank:id,name']);
 
-        if ($request->filled('search')) {
-            $search = $request->query('search');
+        if (isset($validated['bank_id'])) {
+            $query->where('bank_id', $validated['bank_id']);
+        }
+
+        if (isset($validated['search'])) {
+            $search = $validated['search'];
             $query->where(function ($q) use ($search) {
                 $q->where('stem', 'ilike', "%{$search}%")
-                  ->orWhere('explanation', 'ilike', "%{$search}%");
+                    ->orWhere('explanation', 'ilike', "%{$search}%");
             });
         }
 
-        if ($request->filled('context_id')) {
-            $query->where('context_id', (int) $request->query('context_id'));
+        if (isset($validated['context_id'])) {
+            $query->where('context_id', $validated['context_id']);
         }
 
-        if ($request->filled('difficulty')) {
-            $query->where('difficulty', $request->query('difficulty'));
+        if (isset($validated['difficulty'])) {
+            $query->where('difficulty', $validated['difficulty']);
         }
 
-        if ($request->filled('type')) {
-            $query->where('type', $request->query('type'));
+        if (isset($validated['type'])) {
+            $query->where('type', $validated['type']);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->query('status'));
+        if (isset($validated['status'])) {
+            $query->where('status', $validated['status']);
         }
 
-        $perPage = (int) $request->query('per_page', 15);
+        $perPage = $validated['per_page'] ?? 15;
         $questions = $query->latest('id')->paginate($perPage);
 
         return response()->json([
@@ -113,8 +128,9 @@ class QuestionController extends Controller
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['stem', 'type'],
+                required: ['bank_id', 'stem', 'type'],
                 properties: [
+                    new OA\Property(property: 'bank_id', type: 'integer', example: 1),
                     new OA\Property(property: 'context_id', type: 'integer', nullable: true, example: 1),
                     new OA\Property(property: 'stem', type: 'string', example: 'Berapakah nilai $$x$$ jika $$2x + 4 = 10$$?'),
                     new OA\Property(property: 'type', type: 'string', example: 'single_choice'),
@@ -138,7 +154,7 @@ class QuestionController extends Controller
     {
         $validated = $request->validate([
             'context_id' => 'nullable|integer|exists:assessment_contexts,id',
-            'bank_id' => 'nullable|integer|exists:question_banks,id',
+            'bank_id' => 'required|integer|exists:question_banks,id',
             'stem' => 'required|string',
             'type' => 'required|string',
             'options' => 'nullable|array',
@@ -150,6 +166,13 @@ class QuestionController extends Controller
             'explanation' => 'nullable|string',
             'status' => 'nullable|string|in:draft,under_review,approved,revision_needed',
         ]);
+
+        if (($validated['status'] ?? 'draft') !== 'draft') {
+            abort_unless(
+                $request->user()->can('assessment-question.review') || $request->user()->can('manage_learning_content'),
+                403
+            );
+        }
 
         // Default fallbacks
         $validated['difficulty'] = $validated['difficulty'] ?? 'medium';
@@ -237,7 +260,7 @@ class QuestionController extends Controller
 
         $validated = $request->validate([
             'context_id' => 'nullable|integer|exists:assessment_contexts,id',
-            'bank_id' => 'nullable|integer|exists:question_banks,id',
+            'bank_id' => 'sometimes|required|integer|exists:question_banks,id',
             'stem' => 'sometimes|required|string',
             'type' => 'sometimes|required|string',
             'options' => 'nullable|array',
@@ -249,6 +272,17 @@ class QuestionController extends Controller
             'explanation' => 'nullable|string',
             'status' => 'nullable|string|in:draft,under_review,approved,revision_needed',
         ]);
+
+        if (
+            isset($validated['status'])
+            && $validated['status'] !== 'draft'
+            && $validated['status'] !== $question->status
+        ) {
+            abort_unless(
+                $request->user()->can('assessment-question.review') || $request->user()->can('manage_learning_content'),
+                403
+            );
+        }
 
         $question->update($validated);
         $question->load('context:id,title,media_type');

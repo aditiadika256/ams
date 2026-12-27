@@ -137,6 +137,10 @@ class MenuController extends Controller
             if ($user = $request->user('sanctum')) {
                 return $user;
             }
+        } catch (\Illuminate\Database\QueryException $e) {
+            if (str_contains($e->getMessage(), 'SQLSTATE[08')) {
+                throw $e;
+            }
         } catch (\Throwable) {
             // ignore
         }
@@ -144,6 +148,10 @@ class MenuController extends Controller
         try {
             if ($user = auth('sanctum')->user()) {
                 return $user;
+            }
+        } catch (\Illuminate\Database\QueryException $e) {
+            if (str_contains($e->getMessage(), 'SQLSTATE[08')) {
+                throw $e;
             }
         } catch (\Throwable) {
             // ignore
@@ -155,6 +163,10 @@ class MenuController extends Controller
                 $accessToken = \Laravel\Sanctum\PersonalAccessToken::findToken($token);
                 if ($accessToken && $accessToken->tokenable instanceof User) {
                     return $accessToken->tokenable;
+                }
+            } catch (\Illuminate\Database\QueryException $e) {
+                if (str_contains($e->getMessage(), 'SQLSTATE[08')) {
+                    throw $e;
                 }
             } catch (\Throwable) {
                 // ignore

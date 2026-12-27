@@ -96,6 +96,8 @@ graph TD
   - **Acceptance Criteria**:
     - Context mendukung teks kaya (Markdown, HTML, rumus TeX/LaTeX via KaTeX, dan sisipan gambar/audio).
     - Butir soal (*Question*) dapat ditautkan ke satu `context_id` (relasi 1-to-N).
+    - Soal ditempatkan pada satu `bank_id`; form admin menyediakan pilihan bank yang tersedia.
+    - API baca dan perubahan soal memakai permission `assessment-question.*`; autentikasi saja tidak memberi hak pengelolaan, dan status `Approved` hanya dapat ditetapkan oleh role dengan hak review (`assessment-question.review` atau fallback `manage_learning_content`).
     - Tersedia indikator estimasi waktu per soal (*estimated seconds*) dan tingkat kesulitan (Mudah, Sedang, Sulit, HOTS).
 - **Story 1.2**: Sebagai *Mentor*, saya ingin memasukkan usulan soal ke Bank Soal dengan status review agar saya memperoleh Poin Gamifikasi saat soal disetujui.
   - **Acceptance Criteria**:
@@ -105,8 +107,13 @@ graph TD
 - **Story 2.1**: Sebagai *Admin Akademik*, saya ingin merangkai blueprint paket ujian dengan visual mode spesifik dan pengaturan sub-tes berjeda (*intermission break*).
   - **Acceptance Criteria**:
     - Pilihan antarmuka pengerjaan: `Standard`, `CPNS (SKD/SKB)`, `UTBK/SNBT`, `AKM`, `OSN`, `OMI`.
+    - Setiap seksi memilih satu Question Bank dan dapat berisi beberapa soal aktif berstatus `Approved` dari bank tersebut; soal Draft, Under Review, atau Revision Needed tidak dapat dipilih.
+    - Butir soal terpilih tersimpan beserta urutannya; jumlah soal seksi dihitung dari pilihan aktual dan daftar yang sama dipakai saat membuat ujian.
+    - API baca dan perubahan blueprint menerapkan RBAC (`assessment-blueprint.view` / `assessment-blueprint.manage`); `component-definition.view` hanya memberi akses baca, dan permission `manage_learning_content` tetap didukung untuk kompatibilitas.
     - Struktur multi-seksi mendukung mode `Direct Continuous` (langsung lanjut) atau `Intermission Break` (jeda terhitung sebelum sub-tes berikutnya).
-    - Dukungan Drag & Drop untuk pengurutan seksi dan penentuan slot soal per sub-tes.
+    - Pengurutan seksi dan butir soal tersedia melalui kontrol naik/turun yang dapat diakses.
+    - Opsi pengacakan menentukan apakah urutan butir terpilih dipertahankan atau diacak per percobaan.
+    - Perubahan blueprint memperbarui seksi serta relasi soal secara atomik; seksi lama yang tidak lagi dipakai dinonaktifkan tanpa menghapus riwayat sesi.
 - **Story 2.2**: Sebagai *Admin Akademik*, saya ingin memilih metode penskoran (Same Weight, Custom Weight, Skala 1–5 TKP, atau IRT) serta aturan nilai minus (*negative marking*).
   - **Acceptance Criteria**:
     - Mode `Same Weight`: input nilai tunggal per soal.
