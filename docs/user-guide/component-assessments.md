@@ -3,6 +3,8 @@
 
 Modul **Component Assessments / Blueprint Builder** merupakan Layer 2 dari arsitektur CBT Arkanin. Modul ini digunakan oleh tim kurikulum dan pengajar untuk merangkai butir-butir soal dari Layer 1 (*Question Bank*) menjadi satu kesatuan paket ujian komprehensif dengan aturan navigasi, model visualisasi, dan formula penilaian tertentu.
 
+API mengikuti RBAC: pengelolaan soal memakai permission `assessment-question.*`, sedangkan perubahan blueprint membutuhkan `assessment-blueprint.manage`. Status Approved hanya dapat ditetapkan oleh role dengan hak review (`assessment-question.review` atau fallback `manage_learning_content`); `assessment-blueprint.view` atau `component-definition.view` memberi akses baca blueprint.
+
 ---
 
 ## 1. Visual Mode (Tampilan Ujian CBT)
@@ -34,20 +36,17 @@ Admin juga dapat mengaktifkan **Sistem Minus / Negative Marking** (misal: benar 
 
 ## 3. Langkah Merangkai Paket Blueprint
 
-1. Buka menu **Programs & Components** $\rightarrow$ **Component Assessments** (`admin://view/component-assessments`).
-2. Klik tombol **+ Buat Blueprint Baru**.
-3. Isi informasi dasar paket:
-   - **Nama Blueprint**: misal *Simulasi SKD CPNS 2026 Gelombang 1*.
-   - **Tingkat Kesulitan**: Pemula, Menengah, Mahir, atau Semua Level.
-   - **Durasi Total**: misal *100 Menit*.
-   - **Pilih Mode Visual**: Pilih mode CAT yang sesuai.
-   - **Pilih Metode Penilaian**: Tentukan bobot atau skala bertingkat.
-   - **Acak Urutan Soal**: Aktifkan toggle jika urutan soal ingin diacak per siswa.
-4. Tambahkan **Sub-tes (Exam Sections)**:
-   - Klik **+ Tambah Sub-tes**.
-   - Masukkan nama sub-tes (misal *TWK*, *TIU*, *TKP*).
-   - Tentukan **Mode Transisi**:
-     - *Lanjut Otomatis (Continuous)*: Siswa langsung melanjutkan ke sub-tes berikutnya tanpa jeda.
-     - *Jeda Istirahat (Intermission Break)*: Siswa diberi jeda istirahat terukur (misal 180 detik) sebelum sub-tes berikutnya dapat dibuka.
-   - Tentukan **Timer Khusus Sub-tes (Opsional)**: Membatasi pengerjaan hanya untuk sub-tes tersebut.
-5. Klik **Simpan Blueprint**. Blueprint siap dihubungkan ke silabus program belajar.
+1. Siapkan butir soal di menu **Question Bank**. Pilih bank saat membuat atau mengubah soal; soal baru berstatus **Draft** secara default.
+2. Ajukan soal untuk review dan pastikan soal yang akan dipakai berstatus **Disetujui (Approved)**. Blueprint hanya menampilkan soal aktif yang sudah disetujui.
+3. Buka **Programs & Components** $\rightarrow$ **Component Assessments** (`admin://view/component-assessments`) dan klik **Rancang Paket Blueprint**.
+4. Isi informasi paket: nama, durasi, visual mode, metode penilaian, negative marking, dan opsi **Acak Urutan Soal**. Jika pengacakan dimatikan, urutan soal mengikuti susunan yang dibuat pada setiap seksi.
+5. Untuk setiap **Sub-tes / Seksi Soal**:
+   - Masukkan nama seksi dan pilih satu **Bank Soal**.
+   - Klik **Pilih soal**, cari butir yang diperlukan, lalu centang soal Approved dari bank tersebut.
+   - Susun urutan butir dengan tombol naik/turun; hapus atau tambahkan butir kapan saja.
+   - Jumlah soal seksi dan total soal blueprint dihitung dari pilihan aktual, bukan angka yang diketik terpisah.
+   - Pilih mode transisi: *Langsung Lanjut* atau *Jeda Terjadwal*.
+6. Tambahkan, hapus, dan susun urutan seksi menggunakan kontrol pada builder. Setiap seksi wajib memiliki bank dan minimal satu soal Approved sebelum blueprint dapat disimpan.
+7. Klik **Simpan Blueprint**. Saat ujian dibuat dari blueprint, sistem memakai butir yang terpilih; soal lain di bank tidak ikut otomatis.
+
+Blueprint lama yang belum mempunyai daftar soal pilihan tetap menggunakan perilaku pemilihan bank yang lama sampai diedit. Saat mengeditnya, lengkapi setiap seksi dengan bank dan soal Approved sebelum menyimpan.

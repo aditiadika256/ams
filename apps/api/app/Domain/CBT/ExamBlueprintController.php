@@ -5,9 +5,12 @@ namespace App\Domain\CBT;
 use App\Http\Controllers\Controller;
 use App\Models\ExamPackage;
 use App\Models\ExamSection;
+use App\Models\Question;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -124,18 +127,20 @@ class ExamBlueprintController extends Controller
             'duration_minutes' => 'required|integer|min:1',
             'randomize' => 'nullable|boolean',
             'show_result_mode' => 'nullable|string|in:immediate,after',
-            'sections' => 'nullable|array',
+            'sections' => 'required|array|min:1',
             'sections.*.subject' => 'required_with:sections|string|max:150',
-            'sections.*.sort_order' => 'nullable|integer',
+            'sections.*.sort_order' => 'nullable|integer|min:1',
             'sections.*.transition_mode' => 'nullable|string|in:direct_continuous,intermission_break',
-            'sections.*.break_duration_seconds' => 'nullable|integer',
-            'sections.*.section_timer_minutes' => 'nullable|integer',
-            'sections.*.num_questions' => 'nullable|integer',
-            'sections.*.bank_id' => 'nullable|integer|exists:question_banks,id',
-            'sections.*.question_ids' => 'nullable|array',
+            'sections.*.break_duration_seconds' => 'nullable|integer|min:0',
+            'sections.*.section_timer_minutes' => 'nullable|integer|min:1',
+            'sections.*.num_questions' => 'sometimes|integer|min:1',
+            'sections.*.bank_id' => 'required|integer|exists:question_banks,id',
+            'sections.*.question_ids' => 'required|array|min:1',
+            'sections.*.question_ids.*' => 'required|integer|distinct|exists:questions,id',
         ]);
 
         $blueprint = DB::transaction(function () use ($validated) {
+            $this->validateSelectedQuestions($validated['sections']);
             $package = ExamPackage::create([
                 'name' => $validated['name'],
                 'visual_mode' => $validated['visual_mode'] ?? 'standard',
@@ -147,30 +152,9 @@ class ExamBlueprintController extends Controller
                 'show_result_mode' => $validated['show_result_mode'] ?? 'after',
             ]);
 
-            if (! empty($validated['sections'])) {
-                foreach ($validated['sections'] as $index => $secData) {
-                    $section = ExamSection::create([
-                        'package_id' => $package->id,
-                        'subject' => $secData['subject'],
-                        'sort_order' => $secData['sort_order'] ?? ($index + 1),
-                        'transition_mode' => $secData['transition_mode'] ?? 'direct_continuous',
-                        'break_duration_seconds' => $secData['break_duration_seconds'] ?? 0,
-                        'section_timer_minutes' => $secData['section_timer_minutes'] ?? null,
-                        'num_questions' => $secData['num_questions'] ?? count($secData['question_ids'] ?? []),
-                        'bank_id' => $secData['bank_id'] ?? 1,
-                    ]);
+            $this->syncSections($package, $validated['sections']);
 
-                    if (! empty($secData['question_ids'])) {
-                        $syncData = [];
-                        foreach ($secData['question_ids'] as $qOrder => $qId) {
-                            $syncData[$qId] = ['sort_order' => $qOrder + 1];
-                        }
-                        $section->questions()->sync($syncData);
-                    }
-                }
-            }
-
-            return $package->load(['sections.questions']);
+            return $package->load(['sections' => fn ($query) => $query->active()->with('questions')]);
         });
 
         return response()->json([
@@ -239,15 +223,100 @@ class ExamBlueprintController extends Controller
             'duration_minutes' => 'sometimes|required|integer|min:1',
             'randomize' => 'nullable|boolean',
             'show_result_mode' => 'nullable|string|in:immediate,after',
+            'sections' => 'sometimes|required|array|min:1',
+            'sections.*.id' => "sometimes|integer|exists:exam_sections,id,package_id,{$package->id},row_status,1",
+            'sections.*.subject' => 'required_with:sections|string|max:150',
+            'sections.*.sort_order' => 'nullable|integer|min:1',
+            'sections.*.transition_mode' => 'nullable|string|in:direct_continuous,intermission_break',
+            'sections.*.break_duration_seconds' => 'nullable|integer|min:0',
+            'sections.*.section_timer_minutes' => 'nullable|integer|min:1',
+            'sections.*.num_questions' => 'sometimes|integer|min:1',
+            'sections.*.bank_id' => 'required_with:sections|integer|exists:question_banks,id',
+            'sections.*.question_ids' => 'required_with:sections|array|min:1',
+            'sections.*.question_ids.*' => 'required|integer|distinct|exists:questions,id',
         ]);
 
-        $package->update($validated);
+        $package = DB::transaction(function () use ($package, $validated) {
+            $package = ExamPackage::query()
+                ->active()
+                ->lockForUpdate()
+                ->findOrFail($package->id);
+
+            if (isset($validated['sections'])) {
+                $this->validateSelectedQuestions($validated['sections']);
+            }
+
+            $package->update(Arr::except($validated, ['sections']));
+
+            if (isset($validated['sections'])) {
+                $this->syncSections($package, $validated['sections']);
+            }
+
+            return $package->load(['sections' => fn ($query) => $query->active()->with('questions')]);
+        });
 
         return response()->json([
             'success' => true,
             'message' => 'Blueprint updated successfully',
-            'data' => $package->load('sections'),
+            'data' => $package,
         ]);
+    }
+
+    private function validateSelectedQuestions(array $sections): void
+    {
+        foreach ($sections as $index => $section) {
+            $validQuestionIds = Question::query()
+                ->active()
+                ->lockForUpdate()
+                ->where('status', 'approved')
+                ->where('bank_id', $section['bank_id'])
+                ->whereIn('id', $section['question_ids'])
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            if (count($validQuestionIds) !== count($section['question_ids'])) {
+                throw ValidationException::withMessages([
+                    "sections.{$index}.question_ids" => 'Pilih hanya soal aktif berstatus Approved dari bank yang dipilih.',
+                ]);
+            }
+        }
+    }
+
+    private function syncSections(ExamPackage $package, array $sections): void
+    {
+        $existingSections = $package->sections()->active()->get()->keyBy('id');
+        $retainedIds = [];
+
+        foreach ($sections as $index => $sectionData) {
+            $section = isset($sectionData['id'])
+                ? $existingSections->get($sectionData['id'])
+                : null;
+
+            $section ??= new ExamSection(['package_id' => $package->id]);
+            $section->fill([
+                'subject' => $sectionData['subject'],
+                'sort_order' => $sectionData['sort_order'] ?? ($index + 1),
+                'transition_mode' => $sectionData['transition_mode'] ?? 'direct_continuous',
+                'break_duration_seconds' => $sectionData['break_duration_seconds'] ?? 0,
+                'section_timer_minutes' => $sectionData['section_timer_minutes'] ?? null,
+                'num_questions' => count($sectionData['question_ids']),
+                'bank_id' => $sectionData['bank_id'],
+                'row_status' => 1,
+            ])->save();
+
+            $retainedIds[] = $section->id;
+            $syncData = [];
+            foreach ($sectionData['question_ids'] as $questionOrder => $questionId) {
+                $syncData[$questionId] = ['sort_order' => $questionOrder + 1];
+            }
+            $section->questions()->sync($syncData);
+        }
+
+        $package->sections()
+            ->active()
+            ->whereNotIn('id', $retainedIds)
+            ->update(['row_status' => -1]);
     }
 
     /**
