@@ -12,8 +12,22 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter,
-  DialogHeader, DialogTitle, DialogTrigger,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { ViewToggle, type ViewMode } from '@/components/ui/view-toggle';
+import { MentorHonorSection } from '@/components/wallet/MentorHonorSection';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { PageLoader } from '@/components/ui/loaders';
 import { apiClient } from '@/lib/api';
@@ -30,7 +44,7 @@ function formatDate(iso: string): string {
 }
 
 export default function WalletPage() {
-  const { isAuthenticated, isLoading: authLoading } = useAuthStore();
+  const { isAuthenticated, isLoading: authLoading, user } = useAuthStore();
   const [data, setData] = useState<{
     has_pin: boolean;
     is_pin_locked: boolean;
@@ -132,6 +146,11 @@ export default function WalletPage() {
   const studentBalance = Number(data?.student_wallet?.balance ?? 0);
   const mentorBalance = Number(data?.mentor_wallet?.balance ?? 0);
   const mentorPending = Number(data?.mentor_wallet?.pending_balance ?? 0);
+  const totalBalance = mentorBalance;
+  const isMentor = Boolean(
+    user?.roles?.some((role) => role === 'mentor' || role === 'mentor_utama' || role === 'mentor_harian') ||
+      user?.mentor
+  );
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
@@ -330,6 +349,7 @@ export default function WalletPage() {
               <p>Belum ada transaksi mutasi di dompet Anda.</p>
             </div>
           ) : (
+            <>
             <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
               {data.recent_transactions.map((tx: any) => {
                 const isCredit = tx.type === 'credit';
@@ -355,9 +375,165 @@ export default function WalletPage() {
                 );
               })}
             </div>
-          )}
+            </>
+      )}
         </CardContent>
       </Card>
+
+      {/* Mentor Honor Recap & Digital Payslip (moved from Workspace Schedule) */}
+      {isMentor && <MentorHonorSection />}
+
+      {/* PIN Wallet Dialog */}
+      <Dialog open={pinModalOpen} onOpenChange={setPinModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="size-5 text-emerald-600 dark:text-emerald-400" />
+              {data?.has_pin ? 'Ubah PIN Wallet 6-Digit' : 'Atur PIN Wallet 6-Digit'}
+            </DialogTitle>
+            <DialogDescription>
+              PIN 6-digit ini khusus untuk otentikasi transaksi dan penarikan <strong>Saldo Wallet</strong> (terpisah dari PIN Poin).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2 py-2">
+            <Label htmlFor="wallet-new-pin">Masukkan 6 Digit Angka</Label>
+            <Input
+              id="wallet-new-pin"
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="••••••"
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
+              disabled={pinLoading}
+              autoFocus
+              className="h-11 text-center font-mono text-lg tracking-[0.4em]"
+            />
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={pinLoading}
+              onClick={() => {
+                setPinModalOpen(false);
+                setPinInput('');
+              }}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void handleSavePin()}
+              disabled={pinLoading || pinInput.length !== 6}
+            >
+              {pinLoading ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Menyimpan...
+                </>
+              ) : (
+                'Simpan PIN Wallet'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Withdraw Honor Dialog (Mentor Only) */}
+      <Dialog open={withdrawModalOpen} onOpenChange={setWithdrawModalOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Download className="size-5 text-emerald-600 dark:text-emerald-400" />
+              Tarik Honor ke Rekening
+            </DialogTitle>
+            <DialogDescription>
+              Khusus akun Mentor.               Saldo tersedia: <strong>{currency(totalBalance)}</strong> (minimal Rp10.000).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3 py-2 text-sm">
+            <div>
+              <Label htmlFor="w-amount">Nominal Penarikan (Rp)</Label>
+              <Input
+                id="w-amount"
+                type="number"
+                inputMode="numeric"
+                placeholder="Contoh: 150000"
+                value={withdrawAmount}
+                onChange={(e) => setWithdrawAmount(e.target.value)}
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="w-bank">Nama Bank</Label>
+                <Input
+                  id="w-bank"
+                  placeholder="BCA / Mandiri / BNI / BRI"
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="w-acc-num">Nomor Rekening</Label>
+                <Input
+                  id="w-acc-num"
+                  inputMode="numeric"
+                  placeholder="1234567890"
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="w-acc-name">Nama Pemilik Rekening</Label>
+              <Input
+                id="w-acc-name"
+                placeholder="Sesuai buku tabungan"
+                value={accountName}
+                onChange={(e) => setAccountName(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label htmlFor="w-pin">PIN Wallet (6 Digit)</Label>
+              <Input
+                id="w-pin"
+                type="password"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="••••••"
+                value={withdrawPin}
+                onChange={(e) => setWithdrawPin(e.target.value.replace(/\D/g, ''))}
+              />
+            </div>
+            <div>
+              <Label htmlFor="w-notes">Catatan (Opsional)</Label>
+              <Input
+                id="w-notes"
+                placeholder="Contoh: Pencairan honor sesi bulan ini"
+                value={withdrawNotes}
+                onChange={(e) => setWithdrawNotes(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button type="button" variant="ghost" onClick={() => setWithdrawModalOpen(false)}>
+              Batal
+            </Button>
+            <Button type="button" onClick={() => void handleWithdraw()} disabled={withdrawLoading}>
+              {withdrawLoading ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Memproses...
+                </>
+              ) : (
+                'Ajukan Penarikan'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </main>
   );
 }

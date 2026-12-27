@@ -59,6 +59,139 @@ const TopBar = () => {
   const { user, logout, isAuthenticated } = useAuthStore();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const [pointsBalance, setPointsBalance] = useState<number | null>(null);
+  const [expValue, setExpValue] = useState<number | null>(null);
+  const [rankTitle, setRankTitle] = useState<string | null>(null);
+  const [nextRankTitle, setNextRankTitle] = useState<string | null>(null);
+  const [nextRankMinExp, setNextRankMinExp] = useState<number | null>(null);
+  const [rankProgressPct, setRankProgressPct] = useState<number>(0);
+  const [activeMission, setActiveMission] = useState<{
+    id: number;
+    title: string;
+    category?: 'daily' | 'weekly' | 'milestone' | 'special';
+    progress: number;
+    target: number;
+    exp_reward: number;
+    point_reward?: number;
+    can_claim: boolean;
+  } | null>(null);
+  const [mobileStatsOpen, setMobileStatsOpen] = useState(false);
+  const [notchCenterX, setNotchCenterX] = useState<number | null>(null);
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobilePanelRef = useRef<HTMLDivElement | null>(null);
+  const logoRef = useRef<HTMLAnchorElement | null>(null);
+  const notchTrackRef = useRef<HTMLDivElement | null>(null);
+
+  const cartItems = useCartStore((s) => s.items);
+  const storeCartItems = useCartStore((s) => s.storeItems);
+  const setCartOpen = useCartStore((s) => s.setOpen);
+  const storeQty = storeCartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartCount = mounted ? cartItems.length + storeQty : 0;
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Close mobile pull-down panel on route change
+  useEffect(() => {
+    setMobileStatsOpen(false);
+  }, [pathname]);
+
+  // Close mobile pull-down panel on outside pointer or Escape key
+  useEffect(() => {
+    if (!mobileStatsOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (
+        mobileTriggerRef.current &&
+        mobileTriggerRef.current.contains(target)
+      ) {
+        return;
+      }
+      if (mobilePanelRef.current && mobilePanelRef.current.contains(target)) {
+        return;
+      }
+      setMobileStatsOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileStatsOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileStatsOpen]);
+
+  // Fetch wallet, points, and mission/EXP/rank data for authenticated user
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setWalletBalance(null);
+      setPointsBalance(null);
+      setExpValue(null);
+      setRankTitle(null);
+      setNextRankTitle(null);
+      setNextRankMinExp(null);
+      setRankProgressPct(0);
+      setActiveMission(null);
+      setMobileStatsOpen(false);
+      return;
+    }
+
+    let active = true;
+    Promise.allSettled([
+      apiClient.wallet.me(),
+      apiClient.points.me(),
+      apiClient.missions.me(),
+    ]).then(([walletRes, pointsRes, missionsRes]) => {
+      if (!active) return;
+      if (walletRes.status === 'fulfilled' && walletRes.value?.data) {
+        const w = walletRes.value.data;
+        const unifiedBalance =
+          w.total_balance !== undefined
+            ? Number(w.total_balance)
+            : Number(w.student_wallet?.balance ?? 0) +
+              Number(w.mentor_wallet?.balance ?? 0);
+        setWalletBalance(Number.isFinite(unifiedBalance) ? unifiedBalance : 0);
+      }
+      if (pointsRes.status === 'fulfilled' && typeof pointsRes.value?.data?.balance === 'number') {
+        setPointsBalance(pointsRes.value.data.balance);
+      }
+      if (missionsRes.status === 'fulfilled' && missionsRes.value?.data) {
+        const d = missionsRes.value.data;
+        setExpValue(typeof d.exp === 'number' ? d.exp : 0);
+        setRankTitle(d.current_rank?.title ?? 'Novice');
+        setNextRankTitle(d.next_rank?.title ?? null);
+        setNextRankMinExp(d.next_rank?.min_exp ?? null);
+        setRankProgressPct(typeof d.rank_progress_pct === 'number' ? d.rank_progress_pct : 0);
+        setActiveMission(d.active_mission ?? null);
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, pathname]);
+
+  const formattedWallet = useMemo(() => {
+    if (walletBalance === null) return '...';
+    return `Rp.${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(walletBalance)}`;
+  }, [walletBalance]);
+
+  const formattedPoints = useMemo(() => {
+    if (pointsBalance === null) return '...';
+    return pointsBalance.toLocaleString('id-ID');
+  }, [pointsBalance]);
+
+  const formattedExp = useMemo(() => {
+    if (expValue === null) return '...';
+    return expValue.toLocaleString('id-ID');
+  }, [expValue]);
 
   const { scrollY } = useScroll();
 
@@ -272,7 +405,220 @@ const TopBar = () => {
         </div>
 
         {/* Right side items */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Live Saldo, Point, Rank, EXP & Active Mission (Desktop) */}
+          {isAuthenticated && (
+            <div className="hidden md:flex items-center gap-1.5 shrink-0">
+              {/* Direct link to /saldo-dan-points */}
+              <Link
+                href="/saldo-dan-points"
+                title="Lihat Saldo & Poin"
+                className={cn(
+                  'inline-flex items-center gap-2 h-9 px-2.5 lg:px-3 rounded-xl border text-xs font-semibold tabular-nums transition-colors whitespace-nowrap shrink-0',
+                  pathname?.startsWith('/saldo-dan-points')
+                    ? 'border-amber-500/60 bg-amber-500/10 text-foreground'
+                    : 'border-border bg-muted/60 text-foreground hover:border-foreground/30 hover:bg-muted'
+                )}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Wallet className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>
+                    <span className="hidden lg:inline">Saldo </span>
+                    {formattedWallet}
+                  </span>
+                </span>
+                <span className="h-3.5 w-px bg-border" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-400">
+                  <Coins className="size-3.5 shrink-0" />
+                  <span>
+                    <span className="hidden lg:inline">Point </span>
+                    {formattedPoints}
+                  </span>
+                </span>
+              </Link>
+
+              {/* Complete Rank, EXP & Active Mission Dropdown (Desktop) */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Buka ringkasan Rank, EXP, dan Mission"
+                    className={cn(
+                      'relative inline-flex items-center gap-1.5 h-9 px-2.5 lg:px-3 rounded-xl border text-xs font-semibold tabular-nums transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      pathname?.startsWith('/missions')
+                        ? 'border-indigo-500/60 bg-indigo-500/10 text-foreground'
+                        : 'border-border bg-muted/60 text-foreground hover:border-foreground/30 hover:bg-muted'
+                    )}
+                  >
+                    <Swords className="size-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <span>{rankTitle || '...'}</span>
+                    <span className="hidden lg:inline h-3.5 w-px bg-border" aria-hidden="true" />
+                    <span className="hidden lg:inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+                      <Zap className="size-3 shrink-0" />
+                      {formattedExp} EXP
+                    </span>
+                    <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+                    {activeMission?.can_claim && (
+                      <span
+                        className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-background bg-emerald-500"
+                        aria-label="Ada misi siap diklaim"
+                      />
+                    )}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={10}
+                  className="w-[340px] p-2.5 border-border bg-popover text-popover-foreground space-y-2.5"
+                >
+                  {/* 1. Rank & EXP Hero Card -> /missions */}
+                  <Link
+                    href="/missions"
+                    className="block overflow-hidden rounded-xl bg-gradient-to-br from-indigo-950 via-zinc-900 to-amber-700 p-3.5 text-white transition-opacity hover:opacity-95"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                          <Swords className="size-3" /> Gelar Rank Saat Ini
+                        </p>
+                        <p className="mt-0.5 text-lg font-bold leading-tight">
+                          {rankTitle || 'Novice'}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 text-right tabular-nums backdrop-blur-sm">
+                        <p className="text-[10px] text-zinc-300 leading-none">EXP</p>
+                        <p className="mt-0.5 text-sm font-bold text-amber-300 leading-none">
+                          {formattedExp}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-3 space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-zinc-200 tabular-nums">
+                        <span>
+                          {nextRankTitle ? `Menuju ${nextRankTitle}` : 'Rank Tertinggi Tercapai'}
+                        </span>
+                        <span>
+                          {nextRankMinExp !== null && expValue !== null
+                            ? `kurang ${Math.max(0, nextRankMinExp - expValue).toLocaleString('id-ID')} EXP`
+                            : '100%'}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300"
+                          style={{ width: `${rankProgressPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </Link>
+
+                  {/* 2. Saldo & Point 2-Col Card -> /saldo-dan-points */}
+                  <Link
+                    href="/saldo-dan-points"
+                    className="grid grid-cols-2 divide-x divide-border rounded-xl border border-border bg-background/80 p-2.5 transition-colors hover:bg-muted"
+                  >
+                    <div className="pr-2.5">
+                      <p className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
+                        <Wallet className="size-3 text-emerald-600 dark:text-emerald-400" />
+                        Saldo Wallet
+                      </p>
+                      <p className="mt-0.5 text-xs font-bold tabular-nums text-foreground">
+                        {formattedWallet}
+                      </p>
+                    </div>
+                    <div className="pl-2.5">
+                      <p className="flex items-center gap-1 text-[10px] font-medium text-muted-foreground">
+                        <Coins className="size-3 text-amber-600 dark:text-amber-400" />
+                        Point Reward
+                      </p>
+                      <p className="mt-0.5 text-xs font-bold tabular-nums text-amber-700 dark:text-amber-400">
+                        {formattedPoints} Poin
+                      </p>
+                    </div>
+                  </Link>
+
+                  {/* 3. Single Active Mission Card -> /missions */}
+                  <Link
+                    href="/missions"
+                    className={cn(
+                      'block rounded-xl border p-3 transition-colors',
+                      activeMission?.can_claim
+                        ? 'border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/15'
+                        : 'border-border bg-background/80 hover:bg-muted'
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <Target className="size-3 text-primary" />
+                        Mission Aktif
+                        {activeMission?.category && (
+                          <span>
+                            ·{' '}
+                            {activeMission.category === 'daily'
+                              ? 'Harian'
+                              : activeMission.category === 'weekly'
+                                ? 'Mingguan'
+                                : activeMission.category === 'special'
+                                  ? 'Quest Khusus'
+                                  : 'Milestone'}
+                          </span>
+                        )}
+                      </span>
+                      {activeMission?.can_claim && (
+                        <span className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          Siap Klaim
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs font-semibold text-foreground">
+                      {activeMission ? activeMission.title : 'Lihat semua misi aktif'}
+                    </p>
+                    {activeMission && (
+                      <>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className={cn(
+                              'h-full rounded-full transition-all duration-300',
+                              activeMission.can_claim ? 'bg-emerald-500' : 'bg-primary'
+                            )}
+                            style={{
+                              width: `${Math.min(
+                                100,
+                                Math.round(
+                                  (activeMission.progress / Math.max(1, activeMission.target)) * 100
+                                )
+                              )}%`,
+                            }}
+                          />
+                        </div>
+                        <div className="mt-1.5 flex items-center justify-between text-[11px] tabular-nums">
+                          <span className="text-muted-foreground">
+                            Progres {activeMission.progress}/{activeMission.target}
+                          </span>
+                          <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                            +{activeMission.exp_reward} EXP
+                            {activeMission.point_reward && activeMission.point_reward > 0
+                              ? ` · +${activeMission.point_reward} Poin`
+                              : ''}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </Link>
+
+                  <DropdownMenuSeparator className="my-1" />
+
+                  <DropdownMenuItem asChild className="cursor-pointer justify-between font-semibold text-xs text-primary">
+                    <Link href="/missions">
+                      <span>Lihat Semua Misi &amp; Tangga Rank</span>
+                      <ArrowRight className="size-3.5" />
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
+
           {/* 1. Notification (Terpisah di pojok kanan untuk Desktop) */}
           <div className="relative group hidden md:block">
             <Button

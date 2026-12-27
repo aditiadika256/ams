@@ -182,20 +182,21 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
   // Handle adding a new component instance
   const handleAddComponent = (definitionId: number) => {
-    const def = definitions.find((d) => d.id === definitionId);
-    if (!def || !def.is_available) return;
+    const definition = definitions.find((d) => d.id === definitionId);
+    if (!definition || !definition.is_available) return;
 
     const existingCount = state.components.filter(
       (c) => c.componentDefinitionId === definitionId
     ).length;
 
-    const defaultTitle = existingCount > 0 ? `${def.name} ${existingCount + 1}` : def.name;
+    const defaultTitle =
+      existingCount > 0 ? `${definition.name} ${existingCount + 1}` : definition.name;
     const defaultType: ComponentContentType =
-      def.code === 'media' || def.code === 'video' ? 'video_url' : 'file';
+      definition.code === 'media' || definition.code === 'video' ? 'video_url' : 'file';
 
     const newInstance: ProgramComponentDraft = {
       instanceKey: `comp_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      componentDefinitionId: def.id,
+      componentDefinitionId: definition.id,
       label: defaultTitle,
       isEnabled: true,
       sortOrder: state.components.length + 1,
