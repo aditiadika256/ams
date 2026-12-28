@@ -38,3 +38,5 @@ npm run dev
 `atau`
 npm run build
 npm run start
+
+`jalankan salah satunya`
