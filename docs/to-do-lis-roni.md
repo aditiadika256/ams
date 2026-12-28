@@ -2,6 +2,68 @@
 
 Dokumen ini membandingkan klaim pada dokumentasi di folder `docs/` dengan kondisi kode aktual di repositori, lalu merangkum langkah perbaikan prioritas lengkap dengan **daftar path file** dan **prompt siap pakai** untuk AI assistant (Gemini, ChatGPT, Claude, dll.).
 
+## Pembaruan Rencana Terbaru (28 Desember 2026)
+
+Bagian ini menjadi rencana eksekusi terbaru dan melengkapi Task 1–9. Sebelum mengerjakan task lama, verifikasi ulang kondisi kode karena beberapa pernyataan pada versi dokumen sebelumnya sudah tidak persis:
+
+- Route bank soal dan blueprint di `apps/api/routes/api.php` sudah memiliki permission pada sebagian besar endpoint, tetapi route Context, sesi, proctor, laporan, dan analisis perlu diaudit per endpoint; jangan menganggap seluruh prefix `assessment` aman hanya karena route tertentu sudah dilindungi.
+- Model `Question` saat ini tidak memiliki `$hidden = ['answer_key']`; tetap perlu dipastikan desain Resource admin vs Resource ujian/siswa dan tidak hanya mengandalkan `$hidden`.
+- Dokumen lama menyebut endpoint P0/P1 tertentu belum ada; status aktual wajib dicek dari `Route::get/list`/`route:list`, bukan dari satu dokumen saja.
+- Prioritas keamanan/data tetap mendahului fitur planned.
+
+### Urutan eksekusi rekomendasi
+
+1. **P0 — Stabilisasi keamanan/data:** otorisasi route, exposure `answer_key`, financial races, query PostgreSQL, dan test authorization.
+2. **P0 — Fungsionalitas kontrak API:** endpoint P0/P1 yang benar-benar hilang menurut route aktual dan kontrak frontend.
+3. **P1 — Integritas alur bisnis:** integrasi end-to-end program, pembayaran/cicilan, enrollment, CBT, presensi, dan sertifikat.
+4. **P1 — Ketahanan CBT:** PWA/IndexedDB, anti-loss/offline sync, token/session integrity, dan pengujian gangguan jaringan.
+5. **P2 — Fitur tertinggal PRD:** point expiry/burn policy, backup/restore, menu Planned/Partial, dan penerapan KPI.
+6. **P2 — Maintainability:** pemecahan API client, CI/CD, dokumentasi sinkron, dan performance/load test.
+
+### Dependensi lintas task
+
+- Task otorisasi harus diselesaikan sebelum membuka route P0/P1 pada UI.
+- Perbaikan schema/query laporan harus selesai sebelum test dashboard/report dijadikan gate CI.
+- State machine order/payment/wallet harus disepakati sebelum implementasi cancel/refund P0.
+- Uji alur CBT harus menunggu permission bank soal, blueprint, sesi, proctor, dan resource jawaban selesai.
+- Offline sync CBT harus memiliki owner service/backend yang sama dengan perhitungan submit dan tidak boleh menjadi jalur jawaban yang mengejar race/duplication.
+- Backup/restore harus memiliki approval, audit, dan prosedur disaster recovery; jangan hanya menampilkan stub sukses.
+
+### Kriteria penerimaan lintas rencana
+
+- Tidak ada endpoint sensitif yang dapat diakses hanya dengan autentikasi tanpa permission/ownership yang tepat.
+- Respons siswa tidak memuat `answer_key`, kunci rahasia, jawaban pembuat, atau pembahasan yang seharusnya dibatasi.
+- Operasi finansial idempoten dan aman dari request paralel; state transition yang tidak sah ditolak.
+- Query backend lulus pada PostgreSQL production dan SQLite/Pest test sesuai database yang digunakan.
+- Tidak ada pesan sukses palsu untuk aksi Database Manager atau maintenance.
+- Perubahan API selalu memiliki test, dokumentasi Swagger/manual, dan update frontend ketika kontrak berubah.
+- Alur prioritas memiliki feature test end-to-end dan tidak hanya unit test/compile pass.
+
+---
+
+## Pemetaan File Alur Bisnis
+
+Tabel ini membantu menelusuri fitur dari UI hingga database. Jalur utama selalu dimulai dari route, lalu controller/action/service, model/migrasi, UI/store, test, dan dokumentasi.
+
+| Alur bisnis | Frontend utama | Backend/route utama | Data/migrasi utama | API/docs/test utama |
+| --- | --- | --- | --- | --- |
+| Katalog program & pembelian | `apps/web/src/app/**/program*`, `apps/web/src/components/programs/**`, `apps/web/src/store/useSalesStore.ts`, `apps/web/src/lib/api.ts` | `apps/api/routes/api.php`; `app/Domain/Sales/ProgramController.php`; `app/Domain/Sales/OrderController.php`; `app/Domain/Admin/ProgramController.php`; actions `app/Actions/Programs/**` | `Program`, `ProgramTag/Tag`, `Order`, `OrderItem`, migrasi `program*`, `orders*` | `docs/api/ai-studio-ui-api-spec.md`, `docs/program-workspace-api.md`; `tests/Feature/ProgramCatalogTest.php`, `ProgramAcquisitionTest.php`, `StudentEnrollmentFlowTest.php` |
+| Program Builder & Workspace | `apps/web/src/components/admin/views/Programs/**`; `apps/web/src/components/programs/ProgramLearningPathView.tsx`; `apps/web/src/store/useWorkspaceStore.ts` | `app/Domain/Admin/Program*Controller.php`; `app/Actions/Programs/**`; `app/Domain/Workspace/**`; `ProgramWorkspaceController`/policy sesuai route | `Program`, `ProgramComponent`, `ProgramModule`, `ProgramLesson`, `ProgramAccess`, `ProgramSection`, `ProgramBatch`, `ProgramSession` | `docs/plans/2026-08-20-PRD-refactor-programs-workspace.md`; `docs/plans/2026-08-20-program-workspace-refactor-implementation.md`; `program-workspace-api.md`; test `Program*`, `Workspace*` |
+| Enrollment, entitlement & cicilan | UI Workspace, enrollment/progress dan form cicilan pada view admin; `useWorkspaceStore.ts`, `useSalesStore.ts` | `app/Actions/Access/**`; `app/Domain/Admin/ProgramAccessController.php`; `app/Domain/Access/**`; route `access/*`, `workspace/*`, `admin/program-accesses/*` | `ProgramAccess`, `EnrollmentInstallmentTracker`, `ProgramInstallment`, tabel payment/order | `docs/api/installment-lock.md`, user/dev guide terkait; `CertificateAndEnrollmentLifecycleTest.php`, `ProgramAccess*Test.php`, `StudentEnrollmentFlowTest.php` |
+| Wallet, pembayaran & pencairan | `apps/web/src/components/wallet/**`; store/halaman wallet dan finance | `app/Domain/Finance/WalletController.php`, `WalletService.php`, `TransactionController.php`, `WalletHoldController.php`; route `wallet/*`, `finance/*` | `Wallet`, `WalletTransaction`, `Transaction`, `WithdrawalRequest`, `WalletHold` serta migrasi finance/wallet | `docs/api/wallet-holds.md`; `docs/session_management_analysis.md`; `WalletConcurrencyTest.php`, finance feature tests |
+| Keuangan/reporting | `apps/web/src/components/admin/views/finance/**`; `useFinanceStore.ts` | `DashboardController.php`, `ReportController.php`, `InvoiceController.php`, `TransactionController.php`, `Finance orders` routes | `Order`, `Invoice`, `Transaction`, finance ledger/holds, audit stamps | `docs/api/database-manager.md`, docs finance/store; test dashboard/report dan finance yang relevan |
+| CBT/assessment | admin assessment/blueprint dan exam UI; `useExamStore.ts`; view admin CBT | `apps/api/routes/api.php` prefix `assessment/*` dan `exams/*`; `app/Domain/CBT/**`; `app/Support/CBT/**` | `Question`, `QuestionBank`, `AssessmentContext`, blueprint/package/section tables, attempts/responses, session/proctor/item analysis | `docs/api/master-assessment.md`, `component-assessments.md`, `monitor-proctoring.md`, `assessment-sessions.md`; CBT/Pest tests |
+| Jadwal, ruangan, presensi & booking | admin schedule/rooms/views dan workspace schedule/mentor UI | `ScheduleController.php`, `ScheduleComponentController.php`, `PhysicalRoomController.php`, workspace/mentor/admin booking routes | `PhysicalRoom`, `MentorSchedule`, `ProgramSessionDefinition`, `ScheduledClassSession`, `SessionAttendanceRecord` | `docs/api/physical-rooms.md`, `schedule-and-link-components.md`; schedule/workspace tests |
+| Store dan gamifikasi | store UI; `apps/web/src/store/useCartStore.ts`; admin Store views | `StoreController.php`, `StoreAdminController.php`, mission/points controller sesuai route; `finance/orders/*` untuk pemisahan domain bila perlu | `StoreProduct`, `StoreOrder`, `StoreOrderItem`, `PointWallet`, `PointTransaction`, mission/streak models bila tersedia | `docs/api/cms-finance-store-admin.md`, `docs/api/ai-studio-ui-api-spec.md`; finance/store/missions tests |
+| Otorisasi, role & menu | admin role/menu/profile/auth; `useAuthStore.ts`, `useMenuStore.ts` | `AuthController.php`, `RoleController.php`, `MenuController.php`, permission middleware; seeder role/permission | `users`, `roles`, `permissions`, `menus`, relation/pivot tables | `docs/api/roles-and-permissions.md`, `docs/session_management_analysis.md`; authorization tests |
+| Database/system | admin database manager/menu/theme/documentation | `DatabaseManagerController.php`, `MenuController.php`, `ColorPaletteController.php` | database metrics/backup entities sesuai implementasi aktual; audit/log tables | `docs/api/database-manager.md`, `docs/database-standard.md`; DatabaseManager tests |
+
+### Catatan pemetaan
+
+- `apps/api/routes/api.php` adalah titik awal untuk memetakan route aktual; jika docs dan route berbeda, route aktual harus diverifikasi dan docs diperbarui.
+- Untuk setiap perubahan controller/action, cek seluruh caller frontend pada `apps/web/src/lib/api.ts`, service/store komponen, dan route yang sesuai.
+- Untuk tabel baru, cocokkan dengan `docs/database-standard.md`; jangan menyimpulkan compliance hanya dari model karena migrasi aktual dapat berbeda.
+
 ---
 
 ## 1. Ringkasan Perbandingan Dokumentasi (`docs/`) vs Kode Aktual
@@ -337,3 +399,162 @@ Lakukan refactoring modularisasi API client frontend dan setup CI minimal:
    - Frontend (`apps/web`): setup Node 20, `npm ci`, `npm exec tsc -- --noEmit`, `npm run test:program-contract`
 4. Verifikasi di lokal dengan `npm exec tsc -- --noEmit` dan `npm run test:program-contract` di `apps/web`.
 ```
+
+---
+
+## 3. Rencana Perubahan Terbaru yang Belum Tercakup Task 1–9
+
+### Task 10 — Selesaikan Ketahanan CBT PWA/IndexedDB Tanpa Membuka Jalur Jawaban Baru
+
+**Prioritas:** P1 (Integritas ujian)
+
+**Tujuan:** menjaga jawaban peserta tidak hilang saat koneksi putus dan tetap sinkron atomik saat koneksi pulih.
+
+**Langkah Perbaikan:**
+1. Definisikan sumber kebenaran untuk paket soal, attempt, jawaban, submit, dan replay offline; larang IndexedDB menjadi database penilaian resmi.
+2. Implementasikan cache paket soal/media dengan versioning dan invalidasi attempt yang sudah berakhir.
+3. Simpan response lokal dengan attempt_id, question_id, sequence/revision, timestamp, dan status sync; hindari payload bebas yang tidak tervalidasi backend.
+4. Bangun queue sync idempoten serta conflict policy (last-write wins hanya bila spesifikasi membolehkan; submit final menang atas draft).
+5. Integrasikan integrity protection yang sesuai arsitektur; jangan mengandalkan HMAC client-only sebagai keamanan mutlak. Jika HMAC dipakai, secret server/session dan replay/window policy harus dirancang di backend.
+6. Tambahkan recovery pada reconnect, tab duplicate, browser restart, stale cache, dan partial sync.
+7. Uji `<=2 detik` setelah reconnect sebagai KPI target dan laporkan P95/P99, bukan hanya test happy path.
+
+**File Terkait:**
+- Perbaiki: `apps/web/src/store/useExamStore.ts`
+- Perbaiki/Buat: modul PWA/offline CBT di `apps/web/src/**` dan service worker/config Next.js yang sudah dipakai proyek
+- Perbaiki: `apps/api/app/Domain/CBT/ExamController.php`, `ProctorController.php`
+- Perbaiki: route `exams/*` di `apps/api/routes/api.php`
+- Perbaiki/Buat: migrasi/model untuk attempt answer revision jika belum tersedia
+- Buat: test CBT disconnect/reconnect dan backend idempotency
+- Perbarui: `docs/plans/TODO-ams-admin-menus.md`, docs CBT/proctoring yang relevan
+
+**Acceptance Criteria:**
+- Browser restart saat offline tidak kehilangan draft/answer yang sudah tersimpan.
+- Sync ulang response yang sama tidak membuat duplikasi atau score ganda.
+- Jawaban tidak dapat dikirim untuk attempt milik user lain atau attempt yang sudah expired/submitted.
+- Pemutusan koneksi mendadak memiliki test yang membuktikan jawaban lokal tetap tersedia.
+- Data final diselaraskan dari endpoint backend yang sah, bukan dari manipulasi localStorage/IndexedDB.
+
+**Prompt Siap Pakai:**
+```text
+Implementasikan ketahanan CBT offline untuk proyek AMS dengan cakupan terkecil yang aman. Audit useExamStore, ExamController, ProctorController, route exams/*, dan model attempt/answer terlebih dahulu. Tambahkan IndexedDB cache/queue untuk response dengan idempotency dan state transition backend. Jangan mengirim answer_key ke siswa. Jangan percaya HMAC atau timestamp browser sebagai satu-satunya validasi integritas; definisikan validasi server/replay/session. Buat test disconnect/reconnect, browser restart, duplicate sync, expired attempt, dan unauthorized attempt. Ukur sync P95/P99 dan perbarui dokumentasi CBT.
+```
+
+### Task 11 — Lengkapi Siklus Hidup Poin, Burn/Expiry, dan Store Points
+
+**Prioritas:** P1–P2 (Gamifikasi)
+
+**Langkah Perbaikan:**
+1. Audit model/migrasi poin aktual dan jalur reward dari CBT, mission, referral, dan penukaran Store.
+2. Tentukan policy expiry (6 bulan atau aturan lain), timezone, FIFO/LIFO/ledger policy, dan perilaku poin yang sudah expired/reserved/spent.
+3. Buat `point_burn_policies` hanya jika policy benar-benar perlu dikonfigurasi; hindari tabel konfig tanpa scheduler dan UI.
+4. Implementasikan scheduled command untuk expiry dan test berdasarkan ledger serta batas waktu yang deterministik.
+5. Pastikan Store redemption atomic terhadap stok, poin, dan order; hindari saldo negatif pada transaksi paralel.
+6. Lengkapi `admin://view/store-points` untuk policy, masa berlaku, flash sale, audit, dan status scheduled job.
+
+**File Terkait:**
+- Periksa: `apps/api/app/Models/PointWallet.php`, `PointTransaction.php`, Store controllers, mission/points controllers
+- Perbaiki/Buat: migration/model/scheduler `point_burn_policies` dan point expiry
+- Perbaiki/Buat: Store Points UI dan API client/store
+- Perbarui: `docs/api/cms-finance-store-admin.md`, `docs/api/ai-studio-ui-api-spec.md`
+- Buat: test expiry boundary, redeem concurrency, audit, dan negative balance
+
+**Acceptance Criteria:**
+- Expiry tidak mengubah/menghapus poin secara silent tanpa ledger/audit.
+- Redeem dan expiry konsisten dalam transaksi yang aman.
+- Flash sale dan burn policy tidak bisa membuat saldo negatif.
+- UI menampilkan saldo tersedia, reserved, expired, dan kebijakan efektif.
+
+### Task 12 — Validasi End-to-End 4-Layer CBT & Integrasi Program
+
+**Prioritas:** P1 (Kebutuhan inti PRD)
+
+**Flow:** Context/Question Bank → Blueprint/Scoring → Program/Enrollment/Cicilan → Attempt/Proctor → Hasil/IRT/sertifikat.
+
+**Langkah Perbaikan:**
+1. Tetapkan permission dan ownership pada context, question bank, question, blueprint, session, proctor, analysis, dan result.
+2. Pastikan Resource siswa ujian membedakan data bank/admin dari data exam dan tidak pernah mengekspos answer_key/explanation sesuai kebijakan.
+3. Uji state soal Draft/Under Review/Revision Needed/Approved dan review permission.
+4. Uji blueprint perubahan atomik, seksi, urutan soal, approved-only selection, intermission, dan drop soal lama.
+5. Uji binding blueprint ke program/enrollment, cicilan, drips, passing grade, dan certificate blocking.
+6. Uji submit, publish nilai, drop/recalculate IRT, dan audit log.
+
+**File Terkait:**
+- `apps/api/routes/api.php`
+- `apps/api/app/Domain/CBT/**`
+- `apps/api/app/Models/Question.php`, Question/Blueprint/Exam/Attempt models
+- `apps/api/app/Domain/Workspace/**`, program/access/installment controllers/actions
+- Frontend admin assessment, blueprint, monitor, workspace/program, exam/student
+- `docs/plans/PRD-ams-admin-menus.md`, `TODO-ams-admin-menus.md`, docs CBT dan installment
+- `apps/api/tests/Feature/**` dan CBT unit tests
+
+**Acceptance Criteria:**
+- Satu feature test atau beberapa test terhubung mencakup happy path dari pembuatan soal sampai publish nilai.
+- Soal tidak approved tidak dapat dipakai pada blueprint aktif.
+- Siswa hanya menerima field yang diperlukan oleh exam.
+- Nilai final tidak dipublish sebelum aturan payment/certificate/approval dipenuhi.
+- Perubahan blueprint tidak menghapus riwayat sesi atau menyebabkan referensi orphan.
+
+### Task 13 — Susun Backlog Implementasi Menu Planned/Partial
+
+**Prioritas:** P2
+
+Menu yang perlu diprioritaskan dari PRD dan status aktualnya:
+
+| Menu | Keputusan awal |
+| --- | --- |
+| Landing Page Layout | PRD belum jelas apakah composer satu sumber konten atau duplikasi CMS; tentukan data model, preview, publish, dan rollback |
+| Forum Link | tentukan provider, authorization invite, dan lifecycle cohort |
+| Participant Rules | defenisikan cohort/quota/rule engine dan conflict resolution |
+| Learning Topic/Classification/Topic Support/Educational Content | putuskan shared taxonomy/content model sebelum membuat view terpisah |
+| Voucher Discount | sinkronkan dengan order/checkout/voucher rules, stackability, audit, dan refund |
+| Database Backup & Snapshot | pisahkan backup, restore, retention, encryption, approval, dan audit |
+| Store Points | masuk Task 11 |
+
+**Langkah:** buat PRD mini + user story + acceptance criteria + data model + route/permission + test untuk masing-masing menu sebelum implementasi.
+
+### Task 14 — Aktifkan Database Backup/Restore Secara Aman
+
+**Prioritas:** P1/P2 (Integritas & recovery)
+
+**Langkah Perbaikan:**
+1. Hentikan klaim `ready` untuk backup/snapshot selama hanya stub/UI.
+2. Tentukan PostgreSQL tooling yang didukung (pg_dump/restore), penyimpanan, encryption, credential handling, retention, dan environment restrictions.
+3. Pisahkan aksi metrics, maintenance, backup, restore, dan disaster recovery; jangan gabungkan pada satu enum.
+4. Implementasikan approval/audit, status job asinkron, checksum/verifikasi, serta restore ke environment terkontrol.
+5. Tambahkan backup dry-run/test restore tanpa mempresentasikan snapshot sebagai verified bila belum ditest.
+6. Sinkronkan docs, route permission, dan UI status dengan aksi yang benar-benar tersedia.
+
+**File Terkait:**
+- `apps/api/app/Domain/System/DatabaseManagerController.php`
+- `apps/api/routes/api.php`
+- Database Manager UI/store
+- `docs/api/database-manager.md`, docs user/dev database
+- deployment/config dan secret/backup storage yang digunakan environment
+- test authorization dan maintenance action
+
+### Task 15 — KPI, Load/Concurrency, Observability, dan CI Gate
+
+**Prioritas:** P1/P2
+
+**Target yang perlu dikonfirmasi/diukur, bukan dianggap selesai hanya berdasarkan checklist:**
+- Proctoring anomaly detection dan live grid latency.
+- CBT offline sync target `<=2 detik` dan zero loss pada skenario yang ditentukan.
+- IRT/Classical 1.000 peserta x 100 soal dengan target PRD `<15 detik`.
+- Navigation/render target admin `<200 ms`.
+- Dataset 10.000 entitas untuk pagination/search/filter dan regression.
+- Dashboard/report PostgreSQL query execution dan error rate.
+
+**Langkah:**
+1. Tetapkan environment, hardware, dataset, percentile, dan proses warm-up/cold-start untuk setiap benchmark.
+2. Tambahkan monitoring/log trace untuk route sensitif, queue IRT, sync CBT, dan transaksi finansial.
+3. Tambahkan smoke/e2e contract dan test database yang relevan ke CI.
+4. Tambahkan load/concurrency test terjadwal atau job khusus; jangan menjadikan flaky benchmark sebagai required PR gate kecuali sudah stabil.
+5. Laporkan hasil aktual dan gap terhadap PRD secara terpisah dari status “implemented”.
+
+**File Terkait:**
+- `.github/workflows/ci.yml`
+- backend/frontend test suites
+- observability/config/logging yang dipakai proyek
+- `docs/to-do-list.md`, `docs/README.md`, `docs/plans/TODO-ams-admin-menus.md`
+
