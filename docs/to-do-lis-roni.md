@@ -68,12 +68,44 @@ Tabel ini membantu menelusuri fitur dari UI hingga database. Jalur utama selalu 
 
 ## 1. Ringkasan Perbandingan Dokumentasi (`docs/`) vs Kode Aktual
 
+### Pembaruan Implementasi PRD Kritis — 29 Desember 2026
+
+Status implementasi pertama dari backlog PRD:
+
+| PRD/Gap | Status sekarang |
+| :--- | :--- |
+| Penyembunyian `answer_key` | Implementasi: model `Question` menyembunyikan `answer_key` secara default; endpoint admin tetap memakai `makeVisible` |
+| Perlindungan route CBT/report/proctor/analysis | Permission middleware ditambahkan pada route proctor, laporan, analisis, dan context; audit 403 perlu dilanjutkan per role |
+| PWA/IndexedDB CBT | Service worker dan IndexedDB answer queue tersedia; backend idempotency, reconnect KPI, dan browser restart test masih terbuka |
+| Database Manager | Route dipindahkan ke `/api/v1/admin/database/*` dengan permission `manage_global_settings`; aksi fake reindex/vacuum/backup dipastikan tidak mengembalikan success palsu |
+| Revenue split / split kas otomatis | Belum diimplementasikan; hold balance/transaction hold tersedia, tetapi ledger allocation mentor/cabang/pusat belum ada |
+| Forum link, materials taxonomy, voucher admin, parental portal | Belum diimplementasikan |
+| Point burn/expiry/flash sale | Expiry/FIFO infrastructure tersedia; flash sale dan audit UI penuh masih terbuka |
+
+### Pembaruan Implementasi 29 Desember 2026
+
+Status endpoint P0/P1 pada dokumen lama sudah berubah setelah implementasi backend terbaru:
+
+| Area | Status aktual |
+| :--- | :--- |
+| Frontend full UI overlay ke `apps/web` | Selesai untuk sinkronisasi route/komponen sumber; backend tertentu masih membutuhkan verifikasi |
+| Landing/public pages dan CMS landing | Implementasi route dan migration tersedia |
+| Mission/gamification P0 | Implementasi tersedia: `/missions/me`, check-in, claim, dan `/points/pin` |
+| Checkout dan voucher P0 | Implementasi tersedia: config dan validasi voucher |
+| Program/store/order P0 | Implementasi tersedia: public tags, cancel/refund order, cancel/confirm/refund store |
+| Wallet P0 | Implementasi tersedia: detail transaksi dengan ownership wallet |
+| Workspace schedule/booking P1 | Implementasi tersedia: preferences, note, quota, slots, student/mentor/admin booking |
+| Migrasi P0/P1 baru | File migration/seeder tersedia; status database lokal saat ini masih `Pending` |
+
+Status pada bagian Task 6 dan Task 7 di bawah harus dibaca sebagai **sebagian selesai**. Item yang belum memiliki
+migration diterapkan, route ownership test lengkap, atau PostgreSQL concurrency test tetap terbuka.
+
 | Aspek | Klaim di Dokumentasi (`docs/`) | Kondisi Kode Aktual | Status |
 | :--- | :--- | :--- | :--- |
 | **Status Keseluruhan (`docs/to-do-list.md`)** | Tahap 1–6 (termasuk QA, Concurrency Lock, & Security Hardening) diklaim **100% Selesai**. | Masih ada celah otorisasi admin/CBT, race condition dompet, dan query SQL error di produksi PostgreSQL. | ❌ Belum sesuai |
 | **Keamanan CBT & Proctoring (`docs/api/monitor-proctoring.md`)** | Endpoint `/assessment/proctor/live` mensyaratkan permission `manage_global_settings \| manage_learning_content`. | Grup `Route::prefix('assessment')` di `apps/api/routes/api.php` hanya memakai `auth:sanctum` tanpa middleware `permission:`, dan `Question` tidak menyembunyikan `answer_key`. | ❌ Celah Keamanan |
 | **Database Manager (`docs/api/database-manager.md`)** | Endpoint `/admin/database/*` mensyaratkan `manage_global_settings` dan menjalankan reindex/vacuum/backup. | Route dipasang di grup `finance` via path relatif `../admin/database/*`, serta `reindex_transactions`, `vacuum_analyze`, dan `backup_snapshot` hanya stub tanpa eksekusi DB nyata. | ❌ Tidak sesuai |
-| **Endpoint Porting UI AI Studio (`docs/api/ai-studio-ui-api-spec.md`)** | Sudah memetakan endpoint P0 & P1 yang belum ada di Laravel (`missions`, `checkout`, `programs/tags`, `orders/cancel|refund`, `workspace/booking-requests`, dll.). | `apps/web/src/lib/api.ts` sudah memanggil endpoint tersebut, tetapi route-nya belum ada di `apps/api/routes/api.php` (sehingga 404). | ⚠️ Sesuai spec, perlu implementasi |
+| **Endpoint Porting UI AI Studio (`docs/api/ai-studio-ui-api-spec.md`)** | Sudah memetakan endpoint P0 & P1 yang belum ada di Laravel (`missions`, `checkout`, `programs/tags`, `orders/cancel|refund`, `workspace/booking-requests`, dll.). | Route P0/P1 inti telah ditambahkan. Migration/seeder baru masih pending dan beberapa endpoint dan alur perlu pengujian runtime/PostgreSQL penuh. | ⚠️ Sebagian terimplementasi |
 | **Mekanisme Sesi (`docs/session_management_analysis.md`)** | Merekomendasikan Sanctum SPA HttpOnly cookie atau konsistensi Bearer token. | `bootstrap/app.php` mengaktifkan `statefulApi()`, tetapi `config/cors.php` set `supports_credentials => false` dan web memakai `localStorage` Bearer token. | ⚠️ Perlu diselaraskan |
 | **Standar Database (`docs/database-standard.md`)** | Tabel wajib `id`, `row_status`, `created_at`, `created_by`, `updated_at`, `updated_by` + index. | Sebagian tabel/controller lama (`orders` pakai `total`, `programs` pakai `status`) tidak cocok dengan `DashboardController` & `ReportController` yang memanggil `total_amount` / `active`. | ❌ Bug Runtime |
 | **Test Suite (`docs/to-do-list.md` Tahap 6)** | Diklaim selesai untuk audit kualitas, concurrency, dan CBT. | 44 feature test ada, tetapi modul sensitif (`Question`, `LiveProctor`, `Transaction approve/reject`, `Wallet withdrawal`, `MentorApplication`, `PhysicalRoom`, `DashboardController`, `ReportController`) belum punya feature test. | ⚠️ Celah Test |
@@ -257,7 +289,31 @@ Tugas:
 ---
 
 ### Task 6 — Implementasi Endpoint P0 yang Hilang dari Porting UI AI Studio
+**Status:** Sebagian selesai — 29 Desember 2026
+
 **Prioritas:** Tinggi (Fungsionalitas Frontend)
+
+**Sudah implementasi:**
+- `GET /api/v1/programs/tags`
+- `GET /api/v1/wallet/transactions/{id}`
+- `POST /api/v1/orders/{id}/cancel`
+- `POST /api/v1/orders/{id}/refund`
+- `POST /api/v1/store/orders/{id}/cancel`
+- `POST /api/v1/store/orders/{id}/confirm-received`
+- `POST /api/v1/store/orders/{id}/refund`
+- `GET /api/v1/missions/me`
+- `POST /api/v1/missions/streak/check-in`
+- `POST /api/v1/missions/{missionId}/claim`
+- `POST /api/v1/points/pin`
+- `GET /api/v1/checkout/config`
+- `POST /api/v1/checkout/validate-voucher`
+
+**Masih terbuka:**
+- Jalankan seluruh migration pending pada database development/test.
+- Jalankan dan verifikasi seeder P0.
+- Tambahkan feature test kepemilikan, 401/403/422/409 yang lebih lengkap.
+- Tambahkan Swagger/manual docs khusus missions dan checkout jika belum tersedia.
+- Uji transaksi Store/Order secara PostgreSQL untuk race/concurrency.
 
 **Langkah Perbaikan:**
 1. Implementasikan endpoint P0 sesuai kontrak di `docs/api/ai-studio-ui-api-spec.md`:
@@ -302,7 +358,28 @@ Tugas (kerjakan bertahap per modul):
 ---
 
 ### Task 7 — Implementasi Endpoint P1 Penjadwalan Workspace & Booking Request
+**Status:** Sebagian selesai — 29 Desember 2026
+
 **Prioritas:** Sedang (Fungsionalitas Lanjutan)
+
+**Sudah implementasi:**
+- `GET|PUT /api/v1/workspace/schedule-preferences`
+- `GET|PUT /api/v1/workspace/schedule-note`
+- `GET /api/v1/workspace/schedule-quotas`
+- `GET /api/v1/workspace/available-mentor-slots`
+- `GET|POST /api/v1/workspace/booking-requests`
+- `POST /api/v1/workspace/booking-requests/{id}/cancel`
+- `GET /api/v1/mentor/booking-requests`
+- `POST /api/v1/mentor/booking-requests/{id}/respond`
+- `GET /api/v1/admin/booking-requests`
+- `POST /api/v1/admin/booking-requests/{id}/review`
+
+**Masih terbuka:**
+- Endpoint `GET /workspace/schedules` jika perlu dipisahkan dari source schedule lain.
+- Mentor CRUD available-time UI/API yang membutuhkan kontrak tambahan.
+- Permission middleware ownership untuk mentor/admin pada setiap route.
+- Race test kapasitas slot dan booking duplicate.
+- Migration `workspace_*` belum diterapkan pada database target.
 
 **Langkah Perbaikan:**
 1. Implementasikan endpoint P1 sesuai `docs/api/ai-studio-ui-api-spec.md`:

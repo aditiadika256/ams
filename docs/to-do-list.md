@@ -1,5 +1,10 @@
 # Arkanin Education Platform - Master To-Do List
 
+> **Pembaruan 29 Desember 2026:** Dokumen ini memuat status historis Tahap 1–6. Untuk backlog aktual,
+> gunakan [To-Do Perbaikan Roni](./to-do-lis-roni.md) dan
+> [Frontend Sync Inventory](./frontend-sync-inventory.md). Klaim selesai pada dokumen lama harus
+> diverifikasi ulang terhadap route, migration, test, dan PostgreSQL produksi.
+
 | Metadata | Nilai |
 | --- | --- |
 | **Status** | In Progress (Active Sprint) |

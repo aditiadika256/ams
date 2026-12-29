@@ -43,6 +43,8 @@ class WalletController extends Controller
             'data' => [
                 'has_pin' => $user->hasPin(),
                 'is_pin_locked' => $user->isPinLocked(),
+                'total_balance' => (string) ($studentWallet->balance + $mentorWallet->balance),
+                'primary_withdrawal_channel' => null,
                 'student_wallet' => [
                     'id' => $studentWallet->id,
                     'balance' => $studentWallet->balance,
@@ -55,6 +57,20 @@ class WalletController extends Controller
                 ],
                 'recent_transactions' => $recentTransactions,
             ],
+        ]);
+    }
+
+    public function transactionDetail(Request $request, int $id): JsonResponse
+    {
+        $walletIds = $request->user()->wallets()->pluck('id');
+        $transaction = WalletTransaction::query()
+            ->whereIn('wallet_id', $walletIds)
+            ->with('wallet:id,type')
+            ->findOrFail($id);
+
+        return response()->json([
+            'success' => true,
+            'data' => $transaction,
         ]);
     }
 

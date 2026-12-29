@@ -7,6 +7,16 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { cn } from '@/lib/utils';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
+import { AlertTriangle, CopyX, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { PageLoader } from '@/components/ui/loaders';
 import PlaceholderView from '../views/PlaceholderView';
 
@@ -27,6 +37,7 @@ const CMSPostsView = lazyView(() => import('../views/CMSPosts/view'));
 const MentorsView = lazyView(() => import('../views/Mentors/view'));
 const ProgramsView = lazyView(() => import('../views/Programs/view'));
 const TagsView = lazyView(() => import('../views/Tags/view'));
+const LearningTopicsView = lazyView(() => import('../views/LearningTopics/view'));
 const ComponentsView = lazyView(() => import('../views/Components/view'));
 const ProgramContentView = lazyView(() => import('../views/ProgramContent/view'));
 const CurriculumBuilderView = lazyView(() => import('../views/CurriculumBuilder/view'));
@@ -34,10 +45,13 @@ const RolesPermissionsView = lazyView(() => import('../views/RolesPermissions/vi
 const MenuManagementView = lazyView(() => import('../views/MenuManagement/view'));
 const ColorPaletteView = lazyView(() => import('../views/ColorPalette/view'));
 const ConsolidationView = lazyView(() => import('../views/Consolidation/view'));
+const BranchesView = lazyView(() => import('../views/Branches/view'));
 const AssessmentContextsView = lazyView(() => import('../views/AssessmentContexts/view'));
 const AssessmentQuestionsView = lazyView(() => import('../views/AssessmentQuestions/view'));
 const ComponentAssessmentsView = lazyView(() => import('../views/ComponentAssessments/view'));
 const ComponentCertificatesView = lazyView(() => import('../views/ComponentCertificates/view'));
+const ComponentForumsView = lazyView(() => import('../views/ComponentForums/view'));
+const ComponentParticipantsView = lazyView(() => import('../views/ComponentParticipants/view'));
 const MonitorProctoringView = lazyView(() => import('../views/MonitorProctoring/view'));
 const MonitorAnalysisView = lazyView(() => import('../views/MonitorAnalysis/view'));
 const MonitorAssessmentResultsView = lazyView(() => import('../views/MonitorAssessmentResults/view'));
@@ -58,11 +72,10 @@ const FinanceReports = lazyView(() => import('../views/finance/FinanceReports'))
 const FinanceOrdersView = lazyView(() => import('../views/FinanceOrders/view'));
 const StoreCatalogView = lazyView(() => import('../views/StoreCatalog/view'));
 const StoreShipmentsView = lazyView(() => import('../views/StoreShipments/view'));
-const StorePointsView = lazyView(() => import('../views/StorePoints/view'));
 const MediaLibraryView = lazyView(() => import('../views/MediaLibrary/view'));
-const ParticipantRulesView = lazyView(() => import('../views/ParticipantRules/view'));
+const ContentPagesView = lazyView(() => import('../views/ContentPages/view'));
+const LandingLayoutView = lazyView(() => import('../views/LandingLayout/view'));
 
-const CMSPagesView = () => <CMSPostsView resource="pages" />;
 const GeneralSettingsPlaceholder = () => <PlaceholderView title="General Settings" viewKey="settings" />;
 
 const ViewMap: Record<string, React.ComponentType<any>> = {
@@ -73,6 +86,7 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'mentors': MentorsView,
   'programs': ProgramsView,
   'tags': TagsView,
+  'materials-learning-topics': LearningTopicsView,
   'components': ComponentsView,
   'media-library': MediaLibraryView,
   'program-content': ProgramContentView,
@@ -80,7 +94,7 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'menus': MenuManagementView,
   'colorpalette': ColorPaletteView,
   'consolidation': ConsolidationView,
-  'branches': ConsolidationView,
+  'branches': BranchesView,
   'assessment-contexts': AssessmentContextsView,
   'assessment-questions': AssessmentQuestionsView,
   'component-assessments': ComponentAssessmentsView,
@@ -97,7 +111,8 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'schedule-physical-room': SchedulePhysicalRoomView,
   'component-schedules': ComponentSchedulesView,
   'component-links': ComponentLinksView,
-  'component-participants': ParticipantRulesView,
+  'component-forums': ComponentForumsView,
+  'component-participants': ComponentParticipantsView,
   'database-manager': DatabaseManagerView,
   'finance-orders': FinanceOrdersView,
   'finance-invoices': FinanceInvoices,
@@ -106,9 +121,9 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'finance-holds': FinanceHoldsView,
   'store-catalog': StoreCatalogView,
   'store-shipments': StoreShipmentsView,
-  'store-points': StorePointsView,
   'roles': RolesPermissionsView,
-  'cms-pages': CMSPagesView,
+  'cms-pages': ContentPagesView,
+  'landing-layout': LandingLayoutView,
   'settings': GeneralSettingsPlaceholder,
 };
 
@@ -117,7 +132,7 @@ const ViewPermissions: Record<string, string[]> = {
   'users': ['manage_users_global', 'manage_users_branch'],
   'finance': ['view_finance_analytics'],
   'cms-posts': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],
-  'mentors': ['manage_mentors', 'manage_learning_content', 'manage_mentor_applications'],
+  'mentors': ['manage_students', 'view_dashboard_learning'],
   'programs': ['program.view', 'program.create', 'program.update'],
   'tags': ['program-tag.manage'],
   'components': ['component-definition.view'],
@@ -156,13 +171,13 @@ const ViewPermissions: Record<string, string[]> = {
   'cms-pages': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],
   'landing-layout': ['manage_cms_content', 'manage_global_settings'],
   'component-forums': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
-  'component-participants': ['component-participant.manage', 'component-definition.view', 'manage_global_settings'],
+  'component-participants': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'materials-learning-topics': ['manage_learning_content', 'manage_global_settings'],
   'materials-classification-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-topic-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-educational': ['manage_learning_content', 'manage_global_settings'],
   'finance-vouchers': ['view_finance_analytics', 'manage_global_settings'],
-  'store-points': ['store-points.view', 'store-points.manage', 'manage_global_settings'],
+  'store-points': ['store-catalog.view', 'manage_global_settings'],
   'documentation': ['manage_global_settings'],
   'telescope-monitoring': ['manage_global_settings'],
   'database-backup': ['manage_global_settings'],
@@ -170,7 +185,16 @@ const ViewPermissions: Record<string, string[]> = {
 };
 
 export default function AdminLayout() {
-  const { sidebarOpen, tabs, activeTabId } = useAdminStore();
+  const {
+    sidebarOpen,
+    tabs,
+    activeTabId,
+    pendingTab,
+    tabWarningThreshold,
+    confirmOpenPendingTab,
+    closeOthersAndOpenPendingTab,
+    dismissPendingTab,
+  } = useAdminStore();
   const user = useAuthStore((state) => state.user);
 
   const activeTab = tabs.find((t) => t.id === activeTabId);
@@ -223,6 +247,76 @@ export default function AdminLayout() {
           </div>
         </main>
       </div>
+
+      {/* Tab Limit Warning Dialog (triggered when opening 6th or 11th tab) */}
+      <Dialog
+        open={Boolean(pendingTab && tabWarningThreshold)}
+        onOpenChange={(open) => {
+          if (!open) dismissPendingTab();
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <div className="mb-1 flex items-center gap-2.5">
+              <div
+                className={cn(
+                  'flex size-10 shrink-0 items-center justify-center rounded-xl border',
+                  tabWarningThreshold === 10
+                    ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                    : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                )}
+              >
+                <AlertTriangle className="size-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-semibold">
+                  {tabWarningThreshold === 10
+                    ? 'Tab Terbuka Sudah Mencapai 10'
+                    : 'Tab Terbuka Sudah Mencapai 5'}
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  Saat ini ada <strong>{tabs.length} tab</strong> yang sedang terbuka.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Anda hendak membuka tab{' '}
+            <strong className="text-foreground">{pendingTab?.title}</strong>. Terlalu banyak tab
+            terbuka dapat membuat navigasi kurang rapi, terutama di layar mobile. Pilih tindakan di
+            bawah ini:
+          </p>
+
+          <DialogFooter className="flex flex-col gap-2 pt-2 sm:flex-col">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={closeOthersAndOpenPendingTab}
+              className="w-full justify-center"
+            >
+              <CopyX className="mr-2 size-4" />
+              Tutup Tab Lainnya
+            </Button>
+            <Button
+              type="button"
+              onClick={confirmOpenPendingTab}
+              className="w-full justify-center"
+            >
+              Lanjutkan Membuka Tab Berikutnya
+              <ArrowRight className="ml-2 size-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={dismissPendingTab}
+              className="w-full justify-center text-xs text-muted-foreground"
+            >
+              Batal
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

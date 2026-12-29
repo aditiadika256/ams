@@ -13,6 +13,18 @@
 
 ## 📌 Standard Operating Guidelines & Skill References
 
+### Pembaruan Implementasi Backend 29 Desember 2026
+
+- P0 endpoint missions, points PIN, checkout/voucher, order/store transitions, wallet transaction detail, dan public Program tags telah ditambahkan.
+- P1 endpoint schedule preferences, schedule note, schedule quotas, available mentor slots, serta booking student/mentor/admin telah ditambahkan.
+- Migration P0/P1 baru tersedia tetapi belum diterapkan pada database target:
+  - `2026_12_29_000501_create_missions_vouchers_and_transition_fields.php`
+  - `2026_12_29_000502_create_workspace_schedule_and_booking_tables.php`
+- Seeder terkait:
+  - `P0GamificationSeeder`
+  - `P1WorkspaceSeeder`
+- Status di bawah tetap mengikuti implementasi lama; item P0/P1 baru harus diverifikasi melalui route test, feature test, dan PostgreSQL sebelum dipindahkan ke `Ready`.
+
 ### 🛠️ Katalog Skills Acuan Proyek (Skill Reference Index)
 Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md), pengerjaan setiap modul wajib merujuk pada skills yang tersedia di direktori `skills/` berikut:
 

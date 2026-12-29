@@ -13,6 +13,10 @@ class Question extends Model
 {
     use HasFactory, UserStamps;
 
+    protected $hidden = [
+        'answer_key',
+    ];
+
     protected $fillable = [
         'context_id',
         'bank_id',

@@ -14,6 +14,9 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 | **[PRD Ekosistem & Mekanisme Baru](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)** | PRD resmi mencakup AMS, ASA, ASD, A+, A-Teams, Dual-Wallet, CBT 5 tipe, dan Gamifikasi Store | **Active (Authoritative)** |
 | **[PRD Refactor Programs & Workspace](file:///d:/project/ams/docs/plans/2026-08-20-PRD-refactor-programs-workspace.md)** | Arsitektur program modular (penghapusan level/type, penggantian ke tag & component) | **Active (Architecture Base)** |
 | **[Program Workspace API Contract](file:///d:/project/ams/docs/program-workspace-api.md)** | Kontrak endpoint API resmi untuk program modular dan workspace | **Active (API Contract)** |
+| **[To-Do Perbaikan Roni](file:///d:/project/ams/docs/to-do-lis-roni.md)** | Backlog aktual keamanan, integritas data, endpoint P0/P1, CBT, dan kesiapan produksi | **Active (Current Backlog)** |
+| **[Frontend-to-Laravel Migration](file:///d:/project/ams/docs/plans/2026-12-29-frontend-laravel-migration.md)** | Urutan migrasi UI penuh dan sinkronisasi kontrak backend | **Active (Migration Plan)** |
+| **[Frontend Sync Inventory](file:///d:/project/ams/docs/frontend-sync-inventory.md)** | Status per banding route/UI dan gap backend aktual | **Active (Live Inventory)** |
 
 ---
 

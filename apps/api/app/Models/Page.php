@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Traits\UserStamps;
+use Illuminate\Database\Eloquent\Model;
 
 class Page extends Model
 {
@@ -16,7 +16,20 @@ class Page extends Model
         'status',
         'meta_title',
         'meta_description',
+        'excerpt',
+        'editor_mode',
+        'content_format',
+        'template',
+        'show_in_footer',
+        'author_id',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'show_in_footer' => 'boolean',
+        ];
+    }
 
     public function scopePublished($query)
     {

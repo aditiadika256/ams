@@ -11,6 +11,27 @@ const files = [
   'src/components/admin/views/Programs/view.tsx',
 ];
 
+test('full frontend reference routes and source-only admin views exist in target', async () => {
+  const targetFiles = [
+    'src/app/[slug]/page.tsx',
+    'src/app/branch/[id]/page.tsx',
+    'src/app/admin/mentors/[id]/page.tsx',
+    'src/app/admin/users/[id]/page.tsx',
+    'src/app/profil/[id]/statistik/page.tsx',
+    'src/components/admin/views/AssessmentShared/BloggerContentEditor.tsx',
+    'src/components/admin/views/Branches/view.tsx',
+    'src/components/admin/views/ComponentForums/view.tsx',
+    'src/components/admin/views/ComponentParticipants/view.tsx',
+    'src/components/admin/views/ContentPages/view.tsx',
+    'src/components/admin/views/LandingLayout/view.tsx',
+    'src/components/admin/views/LearningTopics/view.tsx',
+    'src/components/branch/BranchPublicPage.tsx',
+    'src/components/profile/MentorWithdrawalChannelSection.tsx',
+  ];
+
+  await Promise.all(targetFiles.map((file) => assert.doesNotReject(readFile(file, 'utf8'))));
+});
+
 test('frontend uses only the modular Program contract', async () => {
   const sources = await Promise.all(files.map((file) => readFile(file, 'utf8')));
   const contract = sources.join('\n');
@@ -23,6 +44,63 @@ test('frontend uses only the modular Program contract', async () => {
   assert.match(contract, /\/admin\/tags/);
   assert.match(contract, /component-definitions/);
   assert.match(contract, /'tags': TagsView/);
+});
+
+test('public landing shell supports reference layout without unsafe external content', async () => {
+  const [page, layout, api, safeHtml, customCode] = await Promise.all([
+    readFile('src/app/page.tsx', 'utf8'),
+    readFile('src/components/layout/MainLayout.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+    readFile('src/lib/safe-html.tsx', 'utf8').catch(() => ''),
+    readFile('src/components/landing/CustomCodeSection.tsx', 'utf8').catch(() => ''),
+  ]);
+
+  assert.match(page, /DEFAULT_SECTIONS/);
+  assert.match(page, /SmartActionLink/);
+  assert.match(layout, /AnnouncementBar/);
+  assert.match(layout, /PopupOrchestrator/);
+  assert.match(api, /publicLandingLayout/);
+  assert.match(api, /\/public\/landing-layout/);
+  assert.match(api, /landingLayout/);
+  assert.match(api, /\/cms\/landing-layout/);
+  assert.match(safeHtml, /sanitizeSafeUrl/);
+  assert.match(safeHtml, /javascript:/i);
+  assert.match(customCode, /sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"/);
+  assert.doesNotMatch(customCode, /sandbox="[^"]*allow-same-origin/);
+});
+
+test('exam session uses server metadata and reference interaction shell', async () => {
+  const [session, store, types, api] = await Promise.all([
+    readFile('src/app/exams/session/[attemptId]/page.tsx', 'utf8'),
+    readFile('src/store/useExamStore.ts', 'utf8'),
+    readFile('src/types/cbt.ts', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(session, /ExamMeta/);
+  assert.match(session, /submitDialogOpen/);
+  assert.match(session, /breakCountdown/);
+  assert.match(session, /isPausedByProctor/);
+  assert.match(session, /SafeHtmlRenderer/);
+  assert.match(session, /multi_tab_detected/);
+  assert.match(store, /elapsedSeconds/);
+  assert.match(store, /setMeta/);
+  assert.match(types, /ExamMeta/);
+  assert.match(api, /\& \{ meta\?: import\('\.\.\/types\/cbt'\)\.ExamMeta \}/);
+});
+
+test('exam session includes offline answer queue and service worker registration', async () => {
+  const [session, layout, worker, offlineStore] = await Promise.all([
+    readFile('src/app/exams/session/[attemptId]/page.tsx', 'utf8'),
+    readFile('src/app/layout.tsx', 'utf8'),
+    readFile('public/sw.js', 'utf8').catch(() => ''),
+    readFile('src/lib/exam-offline.ts', 'utf8').catch(() => ''),
+  ]);
+
+  assert.match(session, /exam-offline|enqueueExamAnswer|flushExamAnswers/);
+  assert.match(layout, /ServiceWorkerRegistrar|serviceWorker/);
+  assert.match(worker, /ams-static-v1|CACHE_NAME/);
+  assert.match(offlineStore, /indexedDB|openDB|idb/i);
 });
 
 test('admin and workspace never advertise unavailable component actions', async () => {
