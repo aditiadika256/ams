@@ -291,6 +291,7 @@ class RolesSeeder extends Seeder
                 'program-content.view',
                 'program-content.manage',
                 'program-content.publish',
+                'component-participant.manage',
                 'materials-topic.view',
                 'materials-topic.manage',
                 'materials-classification.manage',

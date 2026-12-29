@@ -114,20 +114,9 @@ class StoreController extends Controller
                 ];
             }
 
-            // Deduct points if paying with points
             $paymentMethod = $validated['payment_method'];
-            if (in_array($paymentMethod, ['points', 'mixed']) && $totalPoints > 0) {
-                $wallet = $this->pointService->getOrCreateWallet($user);
-                $this->pointService->spend(
-                    $wallet,
-                    $totalPoints,
-                    'store_purchase',
-                    null, // will update after order created
-                    'Pembelian produk di Store'
-                );
-            }
 
-            // Create order
+            // Create the order first so the spend can reference it.
             $orderNumber = 'STR-' . date('Ymd') . '-' . strtoupper(Str::random(6));
             $order = StoreOrder::create([
                 'user_id' => $user->id,
@@ -143,6 +132,17 @@ class StoreController extends Controller
                 'shipping_postal_code' => $validated['shipping_postal_code'] ?? null,
                 'notes' => $validated['notes'] ?? null,
             ]);
+
+            if (in_array($paymentMethod, ['points', 'mixed']) && $totalPoints > 0) {
+                $wallet = $this->pointService->getOrCreateWallet($user);
+                $this->pointService->spend(
+                    $wallet,
+                    $totalPoints,
+                    'store_purchase',
+                    (string) $order->id,
+                    'Pembelian produk di Store'
+                );
+            }
 
             foreach ($lineItems as $line) {
                 $order->items()->create($line);

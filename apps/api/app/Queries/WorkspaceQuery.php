@@ -9,6 +9,7 @@ use App\Models\ProgramAccess;
 use App\Models\ProgramSession;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class WorkspaceQuery
 {
@@ -90,6 +91,10 @@ class WorkspaceQuery
 
     private function baseQuery(int $userId): Builder
     {
+        $participantGroupQuery = DB::table('cohort_group_members')
+            ->join('cohort_groups', 'cohort_groups.id', '=', 'cohort_group_members.cohort_group_id')
+            ->whereColumn('cohort_group_members.program_access_id', 'program_accesses.id');
+
         return ProgramAccess::query()
             ->select(self::ACCESS_COLUMNS)
             ->addSelect([
@@ -100,6 +105,12 @@ class WorkspaceQuery
                     ->where('ends_at', '>=', now())
                     ->orderBy('starts_at')
                     ->orderBy('id')
+                    ->limit(1),
+                'cohort_group_name' => (clone $participantGroupQuery)
+                    ->select('cohort_groups.name')
+                    ->limit(1),
+                'cohort_group_role' => (clone $participantGroupQuery)
+                    ->selectRaw("CASE WHEN cohort_groups.leader_program_access_id = program_accesses.id THEN 'leader' ELSE 'member' END")
                     ->limit(1),
             ])
             ->forUser($userId)

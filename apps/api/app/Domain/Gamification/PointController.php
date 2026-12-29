@@ -21,6 +21,8 @@ class PointController extends Controller
     {
         $user = $request->user();
         $wallet = $this->pointService->getOrCreateWallet($user);
+        $this->pointService->expireDuePointsForWallet($wallet);
+        $wallet->refresh();
 
         $transactions = PointTransaction::where('point_wallet_id', $wallet->id)
             ->latest('id')

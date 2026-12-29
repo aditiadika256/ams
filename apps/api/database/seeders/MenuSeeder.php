@@ -37,7 +37,7 @@ class MenuSeeder extends Seeder
         $this->createMenu('admin.sidebar.personal.roles', 'Role Permission', 'ShieldCheck', 'admin://view/roles', 'admin', 'sidebar', $personal->id, 1, 'manage_roles');
         $this->createMenu('admin.sidebar.personal.branch', 'Branch', 'Building2', 'admin://view/branches', 'admin', 'sidebar', $personal->id, 2, 'manage_branches');
         $this->createMenu('admin.sidebar.personal.user', 'User', 'Users', 'admin://view/users', 'admin', 'sidebar', $personal->id, 3, 'manage_users_global');
-        $this->createMenu('admin.sidebar.personal.mentor', 'Mentor', 'GraduationCap', 'admin://view/mentors', 'admin', 'sidebar', $personal->id, 4, 'manage_mentors|manage_learning_content');
+        $this->createMenu('admin.sidebar.personal.mentor', 'Mentor', 'GraduationCap', 'admin://view/mentors', 'admin', 'sidebar', $personal->id, 4, 'manage_mentors|manage_learning_content|manage_mentor_applications');
 
         // --- 5. Admin: Landing Page ---
         $landingPage = $this->createMenu('admin.sidebar.landing-page', 'Landing Page', 'Globe', 'admin://view/cms-pages', 'admin', 'sidebar', null, 3, 'manage_cms_content|manage_landing_layout|manage_global_settings');
@@ -60,7 +60,7 @@ class MenuSeeder extends Seeder
         $this->createMenu('admin.sidebar.component.assessment', 'Assessment Blueprint', 'FileCheck2', 'admin://view/component-assessments', 'admin', 'sidebar', $component->id, 2, 'assessment-blueprint.view|component-definition.view');
         $this->createMenu('admin.sidebar.component.certificate', 'Certificate', 'Award', 'admin://view/component-certificates', 'admin', 'sidebar', $component->id, 3, 'certificate-template.view|component-definition.view');
         $this->createMenu('admin.sidebar.component.forum', 'Forum', 'MessageSquare', 'admin://view/component-forums', 'admin', 'sidebar', $component->id, 4, 'component-forum.manage|component-definition.view');
-        $this->createMenu('admin.sidebar.component.participant', 'Participant', 'Users', 'admin://view/component-participants', 'admin', 'sidebar', $component->id, 5, 'component-participant.manage|component-definition.view');
+        $this->createMenu('admin.sidebar.component.participant', 'Participant Rules', 'Users', 'admin://view/component-participants', 'admin', 'sidebar', $component->id, 5, 'component-participant.manage|component-definition.view');
         $this->createMenu('admin.sidebar.component.schedule', 'Schedule', 'CalendarRange', 'admin://view/component-schedules', 'admin', 'sidebar', $component->id, 6, 'component-schedule.manage|component-definition.view');
         $this->createMenu('admin.sidebar.component.link', 'Link', 'ExternalLink', 'admin://view/component-links', 'admin', 'sidebar', $component->id, 7, 'component-link.manage|component-definition.view');
 
@@ -96,9 +96,9 @@ class MenuSeeder extends Seeder
         $this->createMenu('admin.sidebar.finance.report', 'Report', 'BarChart3', 'admin://view/finance-reports', 'admin', 'sidebar', $finance->id, 6, 'finance-report.view|view_finance_reports');
 
         // --- 13. Admin: Store ---
-        $store = $this->createMenu('admin.sidebar.store', 'Store', 'ShoppingBag', 'admin://view/store-catalog', 'admin', 'sidebar', null, 11, 'store-catalog.view|store-points.view|store-shipments.view|manage_global_settings');
+        $store = $this->createMenu('admin.sidebar.store', 'Store', 'ShoppingBag', 'admin://view/store-catalog', 'admin', 'sidebar', null, 11, 'store-catalog.view|store-points.view|store-points.manage|store-shipments.view|manage_global_settings');
         $this->createMenu('admin.sidebar.store.catalog', 'E-Catalog (Produk Fisik)', 'Package', 'admin://view/store-catalog', 'admin', 'sidebar', $store->id, 1, 'store-catalog.view|manage_global_settings');
-        $this->createMenu('admin.sidebar.store.point', 'Point', 'Coins', 'admin://view/store-points', 'admin', 'sidebar', $store->id, 2, 'store-points.view|manage_global_settings');
+        $this->createMenu('admin.sidebar.store.point', 'Point', 'Coins', 'admin://view/store-points', 'admin', 'sidebar', $store->id, 2, 'store-points.view|store-points.manage|manage_global_settings');
         $this->createMenu('admin.sidebar.store.shipment', 'Shipment', 'Truck', 'admin://view/store-shipments', 'admin', 'sidebar', $store->id, 3, 'store-shipments.view|manage_global_settings');
 
         // --- 14. Admin: System ---
@@ -106,6 +106,7 @@ class MenuSeeder extends Seeder
         $this->createMenu('admin.sidebar.system.menus', 'Menu Management', 'Menu', 'admin://view/menus', 'admin', 'sidebar', $system->id, 1, 'manage_menus');
         $this->createMenu('admin.sidebar.system.appearance', 'Appearance (Color Palette)', 'Palette', 'admin://view/colorpalette', 'admin', 'sidebar', $system->id, 2, 'manage_global_settings');
         $this->createMenu('admin.sidebar.system.documentation', 'Documentation', 'BookOpen', 'admin://view/documentation', 'admin', 'sidebar', $system->id, 3, 'view_documentation|manage_global_settings');
+        $this->createMenu('admin.sidebar.system.telescope', 'Telescope Monitoring', 'Activity', '/telescope', 'admin', 'sidebar', $system->id, 4, 'manage_global_settings');
 
         // --- 15. Admin: Database ---
         $database = $this->createMenu('admin.sidebar.database', 'Database', 'Database', 'admin://view/database-manager', 'admin', 'sidebar', null, 13, 'database-manager.view|database-backup.view|manage_global_settings');

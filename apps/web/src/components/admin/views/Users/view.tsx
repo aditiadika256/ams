@@ -42,6 +42,27 @@ interface UserData {
   status?: string; // Not from DB currently
 }
 
+function UserRoleBadges({ roles, className }: { roles: Role[]; className: string }) {
+  const roleNames = roles.length > 0 ? roles.map((role) => role.name) : ['User'];
+
+  return (
+    <div className={className}>
+      {roleNames.map((roleName) => {
+        const RoleIcon = ['admin', 'superadmin', 'super_admin', 'direktur'].includes(roleName.toLowerCase())
+          ? Shield
+          : User;
+
+        return (
+          <Badge key={roleName} variant="outline" className="flex items-center gap-1 border-border bg-muted text-xs text-foreground">
+            <RoleIcon className="h-3 w-3" />
+            <span className="capitalize">{roleName.replace(/_/g, ' ')}</span>
+          </Badge>
+        );
+      })}
+    </div>
+  );
+}
+
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
@@ -268,7 +289,6 @@ export default function UsersView() {
                      </thead>
                      <tbody className="divide-y divide-border/40">
                        {users.map((user) => {
-                         const userRole = user.roles && user.roles.length > 0 ? user.roles[0].name : 'User';
                          const userStatus = user.status || 'Active'; // Mock status if not returned
                          const userBranch = user.branch?.name || '-';
  
@@ -292,10 +312,7 @@ export default function UsersView() {
                                </div>
                              </td>
                              <td className="px-4 py-3">
-                               <div className="flex items-center gap-2">
-                                 {userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'superadmin' ? <Shield className="h-3 w-3 text-primary" /> : <User className="h-3 w-3" />}
-                                 <span className="capitalize text-foreground">{userRole.replace('_', ' ')}</span>
-                               </div>
+                               <UserRoleBadges roles={user.roles} className="flex flex-wrap items-center gap-1.5" />
                              </td>
                              <td className="px-4 py-3">
                                <Badge variant={userStatus === 'Active' ? 'default' : 'secondary'} className={userStatus === 'Active' ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" : ""}>
@@ -332,7 +349,6 @@ export default function UsersView() {
                  ) : (
                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                      {users.map((user) => {
-                       const userRole = user.roles && user.roles.length > 0 ? user.roles[0].name : 'User';
                        const userStatus = user.status || 'Active'; // Mock status if not returned
                        const userBranch = user.branch?.name || '-';
  
@@ -373,11 +389,8 @@ export default function UsersView() {
                              </DropdownMenu>
                            </div>
                            
-                           <div className="flex gap-2 mb-4">
-                             <Badge variant="outline" className="border-border bg-muted text-xs flex items-center gap-1 text-foreground">
-                               {userRole.toLowerCase() === 'admin' || userRole.toLowerCase() === 'superadmin' ? <Shield className="h-3 w-3 text-primary" /> : <User className="h-3 w-3" />}
-                               <span className="capitalize">{userRole.replace('_', ' ')}</span>
-                             </Badge>
+                           <div className="flex flex-wrap gap-2 mb-4">
+                             <UserRoleBadges roles={user.roles} className="flex flex-wrap gap-2" />
                              {userBranch !== '-' && <Badge variant="outline" className="border-border bg-muted text-xs text-foreground">{userBranch}</Badge>}
                            </div>
                            

@@ -258,6 +258,23 @@ Route::prefix('v1')->group(function () {
         });
         Route::put('programs/{program}/relations', [\App\Domain\Admin\ProgramRelationController::class, 'update']);
         Route::scopeBindings()->group(function () {
+            Route::get('programs/{program}/batches/{batch}/participants', [\App\Domain\Admin\ParticipantRuleController::class, 'index'])
+                ->middleware('permission:component-participant.manage|component-definition.view|manage_global_settings');
+            Route::put('programs/{program}/batches/{batch}/participants/rule', [\App\Domain\Admin\ParticipantRuleController::class, 'updateRule'])
+                ->middleware('permission:component-participant.manage|manage_global_settings');
+            Route::post('programs/{program}/batches/{batch}/participants/groups', [\App\Domain\Admin\ParticipantRuleController::class, 'storeGroup'])
+                ->middleware('permission:component-participant.manage|manage_global_settings');
+            Route::put('programs/{program}/batches/{batch}/participants/groups/{groupId}', [\App\Domain\Admin\ParticipantRuleController::class, 'updateGroup'])
+                ->middleware('permission:component-participant.manage|manage_global_settings');
+            Route::delete('programs/{program}/batches/{batch}/participants/groups/{groupId}', [\App\Domain\Admin\ParticipantRuleController::class, 'destroyGroup'])
+                ->middleware('permission:component-participant.manage|manage_global_settings');
+            Route::post('programs/{program}/batches/{batch}/participants/groups/{groupId}/members', [\App\Domain\Admin\ParticipantRuleController::class, 'storeMember'])
+                ->middleware('permission:component-participant.manage|manage_global_settings');
+            Route::delete('programs/{program}/batches/{batch}/participants/groups/{groupId}/members/{programAccess}', [\App\Domain\Admin\ParticipantRuleController::class, 'destroyMember'])
+                ->middleware('permission:component-participant.manage|manage_global_settings');
+            Route::put('programs/{program}/batches/{batch}/participants/groups/{groupId}/leader', [\App\Domain\Admin\ParticipantRuleController::class, 'updateLeader'])
+                ->middleware('permission:component-participant.manage|manage_global_settings');
+
             Route::get('programs/{program}/batches', [\App\Domain\Admin\ProgramBatchController::class, 'index']);
             Route::post('programs/{program}/batches', [\App\Domain\Admin\ProgramBatchController::class, 'store']);
             Route::get('programs/{program}/batches/{batch}', [\App\Domain\Admin\ProgramBatchController::class, 'show']);
@@ -312,13 +329,21 @@ Route::prefix('v1')->group(function () {
         Route::post('withdrawals/{id}/reject', [\App\Domain\Finance\WalletController::class, 'adminRejectWithdrawal']);
 
         // Mentor Recruitment & Attendance Management
-        Route::get('mentor-applications', [\App\Domain\Learning\MentorApplicationController::class, 'index']);
-        Route::get('mentor-applications/{id}', [\App\Domain\Learning\MentorApplicationController::class, 'show']);
-        Route::patch('mentor-applications/{id}/status', [\App\Domain\Learning\MentorApplicationController::class, 'updateStatus']);
+        Route::prefix('mentor-applications')
+            ->middleware('permission:manage_mentors|manage_learning_content|manage_mentor_applications')
+            ->group(function () {
+                Route::get('/', [\App\Domain\Learning\MentorApplicationController::class, 'index']);
+                Route::get('/{id}', [\App\Domain\Learning\MentorApplicationController::class, 'show']);
+                Route::patch('/{id}/status', [\App\Domain\Learning\MentorApplicationController::class, 'updateStatus']);
+            });
         Route::post('sessions/{session}/attendances', [\App\Domain\Learning\SessionAttendanceController::class, 'recordAttendance']);
 
         // Store Admin (Products CRUD & Order Management)
         Route::prefix('store')->group(function () {
+            Route::get('point-policy', [\App\Domain\Store\PointPolicyController::class, 'show'])
+                ->middleware('permission:store-points.view|store-points.manage|manage_global_settings');
+            Route::put('point-policy', [\App\Domain\Store\PointPolicyController::class, 'update'])
+                ->middleware('permission:store-points.manage|manage_global_settings');
             Route::get('products', [\App\Domain\Store\StoreAdminController::class, 'productIndex'])
                 ->middleware('permission:store-catalog.view|store-catalog.manage|manage_global_settings');
             Route::post('products', [\App\Domain\Store\StoreAdminController::class, 'productStore'])
