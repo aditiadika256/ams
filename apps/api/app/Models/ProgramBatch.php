@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ProgramBatch extends Model
 {
@@ -58,6 +59,11 @@ class ProgramBatch extends Model
     public function accesses(): HasMany
     {
         return $this->hasMany(ProgramAccess::class);
+    }
+
+    public function participantRule(): HasOne
+    {
+        return $this->hasOne(ParticipantRule::class);
     }
 
     public function orderItems(): HasMany

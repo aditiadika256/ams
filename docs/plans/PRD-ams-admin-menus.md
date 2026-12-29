@@ -192,7 +192,7 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 | | Assessment Blueprint | `admin://view/component-assessments` | 🟢 Ready | `ExamPackage`, `ExamSection`, `AssessmentRule` | **Layer 2 CBT**: Master Package Builder (Visual Mode CPNS/UTBK, multi-seksi berjeda, scoring engine, timer pengunci). |
 | | Certificate Template | `admin://view/component-certificates` | 🟢 Ready | `CertificateTemplate`, `ProgramCertificate` | Perancangan master template sertifikat, prefix seri, syarat minimal CBT/presensi, dan mode validasi manual vs otomatis (`ComponentCertificatesView`). |
 | | Forum Link | `admin://view/component-forums` | 🔴 Planned | `ProgramForumLink`, `CohortCommunity` | Integrasi grup WhatsApp/Telegram otomatis pasca enrollment siswa ke dalam batch tertentu. |
-| | Participant Rules | `admin://view/component-participants` | 🟡 Partial | `CohortGroup`, `ParticipantRule` | Pembagian kelompok batch (*cohort*), kuota maksimal kelas, aturan student leader vs member. |
+| | Participant Rules | `admin://view/component-participants` | 🟢 Ready | `ParticipantRule`, `CohortGroup`, `CohortGroupMember`, `ProgramAccess` | Roster grup manual per batch, kuota anggota, ketua opsional, dan tampilan nama grup/peran pribadi pada Workspace. |
 | | Schedule Component | `admin://view/component-schedules` | 🟢 Ready | `ProgramSessionDefinition`, `ScheduledClassSession` | **Sub-Composer Jadwal Program**: Template sesi online/offline/hybrid, generator Dynamic QR SVG & 6-digit PIN, syarat kehadiran (min. 80%), dan kebijakan reschedule H-1 dengan Admin Override (`ComponentSchedulesView`). |
 | | External Link | `admin://view/component-links` | 🟢 Ready | `ProgramExternalLink`, `ComponentDefinition` | **Sub-Composer Link Eksternal**: Input free-form HTTPS link materi/tugas (Google Drive, GitHub, Zoom cadangan) terintegrasi dengan penguncian cicilan (`ComponentLinksView`). |
 | **7. Workspace** | Component Catalog | `admin://view/components` | 🟢 Ready | `ComponentDefinition` | **Registry & Inventory Komponen**: Ringkasan daftar seluruh komponen sistem (Media, Assessment, Schedule, Certificate, Forum, Link), usage counter per program, versioning, dan konfigurasi default. |
@@ -215,17 +215,38 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 | | Transactions & Holds | `admin://view/finance-transactions` | 🟢 Ready | `WalletTransaction`, `WithdrawalRequest`, `FinanceHold` | Buku besar transaksi kas masuk/keluar mandiri, deposit saldo, pemisahan kas instan, dan penahanan saldo pencairan (*Hold Balance*) via `FinanceTransactions` & `FinanceHoldsView`. |
 | | Financial Report | `admin://view/finance-reports` | 🟢 Ready | `FinancialLedgerReport` | Pembangun laporan keuangan kustom (harian/bulanan) dengan filter periode dan ekspor PDF (`FinanceReports`). |
 | **11. Store** | E-Catalog Merchandise | `admin://view/store-catalog` | 🟢 Ready | `StoreProduct`, `StoreAdminController` | Katalog barang fisik (buku modul, seragam, merchandise), penetapan harga poin/rupiah, dan kontrol stok gudang (`StoreCatalogView`). |
-| | Gamification Point | `admin://view/store-points` | 🟡 Partial | `PointWallet`, `PointBurnPolicy` | Konfigurasi perolehan poin dari TryOut CBT, masa kedaluwarsa poin (6 bulan), serta event Flash Sale penukaran barang. |
+| | Gamification Point | `admin://view/store-points` | 🟡 Partial | `PointWallet`, `PointBurnPolicy` | Masa berlaku poin 180 hari (dapat diubah untuk earn berikutnya), pemakaian FIFO, dan refund dengan expiry asal. Flash Sale belum termasuk implementasi. |
 | | Shipment Logistics | `admin://view/store-shipments` | 🟢 Ready | `StoreOrder`, `StoreAdminController` | Pengelolaan pesanan fisik Store, input nomor resi ekspedisi kurir, serta auto-refund poin & stok saat pembatalan (`StoreShipmentsView`). |
 | **12. System** | Menu Management | `admin://view/menus` | 🟢 Ready | `Menu` | Pengaturan pohon hierarki menu admin/user, layout placement (Sidebar, Topbar, BottomNav), dan urutan drag-and-drop. |
 | | Appearance & Theme | `admin://view/colorpalette` | 🟢 Ready | `ColorPalette` | Pengaturan token tema visual (Minimalist Warm Monochrome, Light/Dark Mode, palet warna primer/aksen). |
 | | Documentation Hub | `admin://view/documentation` | 🟡 Partial | `SystemDocumentation` | Pusat panduan operasional pengguna (*user-guide*), panduan pengembang (*dev-guide*), dan spesifikasi API Markdown. |
-| **13. Database** | Data Manager | `admin://view/database-manager` | 🟢 Ready | `DatabaseTableMetric` | Pembersihan cache kadaluwarsa, re-indeks pencarian riwayat transaksi, inspeksi integritas tabel, vacuum, dan analisis database. |
-| | Backup & Snapshot | `admin://view/database-backup` | 🔴 Planned | `DatabaseBackupSnapshot` | Pencadangan otomatis terenkripsi harian/mingguan ke penyimpanan cloud (S3) dan pemulihan darurat (*disaster recovery*). |
+| **13. Database** | Data Manager | `admin://view/database-manager` | 🟡 Partial | `DatabaseMaintenanceLog`, metrik tabel | UI metrik dan cache clear tersedia; aksi re-index/vacuum masih mencatat respons tanpa menjalankan operasi database. |
+| | Backup & Snapshot | `admin://view/database-backup` | 🔴 Planned | `DatabaseBackupSnapshot` | Pencadangan otomatis terenkripsi harian/mingguan ke penyimpanan cloud (S3) dan pemulihan darurat (*disaster recovery*). Tombol `backup_snapshot` pada Data Manager saat ini hanya mencatat ID sintetis, bukan membuat berkas backup. |
+
+---
+
+### 3.1 Audit Status Menu yang Belum Selesai
+
+Implementasi dibandingkan dengan `MenuSeeder`, `AdminLayout` (`ViewMap`), routes, dan entitas API:
+
+- **Participant Rules** kini mempunyai schema, API berscope Program/Batch, RBAC, UI Admin, dan proyeksi nama grup/peran untuk enrollment milik sendiri di Workspace.
+- **Masih placeholder/belum tersedia di `ViewMap`**: Landing Layout, Forum Link, empat menu Materials, Voucher Discount, Documentation Hub, dan Backup & Snapshot. Menu database dapat tetap terdaftar, tetapi belum memiliki layar fungsional yang cocok dengan route-nya.
+- **Database Manager dan Backup & Snapshot belum selesai penuh**: aksi re-index/vacuum hanya mengembalikan pesan; tombol backup pada Data Manager tidak menyimpan snapshot database atau menyediakan restore/cloud retention.
+- **Gamification Point tetap Partial**: masa berlaku/FIFO/refund tersedia; Flash Sale tetap ditunda dan bukan bagian implementasi ini.
+- Roster peserta tetap ditentukan oleh `ProgramAccess` aktif pada batch, bukan role akun. Mentor tidak memperoleh roster cohort dari role mentor; akses mentor tetap mengikuti assignment sesi.
 
 ---
 
 ## 4. Technical Specifications & Architecture
+
+### 4.0 Participant Rules — Roster Manual per Batch
+
+- Setiap `ProgramBatch` memiliki satu aturan `max_group_size` dan dapat memiliki banyak `CohortGroup`.
+- Admin memilih peserta dari `ProgramAccess` yang berstatus aktif, belum diarsipkan, dan terkait langsung ke Program/Batch yang dipilih. Role akun tidak mengubah entitlement.
+- Satu `ProgramAccess` hanya boleh berada di satu grup. Satu ketua opsional dipilih dari anggota grup; mengeluarkan ketua otomatis mengosongkan assignment ketua.
+- Perubahan ukuran grup tidak boleh melebihi kapasitas Batch atau lebih kecil dari roster yang sudah ada. Enrollment yang kelak tidak aktif tetap memegang slot hingga Admin mengeluarkannya.
+- Workspace menampilkan hanya nama grup dan peran milik enrollment sendiri. Daftar anggota lain tidak diserialisasi untuk peserta, dan akses mentor tetap berdasarkan penugasan sesi.
+- Permission `component-participant.manage` diperlukan untuk mutasi; `component-definition.view` hanya memberikan akses baca roster.
 
 ### 4.1 Arsitektur Data & Alur Eksekusi Terintegrasi (Online, Offline & Dynamic Self-Paced Course)
 Sesuai arahan arsitektur, program tidak dipecah menjadi entitas terpisah di tingkat master, melainkan menggunakan **Unified Modular Engine** yang sepenuhnya dinamis sesuai komposisi komponen yang diinput oleh admin:

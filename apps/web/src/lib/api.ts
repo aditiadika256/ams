@@ -23,6 +23,7 @@ import {
 import { ExamSession, Question, ExamResult } from '../types/cbt';
 import { CurriculumModule, WorkspaceAccess, WorkspaceComponentContent, WorkspaceComponentSubmission, WorkspacePage, WorkspaceSessionUpdate } from '../types/workspace';
 import { Menu } from '../types/system';
+import type { CohortGroup, CohortGroupMember, ParticipantRoster } from '../types/participants';
 import { ColorPalette, ColorPaletteFormData } from '../types/theme';
 import { clearBrowserSession } from './session';
 
@@ -1043,6 +1044,57 @@ export const apiClient = {
         const response = await api.get<ApiResponse<MentorOption[]>>('/admin/mentor-options');
         return response.data;
       },
+      participants: {
+        list: async (programId: number, batchId: number) => {
+          const response = await api.get<ApiResponse<ParticipantRoster>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants`,
+          );
+          return response.data;
+        },
+        updateRule: async (programId: number, batchId: number, maxGroupSize: number) => {
+          const response = await api.put<ApiResponse<{ id: number; max_group_size: number }>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants/rule`,
+            { max_group_size: maxGroupSize },
+          );
+          return response.data;
+        },
+        createGroup: async (programId: number, batchId: number, name: string) => {
+          const response = await api.post<ApiResponse<CohortGroup>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants/groups`,
+            { name },
+          );
+          return response.data;
+        },
+        updateGroup: async (programId: number, batchId: number, groupId: number, name: string) => {
+          const response = await api.put<ApiResponse<CohortGroup>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}`,
+            { name },
+          );
+          return response.data;
+        },
+        deleteGroup: async (programId: number, batchId: number, groupId: number) => {
+          await api.delete(`/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}`);
+        },
+        addMember: async (programId: number, batchId: number, groupId: number, programAccessId: number) => {
+          const response = await api.post<ApiResponse<CohortGroupMember>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}/members`,
+            { program_access_id: programAccessId },
+          );
+          return response.data;
+        },
+        removeMember: async (programId: number, batchId: number, groupId: number, programAccessId: number) => {
+          await api.delete(
+            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}/members/${programAccessId}`,
+          );
+        },
+        setLeader: async (programId: number, batchId: number, groupId: number, programAccessId: number | null) => {
+          const response = await api.put<ApiResponse<CohortGroup>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}/leader`,
+            { program_access_id: programAccessId },
+          );
+          return response.data;
+        },
+      },
         batches: {
         list: async (programId: number) => {
           const response = await api.get<ApiResponse<ProgramBatch[]>>(
@@ -1351,6 +1403,16 @@ export const apiClient = {
       },
     },
     store: {
+      pointPolicy: async () => {
+        const response = await api.get<ApiResponse<{ expiry_days: number }>>('/admin/store/point-policy');
+        return response.data;
+      },
+      updatePointPolicy: async (expiryDays: number) => {
+        const response = await api.put<ApiResponse<{ expiry_days: number }>>('/admin/store/point-policy', {
+          expiry_days: expiryDays,
+        });
+        return response.data;
+      },
       products: async (params?: { category?: string; search?: string; page?: number; limit?: number; per_page?: number }) => {
         const response = await api.get<ApiResponse<any>>('/admin/store/products', { params });
         return response.data;

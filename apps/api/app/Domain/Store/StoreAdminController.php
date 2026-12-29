@@ -8,6 +8,7 @@ use App\Models\StoreOrder;
 use App\Models\StoreProduct;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use OpenApi\Attributes as OA;
 
@@ -209,8 +210,6 @@ class StoreAdminController extends Controller
     )]
     public function orderUpdateStatus(Request $request, int $id): JsonResponse
     {
-        $order = StoreOrder::with('items')->findOrFail($id);
-
         $validated = $request->validate([
             'status' => 'required|in:confirmed,shipped,completed,cancelled',
             'tracking_number' => 'nullable|string|max:100',
@@ -218,35 +217,37 @@ class StoreAdminController extends Controller
 
         $newStatus = $validated['status'];
 
-        // Refund points if cancelling a paid order
-        if ($newStatus === 'cancelled' && $order->status !== 'cancelled' && $order->total_points > 0) {
-            $user = $order->user;
-            if ($user) {
-                $wallet = $this->pointService->getOrCreateWallet($user);
-                $this->pointService->refund(
-                    $wallet,
-                    $order->total_points,
-                    'store_refund',
-                    (string) $order->id,
-                    "Refund poin pesanan Store #{$order->order_number}"
-                );
+        $order = DB::transaction(function () use ($id, $newStatus, $validated): StoreOrder {
+            $order = StoreOrder::with('items.product')->lockForUpdate()->findOrFail($id);
+
+            if ($newStatus === 'cancelled' && $order->status !== 'cancelled') {
+                if (in_array($order->payment_method, ['points', 'mixed']) && $order->total_points > 0 && $order->user) {
+                    $wallet = $this->pointService->getOrCreateWallet($order->user);
+                    $this->pointService->refundStorePurchase(
+                        $wallet,
+                        $order->id,
+                        $order->total_points,
+                        "Refund poin pesanan Store #{$order->order_number}"
+                    );
+                }
+
+                foreach ($order->items as $item) {
+                    $item->product?->increment('stock', $item->quantity);
+                }
             }
 
-            // Restore stock
-            foreach ($order->items as $item) {
-                $item->product?->increment('stock', $item->quantity);
-            }
-        }
+            $order->update([
+                'status' => $newStatus,
+                'tracking_number' => $validated['tracking_number'] ?? $order->tracking_number,
+            ]);
 
-        $order->update([
-            'status' => $newStatus,
-            'tracking_number' => $validated['tracking_number'] ?? $order->tracking_number,
-        ]);
+            return $order->fresh(['items']);
+        });
 
         return response()->json([
             'success' => true,
             'message' => 'Status pesanan berhasil diperbarui.',
-            'data' => $order->fresh(['items']),
+            'data' => $order,
         ]);
     }
 }

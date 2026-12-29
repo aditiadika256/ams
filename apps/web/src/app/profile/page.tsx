@@ -221,40 +221,46 @@ function ProfileContent() {
 
   const getRoleBadge = () => {
     const roles = user?.roles || [];
-    if (roles.includes('superadmin') || roles.includes('super_admin')) {
+    const role =
+      roles.find((name) => ['superadmin', 'super_admin'].includes(name)) ??
+      roles.find((name) =>
+        ['admin', 'manajer_cabang', 'admin_cabang'].includes(name)
+      ) ??
+      roles.find((name) =>
+        ['finance', 'keuangan', 'admin_keuangan'].includes(name)
+      ) ??
+      roles.find((name) =>
+        ['mentor', 'mentor_utama', 'mentor_harian'].includes(name)
+      ) ??
+      roles.find((name) => name === 'student') ??
+      roles[0];
+
+    if (!role) {
       return {
-        label: 'AMS Super Admin',
-        className: 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400',
+        label: 'Tanpa Role',
+        className: 'border-primary/20 bg-primary/10 text-primary',
       };
     }
-    if (roles.includes('admin') || roles.includes('manajer_cabang')) {
-      return {
-        label: 'ASA Admin Cabang',
-        className: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-      };
+
+    const label = role
+      .split(/[_-]+/)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+
+    let className = 'border-primary/20 bg-primary/10 text-primary';
+    if (['superadmin', 'super_admin'].includes(role)) {
+      className = 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400';
+    } else if (['admin', 'manajer_cabang', 'admin_cabang'].includes(role)) {
+      className = 'border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400';
+    } else if (['finance', 'keuangan', 'admin_keuangan'].includes(role)) {
+      className = 'border-cyan-500/30 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400';
+    } else if (['mentor', 'mentor_utama', 'mentor_harian'].includes(role)) {
+      className = 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
+    } else if (role === 'student') {
+      className = 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400';
     }
-    if (roles.includes('finance') || roles.includes('keuangan')) {
-      return {
-        label: 'ASD Keuangan',
-        className: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-      };
-    }
-    if (isMentor) {
-      return {
-        label: 'A-Team Mentor',
-        className: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-      };
-    }
-    if (roles.includes('student')) {
-      return {
-        label: 'A+ Student Plus',
-        className: 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400',
-      };
-    }
-    return {
-      label: 'Member Arkanin',
-      className: 'border-primary/20 bg-primary/10 text-primary',
-    };
+
+    return { label, className };
   };
 
   const roleBadge = getRoleBadge();
