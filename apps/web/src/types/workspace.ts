@@ -54,6 +54,7 @@ export interface WorkspaceComponentSubmission {
   answers: Record<string, unknown>; submitted_at: string;
 }
 export interface WorkspaceCertificate { certificate_number: string; issued_at: string; revoked_at?: string | null }
+export interface WorkspaceCohortGroup { name: string; role: 'leader' | 'member' }
 export interface WorkspaceProgress {
   percent: number; content_count: number;
   breakdown: Record<string, Record<string, number>>;
@@ -64,6 +65,7 @@ export interface WorkspaceAccess {
   starts_at?: string | null; ends_at?: string | null; activated_at?: string | null;
   completed_at?: string | null; archived_at?: string | null; last_accessed_at?: string | null;
   program: WorkspaceProgram; batch?: WorkspaceBatch | null; next_session?: WorkspaceSession | null;
+  cohort_group?: WorkspaceCohortGroup | null;
   primary_component?: string | null; progress: WorkspaceProgress;
   certificate?: WorkspaceCertificate | null;
   components?: WorkspaceComponent[];

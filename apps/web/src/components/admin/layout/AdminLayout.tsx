@@ -58,7 +58,9 @@ const FinanceReports = lazyView(() => import('../views/finance/FinanceReports'))
 const FinanceOrdersView = lazyView(() => import('../views/FinanceOrders/view'));
 const StoreCatalogView = lazyView(() => import('../views/StoreCatalog/view'));
 const StoreShipmentsView = lazyView(() => import('../views/StoreShipments/view'));
+const StorePointsView = lazyView(() => import('../views/StorePoints/view'));
 const MediaLibraryView = lazyView(() => import('../views/MediaLibrary/view'));
+const ParticipantRulesView = lazyView(() => import('../views/ParticipantRules/view'));
 
 const CMSPagesView = () => <CMSPostsView resource="pages" />;
 const GeneralSettingsPlaceholder = () => <PlaceholderView title="General Settings" viewKey="settings" />;
@@ -95,6 +97,7 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'schedule-physical-room': SchedulePhysicalRoomView,
   'component-schedules': ComponentSchedulesView,
   'component-links': ComponentLinksView,
+  'component-participants': ParticipantRulesView,
   'database-manager': DatabaseManagerView,
   'finance-orders': FinanceOrdersView,
   'finance-invoices': FinanceInvoices,
@@ -103,6 +106,7 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'finance-holds': FinanceHoldsView,
   'store-catalog': StoreCatalogView,
   'store-shipments': StoreShipmentsView,
+  'store-points': StorePointsView,
   'roles': RolesPermissionsView,
   'cms-pages': CMSPagesView,
   'settings': GeneralSettingsPlaceholder,
@@ -113,7 +117,7 @@ const ViewPermissions: Record<string, string[]> = {
   'users': ['manage_users_global', 'manage_users_branch'],
   'finance': ['view_finance_analytics'],
   'cms-posts': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],
-  'mentors': ['manage_students', 'view_dashboard_learning'],
+  'mentors': ['manage_mentors', 'manage_learning_content', 'manage_mentor_applications'],
   'programs': ['program.view', 'program.create', 'program.update'],
   'tags': ['program-tag.manage'],
   'components': ['component-definition.view'],
@@ -152,13 +156,13 @@ const ViewPermissions: Record<string, string[]> = {
   'cms-pages': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],
   'landing-layout': ['manage_cms_content', 'manage_global_settings'],
   'component-forums': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
-  'component-participants': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
+  'component-participants': ['component-participant.manage', 'component-definition.view', 'manage_global_settings'],
   'materials-learning-topics': ['manage_learning_content', 'manage_global_settings'],
   'materials-classification-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-topic-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-educational': ['manage_learning_content', 'manage_global_settings'],
   'finance-vouchers': ['view_finance_analytics', 'manage_global_settings'],
-  'store-points': ['store-catalog.view', 'manage_global_settings'],
+  'store-points': ['store-points.view', 'store-points.manage', 'manage_global_settings'],
   'documentation': ['manage_global_settings'],
   'telescope-monitoring': ['manage_global_settings'],
   'database-backup': ['manage_global_settings'],

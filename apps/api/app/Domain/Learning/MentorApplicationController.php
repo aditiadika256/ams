@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use OpenApi\Attributes as OA;
+use Spatie\Permission\Models\Role;
 
 #[OA\Tag(
     name: 'Learning - Mentor Recruitment',
@@ -161,13 +162,8 @@ class MentorApplicationController extends Controller
                         ]
                     );
 
-                    if (method_exists($user, 'assignRole')) {
-                        try {
-                            $user->assignRole('mentor');
-                        } catch (\Throwable) {
-                            // Ignore if role not defined in spatie yet
-                        }
-                    }
+                    $mentorRole = Role::findByName($application->assigned_role ?? 'mentor_harian', 'web');
+                    $user->assignRole($mentorRole);
                 }
             }
         });
