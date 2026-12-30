@@ -24,9 +24,10 @@ For detailed operational steps, troubleshooting and common commands see: `docs/o
 Kontrak cutover Program dan Workspace didokumentasikan di `docs/program-workspace-api.md`. Karena implementasi memakai strategi big-bang development, jalankan `migrate:fresh --seed` hanya pada database yang aman untuk dibuat ulang.
 
 ## Akses Cepat
-cd app/api
+cd apps/api
 php artisan optimize:clear && php artisan config:cache && php artisan route:cache && php artisan view:cache
 php artisan serve
 
-cd app/web
+cd apps/web
 rm -rf public/build public/hot && npm run build
+npm run start 
