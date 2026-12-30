@@ -103,6 +103,19 @@ test('exam session includes offline answer queue and service worker registration
   assert.match(offlineStore, /indexedDB|openDB|idb/i);
 });
 
+test('global alerts render informational feedback as a distinct state', async () => {
+  const [alert, provider, store] = await Promise.all([
+    readFile('src/components/ui/alert.tsx', 'utf8'),
+    readFile('src/components/ui/app-alert-provider.tsx', 'utf8'),
+    readFile('src/store/useAlertStore.ts', 'utf8'),
+  ]);
+
+  assert.match(alert, /info:/);
+  assert.match(provider, /info: \{/);
+  assert.match(provider, /ALERT_THEME\[alert\.type\]/);
+  assert.match(store, /showInfo/);
+});
+
 test('admin and workspace never advertise unavailable component actions', async () => {
   const [adminStep, workspaceDetail] = await Promise.all([
     readFile('src/components/admin/views/Programs/ProgramComponentsStep.tsx', 'utf8'),
