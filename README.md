@@ -31,3 +31,6 @@ php artisan serve
 cd apps/web
 rm -rf public/build public/hot && npm run build
 npm run start 
+
+Coba ini
+
