@@ -2644,6 +2644,13 @@ export const apiClient = {
     },
 
     // Component Tools: Forum (WA Group Link Queue)
+    getForumOptions: async () => {
+      const response = await api.get<ApiResponse<{
+        programs: Array<{ id: number; name: string }>;
+        students: Array<{ id: number; name: string; email: string }>;
+      }>>('/admin/component-forum-options');
+      return response.data;
+    },
     getForums: async (params?: { search?: string; status?: string; program_id?: number | string }) => {
       const response = await api.get<ApiResponse<any[]> & { meta?: { summary?: any } }>('/admin/component-forums', { params });
       return response.data;
@@ -2652,7 +2659,7 @@ export const apiClient = {
       const response = await api.post<ApiResponse<any>>('/admin/component-forums', data);
       return response.data;
     },
-    updateForum: async (id: number, data: { title?: string; whatsapp_group_link?: string; notify_student?: boolean }) => {
+    updateForum: async (id: number, data: { title?: string; whatsapp_group_link?: string }) => {
       const response = await api.put<ApiResponse<any>>(`/admin/component-forums/${id}`, data);
       return response.data;
     },
