@@ -370,6 +370,8 @@ Route::prefix('v1')->group(function () {
         // Users & Roles
         Route::get('branches', [\App\Domain\Admin\UserController::class, 'branches'])
             ->middleware('permission:view_branches|manage_branches|manage_users_global|manage_users_branch');
+        Route::post('users/{id}/status', [\App\Domain\Admin\UserController::class, 'updateStatus'])
+            ->middleware('permission:manage_users_global|manage_users_branch');
         Route::apiResource('users', \App\Domain\Admin\UserController::class)->middleware('permission:manage_users_global|manage_users_branch');
         Route::apiResource('roles', \App\Domain\Admin\RoleController::class)->middleware('permission:manage_roles');
         Route::get('permissions', [\App\Domain\Admin\RoleController::class, 'permissions'])->middleware('permission:view_permissions');
