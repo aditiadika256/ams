@@ -24,6 +24,7 @@ import {
 } from '@/components/ui/dialog';
 import { apiService } from '@/lib/api';
 import { alertActions } from '@/store/useAlertStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { getErrorMessage } from '@/lib/get-error-message';
 import { ComponentFloatingPanel } from '../ComponentToolsShared/FloatingPanel';
 
@@ -35,12 +36,20 @@ interface ForumItem {
   title: string;
   whatsapp_group_link: string;
   status: 'pending_link' | 'active';
-  notified_at?: string | null;
   student?: { id: number; name: string; email: string; phone?: string | null } | null;
   program?: { id: number; name: string } | null;
 }
 
 export default function ComponentForumsView() {
+  const user = useAuthStore((state) => state.user);
+  const canManage = Boolean(
+    user?.roles?.some((role) => ['superadmin', 'direktur'].includes(role))
+    || user?.permissions?.some((permission) => [
+      'component-forum.manage',
+      'manage_learning_content',
+      'manage_global_settings',
+    ].includes(permission))
+  );
   const [items, setItems] = useState<ForumItem[]>([]);
   const [summary, setSummary] = useState({ total: 0, pending_link: 0, active: 0 });
   const [programs, setPrograms] = useState<Array<{ id: number; name: string }>>([]);
@@ -59,31 +68,31 @@ export default function ComponentForumsView() {
   const loadData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [forumRes, progRes, userRes] = await Promise.all([
-        apiService.assessment.getForums({
+      const forumRes = await apiService.assessment.getForums({
           search: search.trim() || undefined,
           status: statusFilter,
-          program_id: programFilter,
-        }),
-        apiService.admin.programs.list({ per_page: 100 }),
-        apiService.admin.users.list({ per_page: 100 }),
-      ]);
+          program_id: programFilter === 'all' ? undefined : Number(programFilter),
+        });
       const list: ForumItem[] = Array.isArray(forumRes?.data) ? forumRes.data : [];
       setItems(list);
       const nextDrafts: Record<number, string> = {};
       list.forEach((it) => { nextDrafts[it.id] = it.whatsapp_group_link || ''; });
       setDraftLinks(nextDrafts);
       if (forumRes?.meta?.summary) setSummary(forumRes.meta.summary);
-      const pList = Array.isArray(progRes?.data) ? progRes.data : (progRes?.data as any)?.data ?? [];
-      setPrograms(Array.isArray(pList) ? pList : []);
-      const uList = Array.isArray(userRes?.data) ? userRes.data : (userRes?.data as any)?.data ?? [];
-      setStudents(Array.isArray(uList) ? uList : []);
+      if (canManage) {
+        const options = await apiService.assessment.getForumOptions();
+        setPrograms(options?.data?.programs ?? []);
+        setStudents(options?.data?.students ?? []);
+      } else {
+        setPrograms([]);
+        setStudents([]);
+      }
     } catch (err) {
       alertActions.error('Gagal memuat antrean forum', getErrorMessage(err, 'Data forum gagal dimuat.'));
     } finally {
       setIsLoading(false);
     }
-  }, [search, statusFilter, programFilter]);
+  }, [search, statusFilter, programFilter, canManage]);
 
   useEffect(() => {
     void loadData();
@@ -99,9 +108,8 @@ export default function ComponentForumsView() {
     try {
       await apiService.assessment.updateForum(item.id, {
         whatsapp_group_link: link,
-        notify_student: true,
       });
-      alertActions.success('Tersimpan & Terkirim', `Link grup WA untuk ${item.student?.name || 'Siswa'} aktif & notifikasi dikirim.`);
+      alertActions.success('Tautan tersimpan', `Link grup WA untuk ${item.student?.name || 'Siswa'} berhasil disimpan.`);
       await loadData();
     } catch (err) {
       alertActions.error('Gagal menyimpan', getErrorMessage(err, 'Tidak dapat menyimpan link grup WA.'));
@@ -114,9 +122,9 @@ export default function ComponentForumsView() {
     e.preventDefault();
     try {
       await apiService.assessment.createForum({
-        student_id: Number(newForm.student_id || students[0]?.id || 8),
-        program_id: Number(newForm.program_id || programs[0]?.id || 1),
-        title: newForm.title.trim() || 'Grup WhatsApp Kelas',
+        student_id: Number(newForm.student_id),
+        program_id: Number(newForm.program_id),
+        title: newForm.title.trim(),
         whatsapp_group_link: newForm.whatsapp_group_link.trim(),
       });
       setCreateOpen(false);
@@ -152,16 +160,18 @@ export default function ComponentForumsView() {
             Forum (Antrean Grup WhatsApp)
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Saat member resmi menjadi student dan enroll, baris baru muncul otomatis di sini. Isi & simpan tautan grup WA untuk mengirim notifikasi ke My Program Workspace siswa.
+            Buat antrean forum secara manual untuk program dan siswa, lalu simpan tautan grup WhatsApp. Pembuatan otomatis saat enrollment dan notifikasi siswa belum tersedia.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => void loadData()} disabled={isLoading}>
             <RefreshCw className={`size-4 mr-1.5 ${isLoading ? 'animate-spin' : ''}`} /> Segarkan
           </Button>
-          <Button onClick={() => setCreateOpen(true)} className="bg-chart-2 text-white hover:bg-chart-2/90">
-            <Plus className="size-4 mr-1.5" /> Tambah Antrean
-          </Button>
+          {canManage && (
+            <Button onClick={() => setCreateOpen(true)} className="bg-chart-2 text-white hover:bg-chart-2/90">
+              <Plus className="size-4 mr-1.5" /> Tambah Antrean
+            </Button>
+          )}
         </div>
       </div>
 
@@ -176,7 +186,7 @@ export default function ComponentForumsView() {
           <p className="mt-1 text-2xl font-bold tabular-nums text-chart-4">{summary.pending_link}</p>
         </div>
         <div className="rounded-xl border border-chart-3/30 bg-card p-4">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-chart-3">Aktif & Ternotifikasi</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-chart-3">Link Aktif</span>
           <p className="mt-1 text-2xl font-bold tabular-nums text-chart-3">{summary.active}</p>
         </div>
       </div>
@@ -222,17 +232,20 @@ export default function ComponentForumsView() {
                         <Input
                           value={draftLinks[item.id] ?? ''}
                           onChange={(e) => setDraftLinks((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                          readOnly={!canManage}
                           placeholder="https://chat.whatsapp.com/..."
                           className="h-8 font-mono text-[11px] bg-background"
                         />
-                        <Button
-                          size="sm"
-                          disabled={savingId === item.id}
-                          onClick={() => void handleSaveLink(item)}
-                          className="h-8 shrink-0 bg-chart-2 text-white hover:bg-chart-2/90"
-                        >
-                          <Save className="size-3.5 mr-1" /> Save
-                        </Button>
+                        {canManage && (
+                          <Button
+                            size="sm"
+                            disabled={savingId === item.id}
+                            onClick={() => void handleSaveLink(item)}
+                            className="h-8 shrink-0 bg-chart-2 text-white hover:bg-chart-2/90"
+                          >
+                            <Save className="size-3.5 mr-1" /> Save
+                          </Button>
+                        )}
                       </div>
                     </td>
                     <td className="px-4 py-3">
@@ -255,15 +268,17 @@ export default function ComponentForumsView() {
                             </a>
                           </Button>
                         )}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => void handleDelete(item)}
-                          className="size-8 text-destructive hover:bg-destructive/10"
-                          title="Hapus antrean"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
+                        {canManage && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => void handleDelete(item)}
+                            className="size-8 text-destructive hover:bg-destructive/10"
+                            title="Hapus antrean"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -286,10 +301,12 @@ export default function ComponentForumsView() {
             <div className="space-y-1">
               <Label className="text-xs">Student</Label>
               <select
+                required
                 value={newForm.student_id}
                 onChange={(e) => setNewForm((p) => ({ ...p, student_id: e.target.value }))}
                 className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-xs"
               >
+                <option value="">Pilih siswa</option>
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>{s.name} ({s.email})</option>
                 ))}
@@ -298,10 +315,12 @@ export default function ComponentForumsView() {
             <div className="space-y-1">
               <Label className="text-xs">Program</Label>
               <select
+                required
                 value={newForm.program_id}
                 onChange={(e) => setNewForm((p) => ({ ...p, program_id: e.target.value }))}
                 className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-xs"
               >
+                <option value="">Pilih program</option>
                 {programs.map((pr) => (
                   <option key={pr.id} value={pr.id}>{pr.name}</option>
                 ))}
@@ -340,7 +359,7 @@ export default function ComponentForumsView() {
         activeFilterCount={activeFilterCount}
         onRefresh={() => void loadData()}
         onReset={() => { setSearch(''); setStatusFilter('all'); setProgramFilter('all'); }}
-        onPrimaryAction={() => setCreateOpen(true)}
+        onPrimaryAction={canManage ? () => setCreateOpen(true) : undefined}
         primaryLabel="Tambah Antrean Forum"
       >
         <div className="relative">
@@ -359,7 +378,7 @@ export default function ComponentForumsView() {
         >
           <option value="all">Semua Status</option>
           <option value="pending_link">Menunggu Link WA</option>
-          <option value="active">Aktif &amp; Ternotifikasi</option>
+          <option value="active">Link Aktif</option>
         </select>
         <select
           value={programFilter}

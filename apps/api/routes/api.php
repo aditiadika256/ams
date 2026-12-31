@@ -234,6 +234,17 @@ Route::prefix('v1')->group(function () {
 
     // Admin
     Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
+        Route::get('component-forum-options', [\App\Domain\Admin\ProgramForumLinkController::class, 'options'])
+            ->middleware('permission:component-forum.manage|manage_learning_content|manage_global_settings');
+        Route::get('component-forums', [\App\Domain\Admin\ProgramForumLinkController::class, 'index'])
+            ->middleware('permission:component-forum.manage|component-definition.view|manage_learning_content|manage_global_settings');
+        Route::post('component-forums', [\App\Domain\Admin\ProgramForumLinkController::class, 'store'])
+            ->middleware('permission:component-forum.manage|manage_learning_content|manage_global_settings');
+        Route::put('component-forums/{id}', [\App\Domain\Admin\ProgramForumLinkController::class, 'update'])
+            ->middleware('permission:component-forum.manage|manage_learning_content|manage_global_settings');
+        Route::delete('component-forums/{id}', [\App\Domain\Admin\ProgramForumLinkController::class, 'destroy'])
+            ->middleware('permission:component-forum.manage|manage_learning_content|manage_global_settings');
+
         Route::get('database/metrics', [\App\Domain\System\DatabaseManagerController::class, 'metrics'])
             ->middleware('permission:manage_global_settings');
         Route::post('database/execute', [\App\Domain\System\DatabaseManagerController::class, 'executeAction'])
@@ -472,6 +483,15 @@ Route::prefix('v1')->group(function () {
 
     // Learning Extensions: Available Time, Schedule Component, Class Sessions, Evaluations & External Links
     Route::prefix('learning')->middleware('auth:sanctum')->group(function () {
+        Route::get('topics', [\App\Domain\Learning\LearningTopicController::class, 'index'])
+            ->middleware('permission:materials-topic.view|materials-topic.manage|manage_learning_content|manage_global_settings');
+        Route::post('topics', [\App\Domain\Learning\LearningTopicController::class, 'store'])
+            ->middleware('permission:materials-topic.manage|manage_learning_content|manage_global_settings');
+        Route::put('topics/{id}', [\App\Domain\Learning\LearningTopicController::class, 'update'])
+            ->middleware('permission:materials-topic.manage|manage_learning_content|manage_global_settings');
+        Route::delete('topics/{id}', [\App\Domain\Learning\LearningTopicController::class, 'destroy'])
+            ->middleware('permission:materials-topic.manage|manage_learning_content|manage_global_settings');
+
         // Schedule Tool > Available Time (Admin & Bulk Generator)
         Route::get('available-times', [\App\Domain\Learning\ScheduleController::class, 'adminIndex'])
             ->middleware('permission:schedule-available-time.view|schedule-available-time.manage|view_dashboard_learning');
