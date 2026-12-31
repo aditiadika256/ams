@@ -30,6 +30,7 @@ class User extends Authenticatable
         'provider',
         'avatar_url',
         'branch_id',
+        'status',
         'pin_hash',
         'pin_failed_attempts',
         'pin_locked_until',
@@ -46,6 +47,10 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'pin_hash',
+    ];
+
+    protected $attributes = [
+        'status' => 'active',
     ];
 
     public function branch()

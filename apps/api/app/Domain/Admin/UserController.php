@@ -2,11 +2,15 @@
 
 namespace App\Domain\Admin;
 
+use App\Actions\Access\TransitionProgramAccess;
+use App\Enums\AccessStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
 /**
@@ -111,6 +115,7 @@ class UserController extends Controller
                 Rule::exists('roles', 'name')->where('guard_name', 'web'),
             ],
             'branch_id' => 'nullable|exists:branches,id',
+            'status' => ['sometimes', 'string', Rule::in(['active', 'suspend', 'non_active'])],
         ]);
 
         // Branch Manager restriction
@@ -164,13 +169,14 @@ class UserController extends Controller
      *             @OA\Property(property="email", type="string", format="email"),
      *             @OA\Property(property="password", type="string", format="password"),
      *             @OA\Property(property="role", type="string"),
-     *             @OA\Property(property="branch_id", type="integer")
+     *             @OA\Property(property="branch_id", type="integer"),
+     *             @OA\Property(property="status", type="string", enum={"active", "suspend", "non_active"})
      *         )
      *     ),
      *     @OA\Response(response=200, description="User updated successfully")
      * )
      */
-    public function update(Request $request, $id)
+    public function update(Request $request, $id, TransitionProgramAccess $transition)
     {
         $user = User::findOrFail($id);
 
@@ -190,7 +196,11 @@ class UserController extends Controller
                 Rule::exists('roles', 'name')->where('guard_name', 'web'),
             ],
             'branch_id' => 'nullable|exists:branches,id',
+            'status' => ['sometimes', 'string', Rule::in(['active', 'suspend', 'non_active'])],
         ]);
+
+        $status = $validated['status'] ?? null;
+        unset($validated['status']);
 
         if (isset($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
@@ -205,6 +215,10 @@ class UserController extends Controller
 
         $user->update($validated);
 
+        if ($status !== null) {
+            $user = $this->changeStatus($user, $status, $request->user(), $transition);
+        }
+
         if (isset($validated['role'])) {
             $user->syncRoles([
                 Role::findByName($validated['role'], 'web'),
@@ -212,6 +226,90 @@ class UserController extends Controller
         }
 
         return $this->successResponse($user->load('roles', 'branch'), 'User updated successfully');
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/v1/admin/users/{id}/status",
+     *     tags={"Admin - Users"},
+     *     summary="Update a user's account status",
+     *     security={{"bearerAuth":{}}},
+     *
+     *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
+     *
+     *     @OA\RequestBody(
+     *         required=true,
+     *
+     *         @OA\JsonContent(
+     *             required={"status"},
+     *
+     *             @OA\Property(property="status", type="string", enum={"active", "suspend", "non_active"})
+     *         )
+     *     ),
+     *
+     *     @OA\Response(response=200, description="User status updated successfully"),
+     *     @OA\Response(response=422, description="Validation error")
+     * )
+     */
+    public function updateStatus(Request $request, int $id, TransitionProgramAccess $transition): JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        if ($request->user()->hasRole('manajer_cabang') && ! $request->user()->hasRole('superadmin')
+            && $user->branch_id !== $request->user()->branch_id) {
+            return response()->json(['message' => 'Unauthorized to update user from another branch'], 403);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'string', Rule::in(['active', 'suspend', 'non_active'])],
+        ]);
+
+        $user = $this->changeStatus($user, $validated['status'], $request->user(), $transition);
+
+        return $this->successResponse($user->load('roles', 'branch'), 'User status updated successfully');
+    }
+
+    private function changeStatus(
+        User $user,
+        string $status,
+        User $actor,
+        TransitionProgramAccess $transition,
+    ): User {
+        return DB::transaction(function () use ($user, $status, $actor, $transition): User {
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if ($status === 'suspend') {
+                $accesses = $user->programAccesses()
+                    ->active()
+                    ->notArchived()
+                    ->get();
+
+                foreach ($accesses as $access) {
+                    $transition->transition($access, AccessStatus::Suspended, $actor, 'Status akun pengguna disuspend.');
+                    $access->update(['suspended_by_user_status' => true]);
+                }
+
+                $user->tokens()->delete();
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+            } elseif ($status === 'active') {
+                $accesses = $user->programAccesses()
+                    ->where('status', AccessStatus::Suspended->value)
+                    ->where('suspended_by_user_status', true)
+                    ->notArchived()
+                    ->where(fn ($query) => $query->whereNull('starts_at')->orWhere('starts_at', '<=', now()))
+                    ->where(fn ($query) => $query->whereNull('ends_at')->orWhere('ends_at', '>', now()))
+                    ->get();
+
+                foreach ($accesses as $access) {
+                    $transition->transition($access, AccessStatus::Active, $actor, 'Status akun pengguna kembali aktif.');
+                    $access->update(['suspended_by_user_status' => false]);
+                }
+            }
+
+            $user->update(['status' => $status]);
+
+            return $user->fresh();
+        });
     }
 
     /**
