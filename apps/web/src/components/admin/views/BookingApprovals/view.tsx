@@ -299,7 +299,10 @@ export default function BookingApprovalsView() {
                       </strong>
                     </span>
                     <span>
-                      {formatDateId(item.requested_date)} · {item.start_time}–{item.end_time} ({item.mode})
+                      {item.requested_date
+                        ? `${formatDateId(item.requested_date)} · ${item.start_time ?? '--'}–${item.end_time ?? '--'}`
+                        : 'Jadwal belum ditentukan'}
+                      {item.mode ? ` (${item.mode})` : ''}
                     </span>
                   </div>
                   {item.student_note && (

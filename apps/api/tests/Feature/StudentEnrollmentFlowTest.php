@@ -35,6 +35,8 @@ it('executes full student enrollment flow from registration to workspace access'
     $batch = ProgramBatch::factory()->for($program)->create([
         'name' => 'Batch Gelombang 1',
         'code' => 'CPNS-G1',
+        'starts_at' => now()->subDay(),
+        'ends_at' => now()->addMonths(2),
     ]);
 
     // 3. Student authenticates & enrolls into the program
@@ -64,7 +66,7 @@ it('executes full student enrollment flow from registration to workspace access'
         ->assertJsonPath('data.summary.ACTIVE', 1);
 
     // 5. Student accesses personal workspace detail for learning
-    $this->getJson("/api/v1/workspace/{$accessId}")
+    $this->getJson("/api/v1/workspace/accesses/{$accessId}")
         ->assertOk()
         ->assertJsonPath('data.id', $accessId)
         ->assertJsonPath('data.program.name', 'Bootcamp Persiapan CPNS & Kedinasan');

@@ -80,6 +80,26 @@ it('manages batches through scoped program routes and validates delivery fields'
         ->assertJsonValidationErrors(['ends_at', 'capacity', 'mode']);
 });
 
+it('denies batch and session operations without delivery permissions', function () {
+    $program = Program::factory()->create();
+    $batch = ProgramBatch::factory()->for($program)->create();
+    $member = User::factory()->create();
+
+    $this->getJson("/api/v1/admin/programs/{$program->id}/batches")->assertUnauthorized();
+
+    Sanctum::actingAs($member);
+
+    $this->getJson("/api/v1/admin/programs/{$program->id}/batches")->assertForbidden();
+    $this->postJson("/api/v1/admin/programs/{$program->id}/batches", ($this->validBatch)())
+        ->assertForbidden();
+    $this->getJson("/api/v1/admin/programs/{$program->id}/batches/{$batch->id}/sessions")
+        ->assertForbidden();
+    $this->postJson(
+        "/api/v1/admin/programs/{$program->id}/batches/{$batch->id}/sessions",
+        ($this->validSession)(),
+    )->assertForbidden();
+});
+
 it('enforces the batch lifecycle with machine readable conflicts', function () {
     $program = Program::factory()->create();
     $batch = ProgramBatch::factory()->for($program)->create(['status' => BatchStatus::Draft]);

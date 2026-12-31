@@ -19,9 +19,9 @@ class MediaAssetDeleteRequest extends BaseFormRequest
             return true;
         }
 
-        return $user->can('media-asset.delete')
-            || $user->can('program-component.manage')
-            || $user->can('component-definition.delete');
+        return $user->hasPermissionTo('media-asset.delete', 'web')
+            || $user->hasPermissionTo('program-component.manage', 'web')
+            || $user->hasPermissionTo('component-definition.delete', 'web');
     }
 
     public function rules(): array

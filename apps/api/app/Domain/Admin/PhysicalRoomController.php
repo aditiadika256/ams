@@ -4,6 +4,7 @@ namespace App\Domain\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PhysicalRoom;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,8 +34,15 @@ class PhysicalRoomController extends Controller
     )]
     public function index(Request $request): JsonResponse
     {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
         $query = PhysicalRoom::with('branch:id,name,code')
             ->where('row_status', 1);
+
+        if (! $this->hasGlobalBranchAccess($user)) {
+            $query->where('branch_id', $user->branch_id);
+        }
 
         if ($request->filled('branch_id')) {
             $query->where('branch_id', $request->query('branch_id'));
@@ -48,7 +56,7 @@ class PhysicalRoomController extends Controller
             $search = $request->query('search');
             $query->where(function ($q) use ($search) {
                 $q->where('room_name', 'ilike', "%{$search}%")
-                  ->orWhere('room_number', 'ilike', "%{$search}%");
+                    ->orWhere('room_number', 'ilike', "%{$search}%");
             });
         }
 
@@ -93,15 +101,20 @@ class PhysicalRoomController extends Controller
     )]
     public function store(Request $request): JsonResponse
     {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+        $hasGlobalBranchAccess = $this->hasGlobalBranchAccess($user);
+        $branchId = $hasGlobalBranchAccess ? $request->input('branch_id') : $user->branch_id;
+
         $validated = $request->validate([
             'branch_id' => 'nullable|exists:branches,id',
             'room_number' => [
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('physical_rooms')->where(function ($query) use ($request) {
-                    return $query->where('branch_id', $request->input('branch_id'))
-                                 ->where('row_status', 1);
+                Rule::unique('physical_rooms')->where(function ($query) use ($branchId) {
+                    return $query->where('branch_id', $branchId)
+                        ->where('row_status', 1);
                 }),
             ],
             'room_name' => 'required|string|max:100',
@@ -111,8 +124,17 @@ class PhysicalRoomController extends Controller
             'is_active' => 'boolean',
         ]);
 
+        $requestedBranchId = $validated['branch_id'] ?? null;
+        if (
+            ! $hasGlobalBranchAccess
+            && array_key_exists('branch_id', $validated)
+            && (int) $requestedBranchId !== (int) $user->branch_id
+        ) {
+            abort(403);
+        }
+
         $room = PhysicalRoom::create([
-            'branch_id' => $validated['branch_id'] ?? null,
+            'branch_id' => $hasGlobalBranchAccess ? $requestedBranchId : $user->branch_id,
             'room_number' => $validated['room_number'],
             'room_name' => $validated['room_name'],
             'capacity' => $validated['capacity'],
@@ -143,7 +165,16 @@ class PhysicalRoomController extends Controller
     )]
     public function update(Request $request, $id): JsonResponse
     {
-        $room = PhysicalRoom::where('row_status', 1)->find($id);
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+        $hasGlobalBranchAccess = $this->hasGlobalBranchAccess($user);
+
+        $query = PhysicalRoom::where('row_status', 1);
+        if (! $hasGlobalBranchAccess) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
+        $room = $query->find($id);
         if (! $room) {
             return response()->json(['success' => false, 'message' => 'Physical room not found'], 404);
         }
@@ -156,8 +187,8 @@ class PhysicalRoomController extends Controller
                 'max:50',
                 Rule::unique('physical_rooms')->where(function ($query) use ($request, $room) {
                     return $query->where('branch_id', $request->input('branch_id', $room->branch_id))
-                                 ->where('row_status', 1)
-                                 ->where('id', '!=', $room->id);
+                        ->where('row_status', 1)
+                        ->where('id', '!=', $room->id);
                 }),
             ],
             'room_name' => 'required|string|max:100',
@@ -165,6 +196,14 @@ class PhysicalRoomController extends Controller
             'facilities' => 'nullable|array',
             'is_active' => 'boolean',
         ]);
+
+        $requestedBranchId = array_key_exists('branch_id', $validated)
+            ? $validated['branch_id']
+            : $room->branch_id;
+        abort_if(
+            ! $hasGlobalBranchAccess && (int) $requestedBranchId !== (int) $user->branch_id,
+            403
+        );
 
         $room->update($validated);
 
@@ -189,7 +228,14 @@ class PhysicalRoomController extends Controller
     )]
     public function destroy(Request $request, $id): JsonResponse
     {
-        $room = PhysicalRoom::find($id);
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+        $query = PhysicalRoom::query();
+        if (! $this->hasGlobalBranchAccess($user)) {
+            $query->where('branch_id', $user->branch_id);
+        }
+
+        $room = $query->find($id);
         if (! $room) {
             return response()->json(['success' => false, 'message' => 'Physical room not found'], 404);
         }
@@ -202,5 +248,10 @@ class PhysicalRoomController extends Controller
             'success' => true,
             'message' => 'Physical room deleted successfully',
         ]);
+    }
+
+    private function hasGlobalBranchAccess(User $user): bool
+    {
+        return $user->hasRole(['superadmin', 'super_admin', 'direktur']);
     }
 }

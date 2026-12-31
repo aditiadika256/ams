@@ -157,6 +157,7 @@ export default function WalletPage() {
   // PIN modal (Wallet PIN only, separate from Points PIN)
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const [currentPinInput, setCurrentPinInput] = useState('');
   const [pinLoading, setPinLoading] = useState(false);
 
   // Withdraw modal (Mentor only)
@@ -259,15 +260,21 @@ export default function WalletPage() {
       alertActions.error('PIN tidak valid', 'PIN Wallet harus berupa 6 digit angka.');
       return;
     }
+    const hasExistingPin = Boolean(data?.has_pin);
+    if (hasExistingPin && !/^\d{6}$/.test(currentPinInput)) {
+      alertActions.error('PIN saat ini tidak valid', 'Masukkan PIN Wallet saat ini yang terdiri dari 6 digit.');
+      return;
+    }
     setPinLoading(true);
     try {
-      await apiClient.wallet.setPin(pinInput);
+      await apiClient.wallet.setPin(pinInput, hasExistingPin ? currentPinInput : undefined);
       alertActions.success(
         'PIN Wallet tersimpan',
         'PIN transaksi 6-digit khusus Saldo Wallet berhasil disimpan.'
       );
       setPinModalOpen(false);
       setPinInput('');
+      setCurrentPinInput('');
       void fetchWallet();
     } catch (err) {
       alertActions.error('Gagal menyimpan PIN', getErrorMessage(err));
@@ -950,7 +957,16 @@ export default function WalletPage() {
       {isMentor && <MentorHonorSection />}
 
       {/* PIN Wallet Dialog */}
-      <Dialog open={pinModalOpen} onOpenChange={setPinModalOpen}>
+      <Dialog
+        open={pinModalOpen}
+        onOpenChange={(open) => {
+          setPinModalOpen(open);
+          if (!open) {
+            setPinInput('');
+            setCurrentPinInput('');
+          }
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -962,7 +978,24 @@ export default function WalletPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-2 py-2">
-            <Label htmlFor="wallet-new-pin">Masukkan 6 Digit Angka</Label>
+            {data?.has_pin && (
+              <>
+                <Label htmlFor="wallet-current-pin">PIN Wallet Saat Ini</Label>
+                <Input
+                  id="wallet-current-pin"
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="••••••"
+                  value={currentPinInput}
+                  onChange={(e) => setCurrentPinInput(e.target.value.replace(/\D/g, ''))}
+                  disabled={pinLoading}
+                  autoFocus
+                  className="h-11 text-center font-mono text-lg tracking-[0.4em]"
+                />
+              </>
+            )}
+            <Label htmlFor="wallet-new-pin">Masukkan PIN Wallet Baru</Label>
             <Input
               id="wallet-new-pin"
               type="password"
@@ -972,7 +1005,7 @@ export default function WalletPage() {
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
               disabled={pinLoading}
-              autoFocus
+              autoFocus={!data?.has_pin}
               className="h-11 text-center font-mono text-lg tracking-[0.4em]"
             />
           </div>
@@ -984,6 +1017,7 @@ export default function WalletPage() {
               onClick={() => {
                 setPinModalOpen(false);
                 setPinInput('');
+                setCurrentPinInput('');
               }}
             >
               Batal
@@ -991,7 +1025,11 @@ export default function WalletPage() {
             <Button
               type="button"
               onClick={() => void handleSavePin()}
-              disabled={pinLoading || pinInput.length !== 6}
+              disabled={
+                pinLoading ||
+                pinInput.length !== 6 ||
+                (Boolean(data?.has_pin) && currentPinInput.length !== 6)
+              }
             >
               {pinLoading ? (
                 <>

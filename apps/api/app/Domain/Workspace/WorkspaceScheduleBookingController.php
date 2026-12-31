@@ -2,16 +2,25 @@
 
 namespace App\Domain\Workspace;
 
+use App\Enums\WalletType;
 use App\Http\Controllers\Controller;
+use App\Models\Mentor;
+use App\Models\MentorSchedule;
 use App\Models\WorkspaceBookingRequest;
 use App\Models\WorkspaceScheduleNote;
 use App\Models\WorkspaceSchedulePreference;
 use App\Models\WorkspaceScheduleQuota;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class WorkspaceScheduleBookingController extends Controller
 {
+    public function __construct(
+        private readonly WorkspaceBookingService $bookingService,
+        private readonly \App\Domain\Finance\WalletService $walletService,
+    ) {}
+
     public function preferences(Request $request): JsonResponse
     {
         $preference = WorkspaceSchedulePreference::firstOrCreate(
@@ -99,32 +108,60 @@ class WorkspaceScheduleBookingController extends Controller
             ['user_id' => $request->user()->id],
             ['total' => 4, 'used' => 0]
         );
+        $studentWallet = $this->walletService->getOrCreateWallet($request->user(), WalletType::Student);
+        $mentors = $this->mentorOptions();
 
         return $this->successResponse([
             'total' => $quota->total,
             'used' => $quota->used,
             'remaining' => max(0, $quota->total - $quota->used),
+            'quotas' => $this->bookingService->quotaSummaries($request->user()),
+            'mentors' => $mentors,
+            'wallet_balance' => (float) $studentWallet->balance,
+            'wallet_pending' => (float) $studentWallet->pending_balance,
         ], 'Schedule quotas retrieved successfully');
     }
 
     public function availableMentorSlots(Request $request): JsonResponse
     {
-        $query = \App\Models\MentorSchedule::query()
+        $query = MentorSchedule::query()
             ->where('row_status', 1)
             ->where('slot_status', 'available')
             ->where('start_time', '>', now())
-            ->with(['mentor.user:id,name']);
+            ->with(['mentor.user:id,name', 'physicalRoom:id,room_name']);
 
         if ($request->filled('search')) {
             $search = mb_strtolower(trim((string) $request->query('search')));
-            $query->whereRaw('LOWER(title) LIKE ?', ["%{$search}%"]);
+            $like = "%{$search}%";
+            $query->where(function (Builder $slots) use ($like): void {
+                $slots->whereRaw('LOWER(title) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(learning_topic) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(location) LIKE ?', [$like])
+                    ->orWhereHas('mentor.user', fn (Builder $user) => $user->whereRaw('LOWER(name) LIKE ?', [$like]));
+            });
         }
 
         $slots = $query->orderBy('start_time')->paginate(20);
 
         return response()->json([
             'success' => true,
-            'data' => $slots->items(),
+            'data' => collect($slots->items())->map(fn (MentorSchedule $slot): array => [
+                'id' => $slot->id,
+                'mentor_id' => $slot->mentor?->user_id,
+                'date' => $slot->start_time?->toDateString(),
+                'start_time' => $slot->start_time?->format('H:i'),
+                'end_time' => $slot->end_time?->format('H:i'),
+                'duration_minutes' => $slot->duration_minutes,
+                'teaching_mode' => $slot->physical_room_id ? 'OFFLINE' : 'ONLINE',
+                'slot_status' => $slot->slot_status,
+                'location' => $slot->location ?? $slot->physicalRoom?->room_name,
+                'learning_topic' => $slot->learning_topic ?? $slot->subject ?? $slot->title,
+                'mentor' => $slot->mentor?->user ? [
+                    'id' => $slot->mentor->user_id,
+                    'name' => $slot->mentor->user->name,
+                    'specialization' => $slot->mentor->specialization,
+                ] : null,
+            ])->values(),
             'meta' => [
                 'current_page' => $slots->currentPage(),
                 'last_page' => $slots->lastPage(),
@@ -138,13 +175,19 @@ class WorkspaceScheduleBookingController extends Controller
     {
         $requests = WorkspaceBookingRequest::query()
             ->where('user_id', $request->user()->id)
-            ->with(['mentor:id,name'])
-            ->latest()
+            ->with([
+                'user:id,name,email',
+                'mentor:id,name,email',
+                'mentorProfile:user_id,specialization,is_active',
+                'programAccess.program:id,name,slug',
+                'walletHold:id,amount,status,reason',
+            ])
+            ->latest('id')
             ->paginate(20);
 
         return response()->json([
             'success' => true,
-            'data' => $requests->items(),
+            'data' => collect($requests->items())->map(fn (WorkspaceBookingRequest $booking): array => $this->bookingData($booking))->values(),
             'meta' => [
                 'current_page' => $requests->currentPage(),
                 'last_page' => $requests->lastPage(),
@@ -156,28 +199,54 @@ class WorkspaceScheduleBookingController extends Controller
 
     public function createBookingRequest(Request $request): JsonResponse
     {
+        if (! $request->has('source_flow')) {
+            $validated = $request->validate([
+                'subject' => 'required|string|max:150',
+                'mentor_id' => 'nullable|integer|exists:users,id',
+                'notes' => 'nullable|string|max:2000',
+                'scheduled_start' => 'nullable|date',
+                'scheduled_end' => 'nullable|date|after_or_equal:scheduled_start',
+                'payload' => 'sometimes|array',
+            ]);
+
+            $booking = WorkspaceBookingRequest::create([
+                'user_id' => $request->user()->id,
+                'mentor_id' => $validated['mentor_id'] ?? null,
+                'subject' => $validated['subject'],
+                'notes' => $validated['notes'] ?? null,
+                'status' => 'pending',
+                'scheduled_start' => $validated['scheduled_start'] ?? null,
+                'scheduled_end' => $validated['scheduled_end'] ?? null,
+                'payload' => $validated['payload'] ?? [],
+            ]);
+
+            return $this->successResponse(
+                $booking->load('mentor:id,name'),
+                'Booking request created successfully',
+                201
+            );
+        }
+
         $validated = $request->validate([
-            'subject' => 'required|string|max:150',
+            'source_flow' => 'required|in:STUDENT_REQUEST,MENTOR_SLOT',
+            'program_access_id' => 'required|integer|exists:program_accesses,id',
+            'available_time_id' => 'required_if:source_flow,MENTOR_SLOT|nullable|integer|exists:mentor_schedules,id',
             'mentor_id' => 'nullable|integer|exists:users,id',
-            'notes' => 'nullable|string|max:2000',
-            'scheduled_start' => 'nullable|date',
-            'scheduled_end' => 'nullable|date|after_or_equal:scheduled_start',
-            'payload' => 'sometimes|array',
+            'topic' => 'required|string|max:255',
+            'requested_date' => 'required_if:source_flow,STUDENT_REQUEST|nullable|date|after_or_equal:today',
+            'start_time' => 'required_if:source_flow,STUDENT_REQUEST|nullable|date_format:H:i',
+            'end_time' => 'required_if:source_flow,STUDENT_REQUEST|nullable|date_format:H:i',
+            'mode' => 'required_if:source_flow,STUDENT_REQUEST|nullable|in:ONLINE,OFFLINE',
+            'location' => 'nullable|string|max:255',
+            'student_offered_fee' => 'required|numeric|min:1000|max:9999999999.99',
+            'student_note' => 'nullable|string|max:2000',
+            'pin' => 'required|digits:6',
         ]);
 
-        $booking = WorkspaceBookingRequest::create([
-            'user_id' => $request->user()->id,
-            'mentor_id' => $validated['mentor_id'] ?? null,
-            'subject' => $validated['subject'],
-            'notes' => $validated['notes'] ?? null,
-            'status' => 'pending',
-            'scheduled_start' => $validated['scheduled_start'] ?? null,
-            'scheduled_end' => $validated['scheduled_end'] ?? null,
-            'payload' => $validated['payload'] ?? [],
-        ]);
+        $booking = $this->bookingService->create($request->user(), $validated);
 
         return $this->successResponse(
-            $booking->load('mentor:id,name'),
+            $this->bookingData($booking),
             'Booking request created successfully',
             201
         );
@@ -185,25 +254,10 @@ class WorkspaceScheduleBookingController extends Controller
 
     public function cancelBookingRequest(Request $request, int $id): JsonResponse
     {
-        $booking = WorkspaceBookingRequest::query()
-            ->where('user_id', $request->user()->id)
-            ->findOrFail($id);
-
-        if ($booking->status !== 'pending') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Booking request cannot be cancelled.',
-                'data' => null,
-            ], 409);
-        }
-
-        $booking->update([
-            'status' => 'cancelled',
-            'cancelled_at' => now(),
-        ]);
+        $booking = $this->bookingService->cancel($request->user(), $id);
 
         return $this->successResponse(
-            $booking->fresh('mentor:id,name'),
+            $booking->source_flow ? $this->bookingData($booking) : $booking,
             'Booking request cancelled successfully'
         );
     }
@@ -212,13 +266,19 @@ class WorkspaceScheduleBookingController extends Controller
     {
         $requests = WorkspaceBookingRequest::query()
             ->where('mentor_id', $request->user()->id)
-            ->with(['user:id,name,email'])
-            ->latest()
+            ->with([
+                'user:id,name,email',
+                'mentor:id,name,email',
+                'mentorProfile:user_id,specialization,is_active',
+                'programAccess.program:id,name,slug',
+                'walletHold:id,amount,status,reason',
+            ])
+            ->latest('id')
             ->paginate(20);
 
         return response()->json([
             'success' => true,
-            'data' => $requests->items(),
+            'data' => collect($requests->items())->map(fn (WorkspaceBookingRequest $booking): array => $this->bookingData($booking))->values(),
             'meta' => [
                 'current_page' => $requests->currentPage(),
                 'last_page' => $requests->lastPage(),
@@ -230,56 +290,80 @@ class WorkspaceScheduleBookingController extends Controller
 
     public function respondMentor(Request $request, int $id): JsonResponse
     {
-        $booking = WorkspaceBookingRequest::query()
-            ->where('mentor_id', $request->user()->id)
-            ->findOrFail($id);
-
         $validated = $request->validate([
             'decision' => 'required|in:approve,reject',
             'mentor_note' => 'nullable|string|max:2000',
         ]);
 
-        if ($booking->status !== 'pending') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Booking request already reviewed.',
-                'data' => null,
-            ], 409);
-        }
+        $booking = $this->bookingService->respond($request->user(), $id, $validated);
 
-        $booking->update([
-            'status' => $validated['decision'] === 'approve' ? 'approved' : 'rejected',
-            'mentor_note' => $validated['mentor_note'] ?? null,
-            'reviewed_at' => now(),
-        ]);
+        return $this->successResponse(
+            $booking->source_flow ? $this->bookingData($booking) : $booking,
+            'Booking request reviewed successfully'
+        );
+    }
 
-        return $this->successResponse($booking->fresh(['user:id,name,email']), 'Booking request reviewed successfully');
+    public function completeMentorBooking(Request $request, int $id): JsonResponse
+    {
+        $booking = $this->bookingService->complete($request->user(), $id);
+
+        return $this->successResponse(
+            $this->bookingData($booking),
+            'Booking completed and escrow settled successfully'
+        );
     }
 
     public function adminRequests(Request $request): JsonResponse
     {
-        $query = WorkspaceBookingRequest::query()->with(['user:id,name,email', 'mentor:id,name,email']);
+        $query = WorkspaceBookingRequest::query()->with([
+            'user:id,name,email',
+            'mentor:id,name,email',
+            'mentorProfile:user_id,specialization,is_active',
+            'programAccess.program:id,name,slug',
+            'walletHold:id,amount,status,reason',
+        ]);
 
-        if ($request->filled('status')) {
+        if ($request->filled('status') && $request->query('status') !== 'all') {
             $query->where('status', $request->query('status'));
         }
         if ($request->filled('search')) {
-            $search = mb_strtolower(trim((string) $request->query('search')));
-            $query->whereRaw('LOWER(subject) LIKE ?', ["%{$search}%"]);
+            $like = '%'.mb_strtolower(trim((string) $request->query('search'))).'%';
+            $query->where(function (Builder $searchQuery) use ($like): void {
+                $searchQuery->whereRaw('LOWER(topic) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(subject) LIKE ?', [$like])
+                    ->orWhereHas('user', fn (Builder $user) => $user
+                        ->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(email) LIKE ?', [$like]))
+                    ->orWhereHas('mentor', fn (Builder $mentor) => $mentor
+                        ->whereRaw('LOWER(name) LIKE ?', [$like])
+                        ->orWhereRaw('LOWER(email) LIKE ?', [$like]));
+            });
         }
 
-        $requests = $query->latest()->paginate(20);
+        $requests = $query->latest('id')->paginate(20);
+        $active = WorkspaceBookingRequest::query()
+            ->whereIn('status', ['PENDING_ADMIN_REVIEW', 'PENDING_MENTOR_CONFIRMATION', 'BOOKED'])
+            ->with('walletHold:id,amount,status')
+            ->get(['id', 'status', 'wallet_hold_id']);
 
-        return response()->json([
-            'success' => true,
-            'data' => $requests->items(),
+        return $this->successResponse([
+            'data' => collect($requests->items())->map(fn (WorkspaceBookingRequest $booking): array => $this->bookingData($booking))->values(),
             'meta' => [
                 'current_page' => $requests->currentPage(),
                 'last_page' => $requests->lastPage(),
                 'per_page' => $requests->perPage(),
                 'total' => $requests->total(),
             ],
-        ]);
+            'mentors' => $this->mentorOptions(),
+            'summary' => [
+                'pending_admin' => $active->where('status', 'PENDING_ADMIN_REVIEW')->count(),
+                'pending_mentor' => $active->where('status', 'PENDING_MENTOR_CONFIRMATION')->count(),
+                'booked' => $active->where('status', 'BOOKED')->count(),
+                'total_escrow_held' => (float) $active
+                    ->filter(fn (WorkspaceBookingRequest $booking): bool => $booking->walletHold?->status === 'held')
+                    ->sum(fn (WorkspaceBookingRequest $booking): float => (float) $booking->walletHold->amount),
+            ],
+        ], 'Booking requests retrieved successfully');
     }
 
     public function adminReview(Request $request, int $id): JsonResponse
@@ -287,30 +371,114 @@ class WorkspaceScheduleBookingController extends Controller
         $validated = $request->validate([
             'decision' => 'required|in:approve,reject',
             'mentor_id' => 'nullable|integer|exists:users,id',
-            'mentor_fee' => 'nullable|numeric|min:0',
+            'student_fee' => 'nullable|numeric|min:1000|max:9999999999.99',
+            'mentor_fee' => 'nullable|numeric|min:0|max:9999999999.99',
             'admin_note' => 'nullable|string|max:2000',
         ]);
 
-        $booking = WorkspaceBookingRequest::findOrFail($id);
-        if ($booking->status !== 'pending') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Booking request already reviewed.',
-                'data' => null,
-            ], 409);
+        $booking = $this->bookingService->review($request->user(), $id, $validated);
+
+        return $this->successResponse(
+            $booking->source_flow ? $this->bookingData($booking) : $booking,
+            'Booking request reviewed successfully'
+        );
+    }
+
+    private function mentorOptions(): array
+    {
+        return Mentor::query()
+            ->where('is_active', true)
+            ->with('user:id,name')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Mentor $mentor): array => [
+                'id' => $mentor->user_id,
+                'name' => $mentor->user?->name ?? '',
+                'specialization' => $mentor->specialization,
+                'hourly_rate' => 0,
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function bookingData(WorkspaceBookingRequest $booking): array
+    {
+        if (! $booking->source_flow) {
+            return [
+                'id' => $booking->id,
+                'source_flow' => 'STUDENT_REQUEST',
+                'program_access_id' => null,
+                'program_id' => null,
+                'requested_date' => $booking->scheduled_start?->toDateString(),
+                'start_time' => $booking->scheduled_start?->format('H:i'),
+                'end_time' => $booking->scheduled_end?->format('H:i'),
+                'mode' => null,
+                'location' => null,
+                'student_user_id' => $booking->user_id,
+                'mentor_id' => $booking->mentor_id,
+                'topic' => $booking->subject,
+                'status' => match ($booking->status) {
+                    'pending' => 'PENDING_ADMIN_REVIEW',
+                    'approved' => 'BOOKED',
+                    'rejected' => 'REJECTED_BY_ADMIN',
+                    'cancelled' => 'CANCELLED',
+                    default => $booking->status,
+                },
+                'student_offered_fee' => 0,
+                'student_note' => $booking->notes,
+                'created_at' => $booking->created_at?->toIso8601String(),
+                'updated_at' => $booking->updated_at?->toIso8601String(),
+            ];
         }
 
-        $payload = $booking->payload ?? [];
-        $payload['mentor_fee'] = $validated['mentor_fee'] ?? null;
-
-        $booking->update([
-            'mentor_id' => $validated['mentor_id'] ?? $booking->mentor_id,
-            'status' => $validated['decision'] === 'approve' ? 'approved' : 'rejected',
-            'admin_note' => $validated['admin_note'] ?? null,
-            'payload' => $payload,
-            'reviewed_at' => now(),
-        ]);
-
-        return $this->successResponse($booking->fresh(['user:id,name,email', 'mentor:id,name,email']), 'Booking request reviewed successfully');
+        return [
+            'id' => $booking->id,
+            'source_flow' => $booking->source_flow,
+            'program_access_id' => $booking->program_access_id,
+            'program_id' => $booking->programAccess?->program_id,
+            'student_user_id' => $booking->user_id,
+            'mentor_id' => $booking->mentor_id,
+            'available_time_id' => $booking->available_time_id,
+            'requested_date' => $booking->requested_date?->toDateString(),
+            'start_time' => $booking->start_time ? substr((string) $booking->start_time, 0, 5) : null,
+            'end_time' => $booking->end_time ? substr((string) $booking->end_time, 0, 5) : null,
+            'mode' => $booking->mode,
+            'location' => $booking->location,
+            'topic' => $booking->topic,
+            'student_offered_fee' => (float) $booking->student_offered_fee,
+            'admin_approved_student_fee' => $booking->admin_approved_student_fee === null ? null : (float) $booking->admin_approved_student_fee,
+            'mentor_fee' => $booking->mentor_fee === null ? null : (float) $booking->mentor_fee,
+            'platform_margin' => $booking->platform_margin === null ? null : (float) $booking->platform_margin,
+            'wallet_hold_id' => $booking->wallet_hold_id,
+            'session_id' => null,
+            'status' => $booking->status,
+            'student_note' => $booking->student_note,
+            'admin_note' => $booking->admin_note,
+            'mentor_note' => $booking->mentor_note,
+            'created_at' => $booking->created_at?->toIso8601String(),
+            'updated_at' => $booking->updated_at?->toIso8601String(),
+            'student' => $booking->user ? [
+                'id' => $booking->user->id,
+                'name' => $booking->user->name,
+                'email' => $booking->user->email,
+            ] : null,
+            'mentor' => $booking->mentor ? [
+                'id' => $booking->mentor->id,
+                'name' => $booking->mentor->name,
+                'specialization' => $booking->mentorProfile?->specialization ?? '',
+                'hourly_rate' => 0,
+            ] : null,
+            'program' => $booking->programAccess?->program ? [
+                'id' => $booking->programAccess->program->id,
+                'name' => $booking->programAccess->program->name,
+                'slug' => $booking->programAccess->program->slug,
+            ] : null,
+            'wallet_hold' => $booking->walletHold ? [
+                'id' => $booking->walletHold->id,
+                'amount' => (float) $booking->walletHold->amount,
+                'status' => $booking->walletHold->status,
+                'reason' => $booking->walletHold->reason,
+            ] : null,
+        ];
     }
 }

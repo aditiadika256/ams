@@ -1,13 +1,14 @@
 # Arkanin Education Platform - Master To-Do List
 
-> **Pembaruan 29 Desember 2026:** Dokumen ini memuat status historis Tahap 1–6. Untuk backlog aktual,
-> gunakan [To-Do Perbaikan Roni](./to-do-lis-roni.md) dan
-> [Frontend Sync Inventory](./frontend-sync-inventory.md). Klaim selesai pada dokumen lama harus
-> diverifikasi ulang terhadap route, migration, test, dan PostgreSQL produksi.
+> **Pembaruan 31 Desember 2026:** Dokumen ini mempertahankan checklist historis Tahap 1–6.
+> Gunakan [Backlog Perbaikan AMS — 31 Desember](./to-do-list-31des.md) untuk prioritas aktif dan
+> [Frontend Sync Inventory](./frontend-sync-inventory.md) untuk status sinkronisasi frontend/backend.
+> Klaim selesai di bawah bukan sign-off deployment; verifikasi route, migration, test, dan PostgreSQL
+> pada environment target tetap menjadi gate rilis.
 
 | Metadata | Nilai |
 | --- | --- |
-| **Status** | In Progress (Active Sprint) |
+| **Status** | Historical implementation checklist; active backlog ada di `to-do-list-31des.md` |
 | **Versi To-Do** | 2.0 (Ekosistem & Mekanisme Baru) |
 | **Tanggal Pembaruan** | 21 September 2026 |
 | **Target Host** | `lms.arkanin.my.id` (Single Entry Portal) |

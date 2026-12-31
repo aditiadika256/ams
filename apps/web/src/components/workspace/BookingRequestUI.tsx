@@ -140,10 +140,11 @@ export function ScheduleQuotaAndRequestPanel({
     requested_date: defaultDate,
     start_time: '16:00',
     end_time: '17:30',
-    mode: 'ONLINE',
+    mode: 'ONLINE' as 'ONLINE' | 'OFFLINE',
     location: '',
     student_offered_fee: '125000',
     student_note: '',
+    pin: '',
   });
 
   const loadQuotas = useCallback(async () => {
@@ -196,6 +197,10 @@ export function ScheduleQuotaAndRequestPanel({
       );
       return;
     }
+    if (!/^\d{6}$/.test(form.pin)) {
+      alertActions.error('PIN transaksi wajib diisi', 'Masukkan PIN transaksi 6 digit untuk menahan saldo escrow.');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -211,12 +216,13 @@ export function ScheduleQuotaAndRequestPanel({
         location: form.location.trim() || (form.mode === 'ONLINE' ? 'Ruang Online (Zoom/Meet)' : 'Lokasi Cabang'),
         student_offered_fee: offeredFee,
         student_note: form.student_note.trim(),
+        pin: form.pin,
       });
       alertActions.success(
         'Pengajuan Terkirim ke Admin',
         `Saldo escrow ${formatRupiah(offeredFee)} telah ditahan sementara menunggu persetujuan Admin & Mentor.`
       );
-      setForm((prev) => ({ ...prev, topic: '', student_note: '' }));
+      setForm((prev) => ({ ...prev, topic: '', student_note: '', pin: '' }));
       await loadQuotas();
       onRequestCreated?.();
     } catch (err) {
@@ -460,7 +466,12 @@ export function ScheduleQuotaAndRequestPanel({
               <select
                 id="req-mode"
                 value={form.mode}
-                onChange={(e) => setForm((p) => ({ ...p, mode: e.target.value }))}
+                onChange={(e) => {
+                  const mode = e.target.value;
+                  if (mode === 'ONLINE' || mode === 'OFFLINE') {
+                    setForm((p) => ({ ...p, mode }));
+                  }
+                }}
                 className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <option value="ONLINE">Online (Zoom/Meet)</option>
@@ -529,6 +540,23 @@ export function ScheduleQuotaAndRequestPanel({
               <p className="text-[11px] text-muted-foreground">
                 Ditahan sementara sebagai escrow hingga sesi selesai.
               </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="req-pin" className="text-xs font-medium">
+                PIN Transaksi
+              </Label>
+              <Input
+                id="req-pin"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={6}
+                value={form.pin}
+                onChange={(e) => setForm((p) => ({ ...p, pin: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
+                className="h-10 rounded-lg"
+                required
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -603,6 +631,7 @@ export function BrowseMentorSlotsPanel({
   const [offerAccessId, setOfferAccessId] = useState('');
   const [offerFee, setOfferFee] = useState('');
   const [offerNote, setOfferNote] = useState('');
+  const [offerPin, setOfferPin] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -638,6 +667,7 @@ export function BrowseMentorSlotsPanel({
     const suggested = slot.fee_min ?? 100000;
     setOfferFee(String(suggested));
     setOfferNote('');
+    setOfferPin('');
   };
 
   const handleSubmitOffer = async (e: React.FormEvent) => {
@@ -652,6 +682,10 @@ export function BrowseMentorSlotsPanel({
       alertActions.error('Saldo tidak mencukupi', `Saldo tersedia Anda ${formatRupiah(walletBalance)}.`);
       return;
     }
+    if (!/^\d{6}$/.test(offerPin)) {
+      alertActions.error('PIN transaksi wajib diisi', 'Masukkan PIN transaksi 6 digit untuk menahan saldo escrow.');
+      return;
+    }
     setSubmitting(true);
     try {
       await apiClient.workspace.createBookingRequest({
@@ -661,12 +695,14 @@ export function BrowseMentorSlotsPanel({
         topic: selectedSlot.learning_topic || 'Sesi Mentoring',
         student_offered_fee: fee,
         student_note: offerNote.trim(),
+        pin: offerPin,
       });
       alertActions.success(
         'Penawaran Biaya Terkirim',
         `Escrow ${formatRupiah(fee)} ditahan sementara menunggu persetujuan Admin & konfirmasi Mentor.`
       );
       setSelectedSlot(null);
+      setOfferPin('');
       await loadData();
       onRequestCreated?.();
     } catch (err) {
@@ -872,6 +908,20 @@ export function BrowseMentorSlotsPanel({
             </div>
 
             <div className="space-y-1.5">
+              <Label htmlFor="offer-pin">PIN Transaksi</Label>
+              <Input
+                id="offer-pin"
+                type="password"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={6}
+                value={offerPin}
+                onChange={(e) => setOfferPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
               <Label htmlFor="offer-note">Catatan Singkat (Opsional)</Label>
               <Textarea
                 id="offer-note"
@@ -1004,7 +1054,9 @@ export function StudentBookingRequestsPanel({
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span>{item.program?.name}</span>
                     <span className="tabular-nums">
-                      {formatDateId(item.requested_date)} · {item.start_time}–{item.end_time}
+                      {item.requested_date
+                        ? `${formatDateId(item.requested_date)} · ${item.start_time ?? '--'}–${item.end_time ?? '--'}`
+                        : 'Jadwal belum ditentukan'}
                     </span>
                     <span>{item.mentor ? item.mentor.name : 'Menunggu penetapan mentor'}</span>
                   </div>
@@ -1111,6 +1163,20 @@ export function MentorBookingInboxPanel({
     }
   };
 
+  const handleComplete = async (id: number) => {
+    setRespondingId(id);
+    try {
+      await apiClient.mentor.completeBookingRequest(id);
+      alertActions.success('Sesi diselesaikan', 'Honor Mentor dan margin Platform telah diselesaikan dari escrow.');
+      await loadInbox();
+      onBookingChanged?.();
+    } catch (err) {
+      alertActions.error('Gagal menyelesaikan sesi', getErrorMessage(err));
+    } finally {
+      setRespondingId(null);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-2 border-b border-chart-4/25 pb-4">
@@ -1148,6 +1214,7 @@ export function MentorBookingInboxPanel({
           {items.map((item) => {
             const st = getStatusMeta(item.status);
             const isPending = item.status === 'PENDING_MENTOR_CONFIRMATION';
+            const isBooked = item.status === 'BOOKED';
             return (
               <div
                 key={item.id}
@@ -1166,8 +1233,11 @@ export function MentorBookingInboxPanel({
                       {item.program?.name}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground">
-                      {formatDateId(item.requested_date)} · {item.start_time}–{item.end_time} ·{' '}
-                      {item.mode} ({item.location})
+                      {item.requested_date
+                        ? `${formatDateId(item.requested_date)} · ${item.start_time ?? '--'}–${item.end_time ?? '--'}`
+                        : 'Jadwal belum ditentukan'}
+                      {item.mode ? ` · ${item.mode}` : ''}
+                      {item.location ? ` (${item.location})` : ''}
                     </p>
                     {item.admin_note && (
                       <p className="rounded-lg bg-chart-2/10 px-2.5 py-1.5 text-xs text-chart-2">
@@ -1219,6 +1289,24 @@ export function MentorBookingInboxPanel({
                         Setujui Booking
                       </Button>
                     </div>
+                  </div>
+                )}
+                {isBooked && (
+                  <div className="flex justify-end border-t border-border/60 pt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={respondingId === item.id}
+                      onClick={() => void handleComplete(item.id)}
+                      className="gap-1.5 bg-chart-3 text-xs text-primary-foreground hover:bg-chart-3/90"
+                    >
+                      {respondingId === item.id ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="size-3.5" />
+                      )}
+                      Sesi Selesai &amp; Cairkan Honor
+                    </Button>
                   </div>
                 )}
               </div>

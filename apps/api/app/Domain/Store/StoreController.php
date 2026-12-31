@@ -286,8 +286,11 @@ class StoreController extends Controller
             'reason' => 'required|string|max:255',
         ]);
 
-        $updated = DB::transaction(function () use ($order, $validated, $request): StoreOrder {
+        $updated = DB::transaction(function () use ($order, $validated, $request): ?StoreOrder {
             $locked = StoreOrder::query()->lockForUpdate()->findOrFail($order->id);
+            if (! in_array($locked->status, ['completed', 'shipped'], true) || $locked->refunded_at) {
+                return null;
+            }
 
             foreach ($locked->items as $item) {
                 StoreProduct::whereKey($item->store_product_id)
@@ -313,6 +316,14 @@ class StoreController extends Controller
 
             return $locked->load('items');
         });
+
+        if ($updated === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan tidak memenuhi syarat refund.',
+                'data' => null,
+            ], 409);
+        }
 
         return response()->json([
             'success' => true,

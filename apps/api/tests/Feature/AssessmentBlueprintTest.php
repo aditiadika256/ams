@@ -516,6 +516,13 @@ test('exam attempts use ordered blueprint questions and preserve legacy bank sel
         ->assertJsonPath('data.0.question_id', $selected->id)
         ->assertJsonPath('data.1.question_id', $selectedSecond->id);
 
+    foreach ($response->json('data') as $questionResponse) {
+        $this->assertArrayNotHasKey('answer_key', $questionResponse);
+        $this->assertArrayNotHasKey('explanation', $questionResponse);
+        $this->assertArrayNotHasKey('bank_id', $questionResponse);
+        $this->assertArrayNotHasKey('context_id', $questionResponse);
+    }
+
     expect($interleavedRequest)->toBeTrue()
         ->and($attempt->answers()->count())->toBe(3)
         ->and([$selected->id, $selectedSecond->id, $unselected->id])->toContain($response->json('data.2.question_id'));

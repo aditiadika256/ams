@@ -21,7 +21,18 @@ import {
   ProgramWizardPayload,
 } from '../types/sales';
 import { ExamSession, Question, ExamResult } from '../types/cbt';
-import { CurriculumModule, WorkspaceAccess, WorkspaceComponentContent, WorkspaceComponentSubmission, WorkspacePage, WorkspaceSessionUpdate } from '../types/workspace';
+import {
+  AvailableMentorSlot,
+  BookingRequestItem,
+  CreateBookingRequestPayload,
+  CurriculumModule,
+  ScheduleQuotaResponse,
+  WorkspaceAccess,
+  WorkspaceComponentContent,
+  WorkspaceComponentSubmission,
+  WorkspacePage,
+  WorkspaceSessionUpdate,
+} from '../types/workspace';
 import { Menu } from '../types/system';
 import { ColorPalette, ColorPaletteFormData } from '../types/theme';
 import { clearBrowserSession } from './session';
@@ -471,19 +482,19 @@ export const apiClient = {
       return response.data;
     },
     scheduleQuotas: async () => {
-      const response = await api.get<ApiResponse<any>>('/workspace/schedule-quotas');
+      const response = await api.get<ApiResponse<ScheduleQuotaResponse>>('/workspace/schedule-quotas');
       return response.data;
     },
     availableMentorSlots: async (params?: { search?: string; program_id?: number }) => {
-      const response = await api.get<ApiResponse<any>>('/workspace/available-mentor-slots', { params });
+      const response = await api.get<ApiResponse<AvailableMentorSlot[]>>('/workspace/available-mentor-slots', { params });
       return response.data;
     },
     bookingRequests: async () => {
-      const response = await api.get<ApiResponse<any>>('/workspace/booking-requests');
+      const response = await api.get<ApiResponse<BookingRequestItem[]>>('/workspace/booking-requests');
       return response.data;
     },
-    createBookingRequest: async (payload: Record<string, unknown>) => {
-      const response = await api.post<ApiResponse<any>>('/workspace/booking-requests', payload);
+    createBookingRequest: async (payload: CreateBookingRequestPayload) => {
+      const response = await api.post<ApiResponse<BookingRequestItem>>('/workspace/booking-requests', payload);
       return response.data;
     },
     cancelBookingRequest: async (id: number) => {
@@ -546,8 +557,11 @@ export const apiClient = {
       const response = await api.get<ApiResponse<any>>(`/wallet/transactions/${id}`);
       return response.data;
     },
-    setPin: async (pin: string) => {
-      const response = await api.post<ApiResponse<null>>('/wallet/pin', { pin });
+    setPin: async (pin: string, currentPin?: string) => {
+      const response = await api.post<ApiResponse<null>>('/wallet/pin', {
+        pin,
+        ...(currentPin ? { current_pin: currentPin } : {}),
+      });
       return response.data;
     },
     payOrder: async (orderId: number, pin: string) => {
@@ -649,6 +663,10 @@ export const apiClient = {
     },
     respondBookingRequest: async (id: number, payload: { decision: 'approve' | 'reject'; mentor_note?: string }) => {
       const response = await api.post<ApiResponse<any>>(`/mentor/booking-requests/${id}/respond`, payload);
+      return response.data;
+    },
+    completeBookingRequest: async (id: number) => {
+      const response = await api.post<ApiResponse<BookingRequestItem>>(`/mentor/booking-requests/${id}/complete`);
       return response.data;
     },
   },
@@ -1136,6 +1154,32 @@ export const apiClient = {
 
   // Finance endpoints
   finance: {
+    mentorWithdrawalChannels: async (mentorId: number) => {
+      const response = await api.get<ApiResponse<{
+        withdrawal_channels: Array<{
+          id: number;
+          bank_name: string;
+          bank_account_number: string;
+          bank_account_name: string;
+          is_primary: boolean;
+          source?: string;
+          updated_at?: string | null;
+        }>;
+        withdrawals_count: number;
+        pending_withdrawals_count: number;
+        recent_withdrawals: Array<{
+          id: number;
+          bank_name: string;
+          bank_account_number: string;
+          bank_account_name: string;
+          amount: number;
+          status: string;
+          transfer_reference?: string | null;
+          created_at?: string | null;
+        }>;
+      }>>(`/admin/mentors/${mentorId}/withdrawal-channels`);
+      return response.data;
+    },
     transactions: {
       remove: async (id: number) => {
         const response = await api.delete(`/finance/transactions/${id}`);

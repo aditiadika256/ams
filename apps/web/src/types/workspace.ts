@@ -221,15 +221,15 @@ export interface AvailableMentorSlot {
 export interface BookingRequestItem {
   id: number;
   source_flow: BookingSourceFlow;
-  program_access_id: number;
-  program_id: number;
+  program_access_id: number | null;
+  program_id: number | null;
   student_user_id: number;
   mentor_id?: number | null;
   available_time_id?: number | null;
-  requested_date: string;
-  start_time: string;
-  end_time: string;
-  mode: string;
+  requested_date?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  mode?: string | null;
   location?: string | null;
   topic: string;
   student_offered_fee: number;
@@ -239,11 +239,12 @@ export interface BookingRequestItem {
   wallet_hold_id?: number | null;
   session_id?: number | null;
   status: BookingRequestStatus;
-  student_note?: string;
+  student_note?: string | null;
   admin_note?: string;
   mentor_note?: string;
   created_at: string;
   updated_at: string;
+  completed_at?: string | null;
   student?: { id: number; name: string; email: string };
   mentor?: MentorSummaryOption | null;
   program?: { id: number; name: string; slug?: string };
@@ -258,4 +259,30 @@ export interface BookingRequestItem {
     fee_unit?: 'PER_SESSION' | 'PER_HOUR';
     slot_status: string;
   } | null;
+}
+
+export interface CreateBookingRequestPayload {
+  source_flow: BookingSourceFlow;
+  program_access_id: number;
+  topic: string;
+  student_offered_fee: number;
+  student_note?: string;
+  mentor_id?: number | null;
+  pin: string;
+  requested_date?: string;
+  start_time?: string;
+  end_time?: string;
+  mode?: 'ONLINE' | 'OFFLINE';
+  location?: string;
+  available_time_id?: number;
+}
+
+export interface ScheduleQuotaResponse {
+  total: number;
+  used: number;
+  remaining: number;
+  quotas: ScheduleQuotaSummary[];
+  mentors: MentorSummaryOption[];
+  wallet_balance: number;
+  wallet_pending: number;
 }

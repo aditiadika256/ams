@@ -18,12 +18,12 @@ use OpenApi\Attributes as OA;
 class WalletHoldController extends Controller
 {
     #[OA\Get(
-        path: '/api/v1/admin/finance/holds',
+        path: '/api/v1/finance/holds',
         summary: 'List active and resolved wallet holds',
         tags: ['Finance - Wallet Holds'],
         security: [['bearerAuth' => []]],
         parameters: [
-            new OA\Parameter(name: 'status', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['all', 'held', 'released', 'forfeited'])),
+            new OA\Parameter(name: 'status', in: 'query', required: false, schema: new OA\Schema(type: 'string', enum: ['all', 'held', 'released', 'forfeited', 'settled'])),
             new OA\Parameter(name: 'search', in: 'query', required: false, schema: new OA\Schema(type: 'string')),
             new OA\Parameter(name: 'page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 1)),
             new OA\Parameter(name: 'per_page', in: 'query', required: false, schema: new OA\Schema(type: 'integer', default: 15)),
@@ -134,7 +134,7 @@ class WalletHoldController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/v1/admin/finance/holds/{id}/release',
+        path: '/api/v1/finance/holds/{id}/release',
         summary: 'Release held funds back to wallet balance',
         tags: ['Finance - Wallet Holds'],
         security: [['bearerAuth' => []]],
@@ -147,7 +147,10 @@ class WalletHoldController extends Controller
     )]
     public function release(Request $request, $id): JsonResponse
     {
-        $hold = WalletHold::with('wallet')->where('status', 'held')->find($id);
+        $hold = WalletHold::with('wallet')
+            ->where('status', 'held')
+            ->whereDoesntHave('booking')
+            ->find($id);
         if (! $hold) {
             return response()->json(['success' => false, 'message' => 'Held record not found or already resolved'], 404);
         }
@@ -171,7 +174,7 @@ class WalletHoldController extends Controller
     }
 
     #[OA\Post(
-        path: '/api/v1/admin/finance/holds/{id}/forfeit',
+        path: '/api/v1/finance/holds/{id}/forfeit',
         summary: 'Forfeit held funds permanently (deducted due to dispute/claim)',
         tags: ['Finance - Wallet Holds'],
         security: [['bearerAuth' => []]],
@@ -184,7 +187,10 @@ class WalletHoldController extends Controller
     )]
     public function forfeit(Request $request, $id): JsonResponse
     {
-        $hold = WalletHold::with('wallet')->where('status', 'held')->find($id);
+        $hold = WalletHold::with('wallet')
+            ->where('status', 'held')
+            ->whereDoesntHave('booking')
+            ->find($id);
         if (! $hold) {
             return response()->json(['success' => false, 'message' => 'Held record not found or already resolved'], 404);
         }

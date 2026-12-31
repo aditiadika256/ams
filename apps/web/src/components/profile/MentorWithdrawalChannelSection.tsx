@@ -42,8 +42,9 @@ export function MentorWithdrawalChannelSection() {
           setSavedAt(primary.updated_at || null);
         }
       })
-      .catch(() => {
-        // ignore silent load error
+      .catch((error) => {
+        if (!active) return;
+        alertActions.error('Gagal memuat rekening', getErrorMessage(error));
       })
       .finally(() => {
         if (active) setLoading(false);

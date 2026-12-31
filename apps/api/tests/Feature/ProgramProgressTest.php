@@ -229,7 +229,11 @@ it('records assessment progress only after a configured exam is submitted', func
     $this->postJson("/api/v1/exams/{$attempt->id}/submit")
         ->assertOk()
         ->assertJsonPath('data.submitted_at', fn ($value) => is_string($value) && $value !== '');
-    $this->getJson("/api/v1/exams/{$attempt->id}/result")->assertOk();
+    $result = $this->getJson("/api/v1/exams/{$attempt->id}/result")->assertOk()->json('data');
+    $this->assertArrayNotHasKey('answer_key', $result);
+    $this->assertArrayNotHasKey('explanation', $result);
+    $this->assertArrayNotHasKey('bank_id', $result);
+    $this->assertArrayNotHasKey('context_id', $result);
 
     expect(ProgramAccessActivity::query()
         ->where('program_access_id', $access->id)

@@ -10,11 +10,11 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 
 | Dokumen | Deskripsi | Status |
 | --- | --- | --- |
-| **[Master To-Do List (2026-09-21)](file:///d:/project/ams/docs/to-do-list.md)** | Peta kerja & backlog prioritas pengembangan 5 tahap | **Active (Sprint Core)** |
+| **[Master To-Do List (historical, 2026-09-21)](./to-do-list.md)** | Catatan checklist historis pengembangan 5 tahap | Historical |
 | **[PRD Ekosistem & Mekanisme Baru](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)** | PRD resmi mencakup AMS, ASA, ASD, A+, A-Teams, Dual-Wallet, CBT 5 tipe, dan Gamifikasi Store | **Active (Authoritative)** |
 | **[PRD Refactor Programs & Workspace](file:///d:/project/ams/docs/plans/2026-08-20-PRD-refactor-programs-workspace.md)** | Arsitektur program modular (penghapusan level/type, penggantian ke tag & component) | **Active (Architecture Base)** |
 | **[Program Workspace API Contract](file:///d:/project/ams/docs/program-workspace-api.md)** | Kontrak endpoint API resmi untuk program modular dan workspace | **Active (API Contract)** |
-| **[To-Do Perbaikan Roni](file:///d:/project/ams/docs/to-do-lis-roni.md)** | Backlog aktual keamanan, integritas data, endpoint P0/P1, CBT, dan kesiapan produksi | **Active (Current Backlog)** |
+| **[Backlog Perbaikan AMS — 31 Desember](./to-do-list-31des.md)** | Prioritas aktif keamanan, integritas data, kontrak P0/P1, CBT, dan kesiapan rilis | **Active (Current Backlog)** |
 | **[Frontend-to-Laravel Migration](file:///d:/project/ams/docs/plans/2026-12-29-frontend-laravel-migration.md)** | Urutan migrasi UI penuh dan sinkronisasi kontrak backend | **Active (Migration Plan)** |
 | **[Frontend Sync Inventory](file:///d:/project/ams/docs/frontend-sync-inventory.md)** | Status per banding route/UI dan gap backend aktual | **Active (Live Inventory)** |
 
@@ -53,6 +53,10 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 | **Admin & CMS Posts** | [docs/api/admin-cms.md](file:///d:/project/ams/docs/api/admin-cms.md) |
 | **Learning & Curriculum** | [docs/api/learning-curriculum.md](file:///d:/project/ams/docs/api/learning-curriculum.md) |
 | **Finance & Analytics** | [docs/api/finance-analytics.md](file:///d:/project/ams/docs/api/finance-analytics.md) |
+| **Wallet PIN & Payments** | [Wallet transaction contract](./api/wallet-transactions.md) |
+| **Workspace Booking & Escrow** | [Booking API](./api/workspace-bookings.md) |
+| **Installment Session Quotas** | [Installment API](./api/installment-lock.md) |
+| **Wallet Holds & Booking Escrow** | [Wallet holds API](./api/wallet-holds.md) |
 | **Color Palette API** | [docs/api/color-palette-api.md](file:///d:/project/ams/docs/api/color-palette-api.md) |
 
 ---

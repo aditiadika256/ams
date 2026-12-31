@@ -20,6 +20,9 @@ uses(LazilyRefreshDatabase::class);
 beforeEach(function (): void {
     Storage::fake('component-media');
     config(['components.media.disk' => 'component-media']);
+    config(['components.media.cloudflare.enabled' => false]);
+    config(['filesystems.disks.cloudflare-r2-private.endpoint' => null]);
+    config(['filesystems.disks.cloudflare-r2.endpoint' => null]);
     $this->program = Program::factory()->create();
     $this->admin = User::factory()->create();
     foreach (['media-asset.upload', 'media-asset.delete'] as $permission) {

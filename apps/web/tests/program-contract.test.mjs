@@ -32,6 +32,56 @@ test('full frontend reference routes and source-only admin views exist in target
   await Promise.all(targetFiles.map((file) => assert.doesNotReject(readFile(file, 'utf8'))));
 });
 
+test('checkout preserves the selected program batch through order creation', async () => {
+  const [redirect, checkout] = await Promise.all([
+    readFile('src/app/checkout/page.tsx', 'utf8'),
+    readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8'),
+  ]);
+
+  assert.match(redirect, /searchParams\.get\('batch_id'\)/);
+  assert.match(redirect, /set\('batch_id',\s*batchId\)/);
+  assert.match(checkout, /searchParams\.get\('batch_id'\)/);
+  assert.match(checkout, /batch_id:\s*selectedBatchId/);
+});
+
+test('checkout prices and displays the selected batch consistently', async () => {
+  const checkout = await readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8');
+
+  assert.match(checkout, /price_override/);
+  assert.match(
+    checkout,
+    /const subtotal = useMemo\([\s\S]*?getProgramPrice\(p,\s*programIdParam,\s*selectedBatchId\)/,
+  );
+  assert.match(checkout, /formatRupiah\(currentProgramPrice\)/);
+  assert.match(
+    checkout,
+    /formatRupiah\(getProgramPrice\(p,\s*programIdParam,\s*selectedBatchId\)\)/,
+  );
+});
+
+test('withdrawal channel loading reports API failures', async () => {
+  const profile = await readFile(
+    'src/components/profile/MentorWithdrawalChannelSection.tsx',
+    'utf8',
+  );
+
+  assert.match(profile, /\.catch\(\(error\)\s*=>/);
+  assert.match(profile, /Gagal memuat rekening/);
+  assert.match(profile, /getErrorMessage\(error\)/);
+});
+
+test('admin withdrawal details use a finance-authorized API contract', async () => {
+  const [mentorPage, api] = await Promise.all([
+    readFile('src/app/admin/mentors/[id]/page.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(mentorPage, /hasPermission\('finance-withdrawal\.view'\)/);
+  assert.match(mentorPage, /canViewFinance \? apiClient\.finance\.mentorWithdrawalChannels/);
+  assert.match(mentorPage, /canViewFinance &&/);
+  assert.match(api, /\/admin\/mentors\/\$\{mentorId\}\/withdrawal-channels/);
+});
+
 test('frontend uses only the modular Program contract', async () => {
   const sources = await Promise.all(files.map((file) => readFile(file, 'utf8')));
   const contract = sources.join('\n');

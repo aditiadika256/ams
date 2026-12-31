@@ -404,3 +404,28 @@ npm run build
 Setiap domain diselesaikan dalam commit atau PR terpisah.
 Rollback dilakukan melalui revert commit domain, bukan mengembalikan seluruh source UI-nih.
 Jika backend belum mendukung fitur UI-nih, fitur tersebut tetap ditunda daripada memakai fixture atau mock permanen.
+
+## Verification follow-up — 30 December 2026
+
+- Migrations, including `passing_grade`, were applied to the isolated local `edutech_test` PostgreSQL database. No deployment-target migration was run.
+- PostgreSQL concurrency suite passed 8 tests (33 assertions), including wallet withdrawal and Store refund races.
+- A Store refund race exposed a stale-status issue; the refund now rechecks eligibility under its row lock.
+- The full Laravel feature suite passed 234 tests (1313 assertions); the Store/points subset passed 12 tests (60 assertions).
+- Remaining: deployment migration, broader route permission/ownership/response-shape checks, workspace booking duplicate/race coverage, admin payload verification, and browser runtime/responsive checks.
+- Laravel config cache can override DB environment variables. Use a temporary nonexistent `APP_CONFIG_CACHE` path for local test database commands.
+
+## Booking verification follow-up — 31 December 2026
+
+- Booking contract tests passed: 6 tests / 85 assertions, covering Student/Admin/Mentor ownership and lifecycle, escrow, installment quota, and legacy response compatibility.
+- PostgreSQL booking concurrency test passed: 1 test / 14 assertions on the isolated `edutech_test` database, covering one booking per slot, overlapping requests, and competing Admin decisions.
+- Frontend TypeScript check and Next.js production build passed; touched PHP files pass Pint.
+- Remaining: deployment migration, broader route/branch ownership and admin payload verification, and browser runtime/responsive smoke.
+
+## Assessment authorization follow-up — 31 December 2026
+
+- Live proctor view/control permissions are covered by feature tests.
+- Cross-user exam attempt access is denied for questions, autosave, submit,
+  and result endpoints.
+- The autosave request no longer validates question existence before attempt
+  ownership, preventing cross-user validation leakage.
+- CBT blueprint and answer-key suites passed 16 tests / 101 assertions.

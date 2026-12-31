@@ -89,6 +89,9 @@ function AdminMentorProfileContent() {
       state.hasPermission('manage_students') ||
       isSuperAdminUser(state.user?.roles)
   );
+  const canViewFinance = useAuthStore(
+    (state) => state.hasPermission('finance-withdrawal.view') || isSuperAdminUser(state.user?.roles)
+  );
 
   const [mentor, setMentor] = useState<AdminMentorItem | null>(null);
   const [topics, setTopics] = useState<LearningTopicItem[]>([]);
@@ -131,12 +134,16 @@ function AdminMentorProfileContent() {
     try {
       setLoading(true);
       setError(null);
-      const [mentorRes, topicsRes, branchesRes] = await Promise.all([
+      const [mentorRes, topicsRes, branchesRes, financeRes] = await Promise.all([
         apiClient.learning.mentors.get(mentorId),
         apiClient.learning.topics.list({ include_inactive: false }).catch(() => null),
         apiClient.admin.branches.list().catch(() => null),
+        canViewFinance ? apiClient.finance.mentorWithdrawalChannels(mentorId) : Promise.resolve(null),
       ]);
-      const data = mentorRes.data as AdminMentorItem;
+      const data = {
+        ...(mentorRes.data as AdminMentorItem),
+        ...(financeRes?.data ?? {}),
+      };
       setMentor(data);
       hydrateForm(data);
       if (topicsRes?.data && Array.isArray(topicsRes.data)) setTopics(topicsRes.data);
@@ -148,7 +155,7 @@ function AdminMentorProfileContent() {
     } finally {
       setLoading(false);
     }
-  }, [mentorId, hydrateForm]);
+  }, [mentorId, hydrateForm, canViewFinance]);
 
   useEffect(() => {
     void loadDetail();
@@ -696,105 +703,109 @@ function AdminMentorProfileContent() {
           </div>
 
           {/* Right Column (1/3): Withdrawal Channel (ADMIN ONLY · from Finance / Wallet / Settings) */}
-          <div className="space-y-6">
-            <Card className="border-primary/25 bg-card">
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <Landmark className="size-4 text-primary" />
-                      Withdrawal Channel
-                    </CardTitle>
-                    <CardDescription className="mt-1 text-xs">
-                      Diambil dari data keuangan (diisi mentor melalui Saldo Wallet → Tarik Honor
-                      atau menu Pengaturan).
-                    </CardDescription>
-                  </div>
-                  <Badge variant="outline" className="shrink-0 border-primary/30 bg-primary/10 text-[10px] text-primary">
-                    Admin Only
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {channels.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 text-center">
-                    <CreditCard className="mx-auto mb-2 size-7 text-muted-foreground" />
-                    <p className="text-xs font-medium text-foreground">
-                      Belum ada rekening penarikan
-                    </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
-                      Mentor dapat mengisi rekening di menu <strong>Saldo Wallet → Tarik Honor</strong>{' '}
-                      atau di <strong>Pengaturan</strong>.
-                    </p>
-                  </div>
-                ) : (
-                  channels.map((ch) => (
-                    <div
-                      key={`${ch.id}-${ch.bank_account_number}`}
-                      className="rounded-xl border border-border bg-muted/25 p-3.5 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-foreground">{ch.bank_name}</span>
-                        {ch.is_primary && (
-                          <Badge variant="outline" className="border-chart-3/40 bg-chart-3/10 text-[10px] text-chart-3">
-                            Utama
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="mt-1.5 font-mono text-sm font-semibold tracking-wide text-foreground">
-                        {ch.bank_account_number}
-                      </p>
-                      <p className="mt-0.5 text-muted-foreground">a.n. {ch.bank_account_name}</p>
-                      <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
-                        <span>{getSourceLabel(ch.source)}</span>
-                        <span>{formatDate(ch.updated_at)}</span>
-                      </div>
+          {canViewFinance && (
+            <div className="space-y-6">
+              <Card className="border-primary/25 bg-card">
+                <CardHeader className="pb-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <CardTitle className="flex items-center gap-2 text-base">
+                        <Landmark className="size-4 text-primary" />
+                        Withdrawal Channel
+                      </CardTitle>
+                      <CardDescription className="mt-1 text-xs">
+                        Diambil dari data keuangan (diisi mentor melalui Saldo Wallet → Tarik Honor
+                        atau menu Pengaturan).
+                      </CardDescription>
                     </div>
-                  ))
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Recent Withdrawals from Finance */}
-            <Card className="border-border bg-card">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold">Riwayat Tarik Honor</CardTitle>
-                <CardDescription className="text-xs">
-                  Mutasi pencairan honor terakhir di modul Keuangan.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2.5">
-                {withdrawals.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">Belum ada pengajuan tarik honor.</p>
-                ) : (
-                  withdrawals.map((wd) => {
-                    const badge = getWithdrawalStatusBadge(wd.status);
-                    return (
+                    <Badge variant="outline" className="shrink-0 border-primary/30 bg-primary/10 text-[10px] text-primary">
+                      Admin Only
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {channels.length === 0 ? (
+                    <div
+                      className="rounded-xl border border-dashed border-border bg-muted/20 p-4 text-center"
+                    >
+                      <CreditCard className="mx-auto mb-2 size-7 text-muted-foreground" />
+                      <p className="text-xs font-medium text-foreground">
+                        Belum ada rekening penarikan
+                      </p>
+                      <p className="mt-1 text-[11px] text-muted-foreground">
+                        Mentor dapat mengisi rekening di menu <strong>Saldo Wallet → Tarik Honor</strong>{' '}
+                        atau di <strong>Pengaturan</strong>.
+                      </p>
+                    </div>
+                  ) : (
+                    channels.map((ch) => (
                       <div
-                        key={wd.id}
-                        className="rounded-xl border border-border/80 bg-muted/15 p-3 text-xs"
+                        key={`${ch.id}-${ch.bank_account_number}`}
+                        className="rounded-xl border border-border bg-muted/25 p-3.5 text-xs"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-foreground">
-                            {formatRupiah(wd.amount)}
-                          </span>
-                          <Badge variant="outline" className={cn('text-[10px]', badge.className)}>
-                            {badge.label}
-                          </Badge>
+                          <span className="font-bold text-foreground">{ch.bank_name}</span>
+                          {ch.is_primary && (
+                            <Badge variant="outline" className="border-chart-3/40 bg-chart-3/10 text-[10px] text-chart-3">
+                              Utama
+                            </Badge>
+                          )}
                         </div>
-                        <p className="mt-1 text-muted-foreground">
-                          {wd.bank_name} · {wd.bank_account_number}
+                        <p className="mt-1.5 font-mono text-sm font-semibold tracking-wide text-foreground">
+                          {ch.bank_account_number}
                         </p>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          {formatDate(wd.created_at)}
-                        </p>
+                        <p className="mt-0.5 text-muted-foreground">a.n. {ch.bank_account_name}</p>
+                        <div className="mt-2 flex items-center justify-between border-t border-border/60 pt-2 text-[10px] text-muted-foreground">
+                          <span>{getSourceLabel(ch.source)}</span>
+                          <span>{formatDate(ch.updated_at)}</span>
+                        </div>
                       </div>
-                    );
-                  })
-                )}
-              </CardContent>
-            </Card>
-          </div>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Recent Withdrawals from Finance */}
+              <Card className="border-border bg-card">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-semibold">Riwayat Tarik Honor</CardTitle>
+                  <CardDescription className="text-xs">
+                    Mutasi pencairan honor terakhir di modul Keuangan.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  {withdrawals.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">Belum ada pengajuan tarik honor.</p>
+                  ) : (
+                    withdrawals.map((wd) => {
+                      const badge = getWithdrawalStatusBadge(wd.status);
+                      return (
+                        <div
+                          key={wd.id}
+                          className="rounded-xl border border-border/80 bg-muted/15 p-3 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-foreground">
+                              {formatRupiah(wd.amount)}
+                            </span>
+                            <Badge variant="outline" className={cn('text-[10px]', badge.className)}>
+                              {badge.label}
+                            </Badge>
+                          </div>
+                          <p className="mt-1 text-muted-foreground">
+                            {wd.bank_name} · {wd.bank_account_number}
+                          </p>
+                          <p className="mt-0.5 text-[10px] text-muted-foreground">
+                            {formatDate(wd.created_at)}
+                          </p>
+                        </div>
+                      );
+                    })
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
       </main>
     </div>

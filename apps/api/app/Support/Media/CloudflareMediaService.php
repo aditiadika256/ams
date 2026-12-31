@@ -194,7 +194,7 @@ class CloudflareMediaService
         $headers = [
             'Content-Type' => $mimeType ?: 'application/octet-stream',
             'Content-Disposition' => "{$disposition}; filename=\"{$safeName}\"",
-            'Cache-Control' => 'private, max-age=3600',
+            'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ];
 

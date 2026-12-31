@@ -17,8 +17,13 @@ class BranchScope implements Scope
 
         $user = Auth::user();
 
-        // Superadmin and unassigned headquarters users bypass branch scope
-        if ($user->hasRole(['superadmin', 'super_admin']) || ! $user->branch_id) {
+        if ($user->hasRole(['superadmin', 'super_admin', 'direktur'])) {
+            return;
+        }
+
+        if (! $user->branch_id) {
+            $builder->whereNull($model->qualifyColumn('branch_id'));
+
             return;
         }
 
