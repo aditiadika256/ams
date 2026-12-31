@@ -21,9 +21,19 @@ import {
   ProgramWizardPayload,
 } from '../types/sales';
 import { ExamSession, Question, ExamResult } from '../types/cbt';
-import { CurriculumModule, WorkspaceAccess, WorkspaceComponentContent, WorkspaceComponentSubmission, WorkspacePage, WorkspaceSessionUpdate } from '../types/workspace';
+import {
+  AvailableMentorSlot,
+  BookingRequestItem,
+  CreateBookingRequestPayload,
+  CurriculumModule,
+  ScheduleQuotaResponse,
+  WorkspaceAccess,
+  WorkspaceComponentContent,
+  WorkspaceComponentSubmission,
+  WorkspacePage,
+  WorkspaceSessionUpdate,
+} from '../types/workspace';
 import { Menu } from '../types/system';
-import type { CohortGroup, CohortGroupMember, ParticipantRoster } from '../types/participants';
 import { ColorPalette, ColorPaletteFormData } from '../types/theme';
 import { clearBrowserSession } from './session';
 
@@ -333,6 +343,11 @@ export const apiClient = {
       const response = await api.get<ApiResponse<BranchItem[]>>('/branches');
       return response.data;
     },
+
+    getBranch: async (id: number | string) => {
+      const response = await api.get<ApiResponse<any>>(`/branches/${id}`);
+      return response.data;
+    },
   },
 
   // Sales endpoints
@@ -467,19 +482,19 @@ export const apiClient = {
       return response.data;
     },
     scheduleQuotas: async () => {
-      const response = await api.get<ApiResponse<any>>('/workspace/schedule-quotas');
+      const response = await api.get<ApiResponse<ScheduleQuotaResponse>>('/workspace/schedule-quotas');
       return response.data;
     },
     availableMentorSlots: async (params?: { search?: string; program_id?: number }) => {
-      const response = await api.get<ApiResponse<any>>('/workspace/available-mentor-slots', { params });
+      const response = await api.get<ApiResponse<AvailableMentorSlot[]>>('/workspace/available-mentor-slots', { params });
       return response.data;
     },
     bookingRequests: async () => {
-      const response = await api.get<ApiResponse<any>>('/workspace/booking-requests');
+      const response = await api.get<ApiResponse<BookingRequestItem[]>>('/workspace/booking-requests');
       return response.data;
     },
-    createBookingRequest: async (payload: Record<string, unknown>) => {
-      const response = await api.post<ApiResponse<any>>('/workspace/booking-requests', payload);
+    createBookingRequest: async (payload: CreateBookingRequestPayload) => {
+      const response = await api.post<ApiResponse<BookingRequestItem>>('/workspace/booking-requests', payload);
       return response.data;
     },
     cancelBookingRequest: async (id: number) => {
@@ -516,6 +531,24 @@ export const apiClient = {
         total_pending_balance?: string;
         student_wallet: { id: number; balance: string; pending_balance: string };
         mentor_wallet: { id: number; balance: string; pending_balance: string };
+        withdrawal_channels?: Array<{
+          id: number;
+          bank_name: string;
+          bank_account_number: string;
+          bank_account_name: string;
+          is_primary: boolean;
+          source?: string;
+          updated_at?: string | null;
+        }>;
+        primary_withdrawal_channel?: {
+          id: number;
+          bank_name: string;
+          bank_account_number: string;
+          bank_account_name: string;
+          is_primary: boolean;
+          source?: string;
+          updated_at?: string | null;
+        } | null;
         recent_transactions: any[];
       }>>('/wallet/me');
       return response.data;
@@ -524,8 +557,11 @@ export const apiClient = {
       const response = await api.get<ApiResponse<any>>(`/wallet/transactions/${id}`);
       return response.data;
     },
-    setPin: async (pin: string) => {
-      const response = await api.post<ApiResponse<null>>('/wallet/pin', { pin });
+    setPin: async (pin: string, currentPin?: string) => {
+      const response = await api.post<ApiResponse<null>>('/wallet/pin', {
+        pin,
+        ...(currentPin ? { current_pin: currentPin } : {}),
+      });
       return response.data;
     },
     payOrder: async (orderId: number, pin: string) => {
@@ -542,6 +578,28 @@ export const apiClient = {
     }) => {
       const response = await api.post<ApiResponse<any>>('/wallet/withdraw', payload);
       return response.data;
+    },
+    withdrawalChannels: {
+      list: async () => {
+        const response = await api.get<ApiResponse<Array<{
+          id: number;
+          bank_name: string;
+          bank_account_number: string;
+          bank_account_name: string;
+          is_primary: boolean;
+          source?: string;
+          updated_at?: string | null;
+        }>>>('/wallet/withdrawal-channels');
+        return response.data;
+      },
+      save: async (payload: {
+        bank_name: string;
+        bank_account_number: string;
+        bank_account_name: string;
+      }) => {
+        const response = await api.put<ApiResponse<any>>('/wallet/withdrawal-channel', payload);
+        return response.data;
+      },
     },
   },
 
@@ -607,6 +665,10 @@ export const apiClient = {
       const response = await api.post<ApiResponse<any>>(`/mentor/booking-requests/${id}/respond`, payload);
       return response.data;
     },
+    completeBookingRequest: async (id: number) => {
+      const response = await api.post<ApiResponse<BookingRequestItem>>(`/mentor/booking-requests/${id}/complete`);
+      return response.data;
+    },
   },
 
   // Public Mentor Application
@@ -638,26 +700,32 @@ export const apiClient = {
       const response = await api.get<ApiResponse<any>>(`/exams/packages/${id}`, { params: { program_access_id: programAccessId } });
       return response.data;
     },
-    startExam: async (packageId: number, programAccessId: number) => {
-      const response = await api.post<ApiResponse<ExamSession>>('/exams/start', { package_id: packageId, program_access_id: programAccessId });
-      return response.data;
-    },
-
-    getQuestions: async (attemptId: number) => {
-      const response = await api.get<ApiResponse<Question[]>>(`/exams/${attemptId}/questions`);
-      return response.data;
-    },
-
-    saveAnswer: async (attemptId: number, questionId: number, answer: string) => {
-      const response = await api.post<ApiResponse<null>>(`/exams/${attemptId}/answers`, {
-        question_id: questionId,
-        answer,
+    startExam: async (packageId: number, programAccessId: number, tokenCode?: string) => {
+      const response = await api.post<ApiResponse<ExamSession>>('/exams/start', {
+        package_id: packageId,
+        program_access_id: programAccessId,
+        ...(tokenCode ? { token_code: tokenCode } : {}),
       });
       return response.data;
     },
 
+    getQuestions: async (attemptId: number) => {
+      const response = await api.get<ApiResponse<Question[]> & { meta?: import('../types/cbt').ExamMeta }>(
+        `/exams/${attemptId}/questions`
+      );
+      return response.data;
+    },
+
+    saveAnswer: async (attemptId: number, questionId: number, answer?: any, flagged?: boolean) => {
+      const payload: Record<string, any> = { question_id: questionId };
+      if (answer !== undefined) payload.answer = answer;
+      if (flagged !== undefined) payload.flagged = flagged;
+      const response = await api.post<ApiResponse<null>>(`/exams/${attemptId}/answers`, payload);
+      return response.data;
+    },
+
     submitExam: async (attemptId: number) => {
-      const response = await api.post<ApiResponse<{ score: number; submitted_at: string }>>(`/exams/${attemptId}/submit`);
+      const response = await api.post<ApiResponse<{ score: number; raw_score?: number; percentage?: number; passed?: boolean; is_irt_pending?: boolean; reward_points?: number; submitted_at: string }>>(`/exams/${attemptId}/submit`);
       return response.data;
     },
 
@@ -706,16 +774,59 @@ export const apiClient = {
       },
     },
     pages: {
-      list: async (params?: { page?: number; limit?: number; per_page?: number; search?: string; status?: string }) => {
+      list: async (params?: {
+        page?: number;
+        limit?: number;
+        per_page?: number;
+        search?: string;
+        status?: string;
+        editor_mode?: string;
+        sort?: string;
+      }) => {
         const response = await api.get<ApiResponse<any>>('/cms/pages', { params });
         return response.data;
       },
-      create: async (payload: { title: string; content: string; status: string; meta_title?: string; meta_description?: string }) => {
+      detail: async (id: number) => {
+        const response = await api.get<ApiResponse<any>>(`/cms/pages/${id}`);
+        return response.data;
+      },
+      create: async (payload: {
+        title: string;
+        slug?: string;
+        excerpt?: string;
+        content: string;
+        status: string;
+        editor_mode?: 'visual' | 'code';
+        content_format?: 'auto' | 'html' | 'markdown' | 'latex' | 'xml' | 'svg' | 'yaml' | 'json' | 'css' | 'js';
+        template?: 'default' | 'centered' | 'full-width';
+        show_in_footer?: boolean;
+        meta_title?: string;
+        meta_description?: string;
+      }) => {
         const response = await api.post<ApiResponse<any>>('/cms/pages', payload);
         return response.data;
       },
-      update: async (id: number, payload: { title: string; content: string; status: string; meta_title?: string; meta_description?: string }) => {
+      update: async (
+        id: number,
+        payload: {
+          title?: string;
+          slug?: string;
+          excerpt?: string;
+          content?: string;
+          status?: string;
+          editor_mode?: 'visual' | 'code';
+          content_format?: 'auto' | 'html' | 'markdown' | 'latex' | 'xml' | 'svg' | 'yaml' | 'json' | 'css' | 'js';
+          template?: 'default' | 'centered' | 'full-width';
+          show_in_footer?: boolean;
+          meta_title?: string;
+          meta_description?: string;
+        }
+      ) => {
         const response = await api.put<ApiResponse<any>>(`/cms/pages/${id}`, payload);
+        return response.data;
+      },
+      updateStatus: async (id: number, status: 'published' | 'draft') => {
+        const response = await api.post<ApiResponse<any>>(`/cms/pages/${id}/status`, { status });
         return response.data;
       },
       remove: async (id: number) => {
@@ -723,13 +834,118 @@ export const apiClient = {
         return response.data;
       },
     },
+    landingLayout: {
+      get: async () => {
+        const response = await api.get<ApiResponse<any>>('/cms/landing-layout');
+        return response.data;
+      },
+      update: async (payload: {
+        sections: any[];
+        branding?: any;
+        announcement_bar?: any;
+        popups?: any[];
+        footer?: any;
+      }) => {
+        const response = await api.put<ApiResponse<any>>('/cms/landing-layout', payload);
+        return response.data;
+      },
+      reset: async () => {
+        const response = await api.post<ApiResponse<any>>('/cms/landing-layout/reset');
+        return response.data;
+      },
+    },
   },
 
   // Learning endpoints
   learning: {
+    topics: {
+      list: async (params?: { search?: string; include_inactive?: boolean }) => {
+        const response = await api.get<ApiResponse<Array<{
+          id: number;
+          code: string;
+          name: string;
+          group?: string | null;
+          description?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+        }>>>('/learning/topics', { params });
+        return response.data;
+      },
+      create: async (payload: {
+        name: string;
+        code?: string;
+        group?: string;
+        description?: string | null;
+        sort_order?: number;
+        is_active?: boolean;
+      }) => {
+        const response = await api.post<ApiResponse<any>>('/learning/topics', payload);
+        return response.data;
+      },
+      update: async (id: number, payload: {
+        name?: string;
+        group?: string;
+        description?: string | null;
+        sort_order?: number;
+        is_active?: boolean;
+      }) => {
+        const response = await api.put<ApiResponse<any>>(`/learning/topics/${id}`, payload);
+        return response.data;
+      },
+      remove: async (id: number) => {
+        const response = await api.delete<ApiResponse<any>>(`/learning/topics/${id}`);
+        return response.data;
+      },
+    },
     mentors: {
-      list: async (params?: Record<string, unknown>) => {
+      list: async (params?: {
+        page?: number;
+        per_page?: number;
+        limit?: number;
+        search?: string;
+        status?: string;
+        topic_id?: number;
+        branch_id?: number;
+        sort?: string;
+      }) => {
         const response = await api.get<ApiResponse<any>>('/learning/mentors', { params });
+        return response.data;
+      },
+      get: async (id: number) => {
+        const response = await api.get<ApiResponse<any>>(`/learning/mentors/${id}`);
+        return response.data;
+      },
+      create: async (payload: {
+        user_id: number;
+        branch_id?: number | null;
+        topic_ids: number[];
+        bio?: string;
+        experience_years?: number;
+        cv_url?: string | null;
+        employment_type?: string;
+        is_active?: boolean;
+      }) => {
+        const response = await api.post<ApiResponse<any>>('/learning/mentors', payload);
+        return response.data;
+      },
+      update: async (id: number, payload: {
+        branch_id?: number | null;
+        topic_ids?: number[];
+        bio?: string;
+        experience_years?: number;
+        cv_url?: string | null;
+        employment_type?: string;
+        phone?: string | null;
+        is_active?: boolean;
+      }) => {
+        const response = await api.put<ApiResponse<any>>(`/learning/mentors/${id}`, payload);
+        return response.data;
+      },
+      updateStatus: async (id: number, isActive: boolean) => {
+        const response = await api.post<ApiResponse<any>>(`/learning/mentors/${id}/status`, {
+          is_active: isActive,
+          status: isActive ? 'active' : 'inactive',
+        });
         return response.data;
       },
       candidates: async () => {
@@ -737,6 +953,9 @@ export const apiClient = {
           id: number;
           name: string;
           email: string;
+          phone?: string | null;
+          branch_id?: number | null;
+          branch?: { id: number; name: string; code?: string } | null;
           roles: Array<{ id: number; name: string }>;
         }>>>('/learning/mentor-candidates');
         return response.data;
@@ -748,8 +967,11 @@ export const apiClient = {
     },
     availableTimes: {
       list: async (params?: {
-        mentor_id?: number;
-        branch_id?: number;
+        mentor_id?: number | string;
+        mentor_branch_id?: number | string;
+        branch_id?: number | string;
+        teaching_mode?: string;
+        source_flow?: string;
         slot_status?: string;
         learning_topic?: string;
         start_date?: string;
@@ -757,7 +979,11 @@ export const apiClient = {
         page?: number;
         per_page?: number;
       }) => {
-        const response = await api.get<ApiResponse<any>>('/learning/available-times', { params });
+        const response = await api.get<ApiResponse<any> & { stats?: any; meta?: any }>('/learning/available-times', { params });
+        return response.data;
+      },
+      create: async (data: Record<string, unknown>) => {
+        const response = await api.post<ApiResponse<any>>('/learning/available-times', data);
         return response.data;
       },
       bulkGenerate: async (data: {
@@ -767,15 +993,24 @@ export const apiClient = {
         learning_topic: string;
         start_date: string;
         end_date: string;
-        days_of_week: number[];
+        repeat_type?: 'daily' | 'weekly' | 'monthly';
+        repeat_interval?: number;
+        days_of_week?: number[];
         start_time: string;
         end_time: string;
         duration_minutes: number;
         break_minutes?: number;
+        teaching_mode?: 'ONLINE' | 'OFFLINE' | 'HYBRID';
+        source_flow?: 'admin_to_mentor' | 'mentor_to_admin';
         location?: string | null;
-        slot_status?: 'available' | 'blocked';
+        notes?: string;
+        slot_status?: string;
       }) => {
         const response = await api.post<ApiResponse<any>>('/learning/available-times/bulk-generate', data);
+        return response.data;
+      },
+      forwardToStudent: async (id: number, data?: { notes?: string }) => {
+        const response = await api.post<ApiResponse<any>>(`/learning/available-times/${id}/forward-to-student`, data);
         return response.data;
       },
       update: async (id: number, data: Record<string, unknown>) => {
@@ -919,6 +1154,32 @@ export const apiClient = {
 
   // Finance endpoints
   finance: {
+    mentorWithdrawalChannels: async (mentorId: number) => {
+      const response = await api.get<ApiResponse<{
+        withdrawal_channels: Array<{
+          id: number;
+          bank_name: string;
+          bank_account_number: string;
+          bank_account_name: string;
+          is_primary: boolean;
+          source?: string;
+          updated_at?: string | null;
+        }>;
+        withdrawals_count: number;
+        pending_withdrawals_count: number;
+        recent_withdrawals: Array<{
+          id: number;
+          bank_name: string;
+          bank_account_number: string;
+          bank_account_name: string;
+          amount: number;
+          status: string;
+          transfer_reference?: string | null;
+          created_at?: string | null;
+        }>;
+      }>>(`/admin/mentors/${mentorId}/withdrawal-channels`);
+      return response.data;
+    },
     transactions: {
       remove: async (id: number) => {
         const response = await api.delete(`/finance/transactions/${id}`);
@@ -1046,51 +1307,55 @@ export const apiClient = {
       },
       participants: {
         list: async (programId: number, batchId: number) => {
-          const response = await api.get<ApiResponse<ParticipantRoster>>(
+          const response = await api.get<ApiResponse<any>>(
             `/admin/programs/${programId}/batches/${batchId}/participants`,
           );
           return response.data;
         },
         updateRule: async (programId: number, batchId: number, maxGroupSize: number) => {
-          const response = await api.put<ApiResponse<{ id: number; max_group_size: number }>>(
+          const response = await api.put<ApiResponse<any>>(
             `/admin/programs/${programId}/batches/${batchId}/participants/rule`,
             { max_group_size: maxGroupSize },
           );
           return response.data;
         },
         createGroup: async (programId: number, batchId: number, name: string) => {
-          const response = await api.post<ApiResponse<CohortGroup>>(
+          const response = await api.post<ApiResponse<any>>(
             `/admin/programs/${programId}/batches/${batchId}/participants/groups`,
             { name },
           );
           return response.data;
         },
         updateGroup: async (programId: number, batchId: number, groupId: number, name: string) => {
-          const response = await api.put<ApiResponse<CohortGroup>>(
+          const response = await api.put<ApiResponse<any>>(
             `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}`,
             { name },
           );
           return response.data;
         },
         deleteGroup: async (programId: number, batchId: number, groupId: number) => {
-          await api.delete(`/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}`);
-        },
-        addMember: async (programId: number, batchId: number, groupId: number, programAccessId: number) => {
-          const response = await api.post<ApiResponse<CohortGroupMember>>(
-            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}/members`,
-            { program_access_id: programAccessId },
+          const response = await api.delete<ApiResponse<any>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}`,
           );
           return response.data;
         },
-        removeMember: async (programId: number, batchId: number, groupId: number, programAccessId: number) => {
-          await api.delete(
-            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}/members/${programAccessId}`,
+        addMember: async (programId: number, batchId: number, groupId: number, accessId: number) => {
+          const response = await api.post<ApiResponse<any>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}/members`,
+            { program_access_id: accessId },
           );
+          return response.data;
         },
-        setLeader: async (programId: number, batchId: number, groupId: number, programAccessId: number | null) => {
-          const response = await api.put<ApiResponse<CohortGroup>>(
+        removeMember: async (programId: number, batchId: number, groupId: number, accessId: number) => {
+          const response = await api.delete<ApiResponse<any>>(
+            `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}/members/${accessId}`,
+          );
+          return response.data;
+        },
+        setLeader: async (programId: number, batchId: number, groupId: number, accessId: number | null) => {
+          const response = await api.put<ApiResponse<any>>(
             `/admin/programs/${programId}/batches/${batchId}/participants/groups/${groupId}/leader`,
-            { program_access_id: programAccessId },
+            { program_access_id: accessId },
           );
           return response.data;
         },
@@ -1243,21 +1508,48 @@ export const apiClient = {
       list: async (params?: {
         search?: string;
         program_id?: number | string;
-        type?: 'all' | 'pdf' | 'video' | 'audio' | 'image' | 'document';
+        type?: string;
         folder?: string;
+        learning_topic_id?: number | string;
         page?: number;
         limit?: number;
         per_page?: number;
       }) => {
-        const response = await api.get<ApiResponse<MediaAsset[]> & { meta?: { total_storage_bytes?: number; total_storage_mb?: number } }>(
+        const response = await api.get<ApiResponse<MediaAsset[]> & { meta?: { total_storage_bytes?: number; total_storage_mb?: number; total_estimated_seconds?: number } }>(
           '/admin/media-library',
           { params }
         );
         return response.data;
       },
+      addLink: async (data: {
+        title: string;
+        media_type: string;
+        source_url: string;
+        estimated_seconds?: number;
+        learning_topic_id?: number | null;
+        program_id?: number | null;
+        folder?: string;
+        is_downloadable?: boolean;
+      }) => {
+        const response = await api.post<ApiResponse<any>>('/admin/media-library/link', data);
+        return response.data;
+      },
+      update: async (id: number, data: Record<string, any>) => {
+        const response = await api.put<ApiResponse<any>>(`/admin/media-library/${id}`, data);
+        return response.data;
+      },
       upload: async (
         file: File,
-        options?: { program_id?: number; folder?: string; reason?: string },
+        options?: {
+          program_id?: number;
+          folder?: string;
+          reason?: string;
+          title?: string;
+          media_type?: string;
+          learning_topic_id?: number | null;
+          estimated_seconds?: number;
+          is_downloadable?: boolean;
+        },
         reasonOrProgress?: string | ((percent: number) => void),
         maybeProgress?: (percent: number) => void
       ) => {
@@ -1276,6 +1568,11 @@ export const apiClient = {
         form.append('reason', finalReason);
         if (options?.program_id) form.append('program_id', String(options.program_id));
         if (options?.folder) form.append('folder', options.folder);
+        if (options?.title) form.append('title', options.title);
+        if (options?.media_type) form.append('media_type', options.media_type);
+        if (options?.learning_topic_id) form.append('learning_topic_id', String(options.learning_topic_id));
+        if (options?.estimated_seconds !== undefined) form.append('estimated_seconds', String(options.estimated_seconds));
+        if (options?.is_downloadable !== undefined) form.append('is_downloadable', String(options.is_downloadable));
         const response = await api.post<ApiResponse<MediaAsset>>('/admin/media-library/upload', form, {
           headers: { 'Content-Type': 'multipart/form-data' },
           onUploadProgress: (event) => onProgress?.(event.total ? Math.round((event.loaded / event.total) * 100) : 0),
@@ -1287,13 +1584,120 @@ export const apiClient = {
       },
     },
     branches: {
-      list: async () => {
-        const response = await api.get<ApiResponse<any[]>>('/admin/branches');
+      list: async (params?: {
+        search?: string;
+        status?: 'all' | 'active' | 'inactive';
+        type?: 'all' | 'Core' | 'Chapter' | 'Partnership';
+        sort?: string;
+      }) => {
+        const response = await api.get<ApiResponse<any[]>>('/admin/branches', { params });
+        return response.data;
+      },
+      get: async (id: number) => {
+        const response = await api.get<ApiResponse<any>>(`/admin/branches/${id}`);
+        return response.data;
+      },
+      create: async (payload: {
+        code: string;
+        name: string;
+        type?: 'Core' | 'Chapter' | 'Partnership';
+        province?: string | null;
+        city?: string | null;
+        address?: string | null;
+        maps_url?: string | null;
+        front_photo_url?: string | null;
+        phone?: string | null;
+        operational_whatsapp?: string | null;
+        operational_email?: string | null;
+        pj_name?: string | null;
+        pj_phone?: string | null;
+        pj_email?: string | null;
+        expires_at?: string | null;
+        manager_id?: number | null;
+        row_status?: 0 | 1;
+        is_active?: boolean;
+      }) => {
+        const response = await api.post<ApiResponse<any>>('/admin/branches', payload);
+        return response.data;
+      },
+      update: async (
+        id: number,
+        payload: {
+          code?: string;
+          name?: string;
+          type?: 'Core' | 'Chapter' | 'Partnership';
+          province?: string | null;
+          city?: string | null;
+          address?: string | null;
+          maps_url?: string | null;
+          front_photo_url?: string | null;
+          phone?: string | null;
+          operational_whatsapp?: string | null;
+          operational_email?: string | null;
+          pj_name?: string | null;
+          pj_phone?: string | null;
+          pj_email?: string | null;
+          expires_at?: string | null;
+          manager_id?: number | null;
+          row_status?: 0 | 1;
+          is_active?: boolean;
+        }
+      ) => {
+        const response = await api.put<ApiResponse<any>>(`/admin/branches/${id}`, payload);
+        return response.data;
+      },
+      remove: async (id: number) => {
+        const response = await api.delete<ApiResponse<{ id: number; deleted: boolean }>>(`/admin/branches/${id}`);
+        return response.data;
+      },
+      uploadPhoto: async (file: File) => {
+        const formData = new FormData();
+        formData.append('photo', file);
+        const response = await api.post<
+          ApiResponse<{ url: string; original_name?: string; mime_type?: string }>
+        >('/admin/branches/upload-photo', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        return response.data;
+      },
+      assignStaff: async (
+        branchId: number,
+        payload: {
+          role: string;
+          user_id?: number;
+          name?: string;
+          email?: string;
+          phone?: string | null;
+        }
+      ) => {
+        const response = await api.post<ApiResponse<any>>(
+          `/admin/branches/${branchId}/staff`,
+          payload
+        );
+        return response.data;
+      },
+      removeStaff: async (branchId: number, userId: number, role: string) => {
+        const response = await api.delete<ApiResponse<any>>(
+          `/admin/branches/${branchId}/staff/${userId}`,
+          { params: { role } }
+        );
         return response.data;
       },
     },
     users: {
-      list: async (params?: { page?: number; limit?: number; per_page?: number; search?: string; role?: string; branch_id?: number; fields?: string }) => {
+      list: async (params?: {
+        page?: number;
+        limit?: number;
+        per_page?: number;
+        search?: string;
+        role?: string;
+        branch_id?: number;
+        status?: string;
+        verified?: string;
+        inactive_6m?: boolean | string;
+        sort?: string;
+        fields?: string;
+      }) => {
         const response = await api.get<ApiResponse<any>>('/admin/users', { params });
         return response.data;
       },
@@ -1307,6 +1711,18 @@ export const apiClient = {
       },
       update: async (id: number, payload: any) => {
         const response = await api.put<ApiResponse<any>>(`/admin/users/${id}`, payload);
+        return response.data;
+      },
+      updateStatus: async (id: number, status: 'active' | 'suspend' | 'non_active') => {
+        const response = await api.post<ApiResponse<any>>(`/admin/users/${id}/status`, { status });
+        return response.data;
+      },
+      updateVerify: async (id: number, is_verified?: boolean) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/users/${id}/verify`, { is_verified });
+        return response.data;
+      },
+      resetPassword: async (id: number, payload: { use_default?: boolean; password?: string }) => {
+        const response = await api.post<ApiResponse<any>>(`/admin/users/${id}/reset-password`, payload);
         return response.data;
       },
       remove: async (id: number) => {
@@ -1984,21 +2400,84 @@ export const apiClient = {
     },
   },
 
-  // CBT Layer 1: Assessment Contexts & Questions
+  // CBT Layer 1: Assessment Tools (Context Bank & Question Bank)
   assessment: {
-    getContexts: async (params?: { search?: string; media_type?: string; page?: number; limit?: number; per_page?: number }) => {
-      const response = await api.get<ApiResponse<any>>('/assessment/contexts', { params });
+    // Context Topics (separate taxonomy from Question Tags)
+    getContextTopics: async () => {
+      const response = await api.get<ApiResponse<any[]>>('/assessment/context-topics');
+      return response.data;
+    },
+    createContextTopic: async (data: { name: string }) => {
+      const response = await api.post<ApiResponse<any>>('/assessment/context-topics', data);
+      return response.data;
+    },
+    updateContextTopic: async (id: number, data: { name: string }) => {
+      const response = await api.put<ApiResponse<any>>(`/assessment/context-topics/${id}`, data);
+      return response.data;
+    },
+    deleteContextTopic: async (id: number) => {
+      const response = await api.delete<ApiResponse<null>>(`/assessment/context-topics/${id}`);
+      return response.data;
+    },
+
+    // Question Tags (separate taxonomy from Context Topics)
+    getQuestionTags: async () => {
+      const response = await api.get<ApiResponse<any[]>>('/assessment/question-tags');
+      return response.data;
+    },
+    createQuestionTag: async (data: { name: string }) => {
+      const response = await api.post<ApiResponse<any>>('/assessment/question-tags', data);
+      return response.data;
+    },
+    updateQuestionTag: async (id: number, data: { name: string }) => {
+      const response = await api.put<ApiResponse<any>>(`/assessment/question-tags/${id}`, data);
+      return response.data;
+    },
+    deleteQuestionTag: async (id: number) => {
+      const response = await api.delete<ApiResponse<null>>(`/assessment/question-tags/${id}`);
+      return response.data;
+    },
+
+    // Context Bank
+    getContexts: async (params?: {
+      search?: string;
+      topic_id?: string | number;
+      media_type?: string;
+      relation?: 'all' | 'linked' | 'unlinked';
+      page?: number;
+      limit?: number;
+      per_page?: number | string;
+      all?: number;
+    }) => {
+      const response = await api.get<ApiResponse<any> & { stats?: any; meta?: any }>('/assessment/contexts', { params });
       return response.data;
     },
     getContext: async (id: number) => {
       const response = await api.get<ApiResponse<any>>(`/assessment/contexts/${id}`);
       return response.data;
     },
-    createContext: async (data: { title: string; body_content: string; media_url?: string | null; media_type?: string | null }) => {
+    createContext: async (data: {
+      title: string;
+      topic_id?: number | null;
+      body_content: string;
+      content_format?: string;
+      media_url?: string | null;
+      media_type?: string | null;
+    }) => {
       const response = await api.post<ApiResponse<any>>('/assessment/contexts', data);
       return response.data;
     },
-    updateContext: async (id: number, data: Partial<{ title: string; body_content: string; media_url?: string | null; media_type?: string | null }>) => {
+    updateContext: async (
+      id: number,
+      data: Partial<{
+        title: string;
+        topic_id: number | null;
+        body_content: string;
+        content_format: string;
+        media_url: string | null;
+        media_type: string | null;
+      }>
+    ) => {
       const response = await api.put<ApiResponse<any>>(`/assessment/contexts/${id}`, data);
       return response.data;
     },
@@ -2011,7 +2490,9 @@ export const apiClient = {
     getQuestions: async (params?: {
       search?: string;
       bank_id?: number;
-      context_id?: number;
+      context_id?: string | number;
+      learning_topic_id?: string | number;
+      tag_id?: string | number;
       difficulty?: string;
       type?: string;
       status?: string;
@@ -2019,7 +2500,7 @@ export const apiClient = {
       limit?: number;
       per_page?: number;
     }) => {
-      const response = await api.get<PaginatedApiResponse<any[]>>('/assessment/questions', { params });
+      const response = await api.get<PaginatedApiResponse<any[]> & { stats?: any }>('/assessment/questions', { params });
       return response.data;
     },
     getQuestionBanks: async (params?: { include_archived?: boolean }) => {
@@ -2116,7 +2597,24 @@ export const apiClient = {
       const response = await api.get<ApiResponse<any>>('/assessment/proctor/tokens/active');
       return response.data;
     },
-    attemptProctorAction: async (attemptId: number, data: { action: string; reason?: string }) => {
+    // Separate Assessment Tags (Component Tools > Assessment)
+    getTags: async () => {
+      const response = await api.get<ApiResponse<any[]>>('/assessment/tags');
+      return response.data;
+    },
+    createTag: async (data: { name: string; color_token?: string }) => {
+      const response = await api.post<ApiResponse<any>>('/assessment/tags', data);
+      return response.data;
+    },
+    updateTag: async (id: number, data: { name?: string; color_token?: string }) => {
+      const response = await api.put<ApiResponse<any>>(`/assessment/tags/${id}`, data);
+      return response.data;
+    },
+    deleteTag: async (id: number) => {
+      const response = await api.delete<ApiResponse<null>>(`/assessment/tags/${id}`);
+      return response.data;
+    },
+    attemptProctorAction: async (attemptId: number, data: { action: string; reason?: string; minutes?: number }) => {
       const response = await api.post<ApiResponse<any>>(`/assessment/proctor/attempts/${attemptId}/action`, data);
       return response.data;
     },
@@ -2128,16 +2626,70 @@ export const apiClient = {
       const response = await api.get<ApiResponse<any>>(`/assessment/analysis/${packageId}`);
       return response.data;
     },
-    calculateItemAnalysis: async (packageId: number) => {
-      const response = await api.post<ApiResponse<any>>(`/assessment/analysis/${packageId}/calculate`);
+    calculateItemAnalysis: async (packageId: number, payload?: { engine?: 'irt' | 'ctt'; model?: '1pl' | '2pl' | '3pl' | 'proportional'; output_scale?: '0_100' | '100_1000' }) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/analysis/${packageId}/calculate`, payload ?? {});
       return response.data;
     },
-    dropItemQuestion: async (packageId: number, data: { question_id: number; drop_policy?: 'exclude' | 'bonus_credit'; reason?: string }) => {
+    dropItemQuestion: async (packageId: number, data: { question_id: number; drop_policy?: 'exclude' | 'bonus_credit'; policy?: 'exclude' | 'bonus_credit'; reason?: string }) => {
       const response = await api.post<ApiResponse<any>>(`/assessment/analysis/${packageId}/drop-question`, data);
+      return response.data;
+    },
+    publishResults: async (packageId: number) => {
+      const response = await api.post<ApiResponse<any>>(`/assessment/analysis/${packageId}/publish`);
       return response.data;
     },
     getAssessmentResults: async (packageId: number, params?: { search?: string; page?: number; limit?: number; per_page?: number }) => {
       const response = await api.get<ApiResponse<any>>(`/assessment/results/${packageId}`, { params });
+      return response.data;
+    },
+
+    // Component Tools: Forum (WA Group Link Queue)
+    getForums: async (params?: { search?: string; status?: string; program_id?: number | string }) => {
+      const response = await api.get<ApiResponse<any[]> & { meta?: { summary?: any } }>('/admin/component-forums', { params });
+      return response.data;
+    },
+    createForum: async (data: { student_id: number; program_id: number; title: string; whatsapp_group_link?: string }) => {
+      const response = await api.post<ApiResponse<any>>('/admin/component-forums', data);
+      return response.data;
+    },
+    updateForum: async (id: number, data: { title?: string; whatsapp_group_link?: string; notify_student?: boolean }) => {
+      const response = await api.put<ApiResponse<any>>(`/admin/component-forums/${id}`, data);
+      return response.data;
+    },
+    deleteForum: async (id: number) => {
+      const response = await api.delete<ApiResponse<null>>(`/admin/component-forums/${id}`);
+      return response.data;
+    },
+
+    // Component Tools: Participant (Single/Double, Leader/Member, Invite Code)
+    getParticipants: async (params?: { search?: string; enrollment_type?: string; group_role?: string; program_id?: number | string }) => {
+      const response = await api.get<ApiResponse<any[]> & { meta?: { summary?: any } }>('/admin/component-participants', { params });
+      return response.data;
+    },
+    createParticipant: async (data: Record<string, any>) => {
+      const response = await api.post<ApiResponse<any>>('/admin/component-participants', data);
+      return response.data;
+    },
+    updateParticipant: async (id: number, data: Record<string, any>) => {
+      const response = await api.put<ApiResponse<any>>(`/admin/component-participants/${id}`, data);
+      return response.data;
+    },
+    regenerateParticipantCode: async (id: number) => {
+      const response = await api.post<ApiResponse<any>>(`/admin/component-participants/${id}/regenerate-code`);
+      return response.data;
+    },
+    deleteParticipant: async (id: number) => {
+      const response = await api.delete<ApiResponse<null>>(`/admin/component-participants/${id}`);
+      return response.data;
+    },
+
+    // Schedule Fallback Transfer & Documentation Photo
+    transferSessionMentor: async (sessionId: number, data: { mentor_id: number; reason?: string }) => {
+      const response = await api.post<ApiResponse<any>>(`/learning/class-sessions/${sessionId}/transfer-mentor`, data);
+      return response.data;
+    },
+    saveSessionDocPhoto: async (sessionId: number, data: { photo_url: string }) => {
+      const response = await api.post<ApiResponse<any>>(`/learning/class-sessions/${sessionId}/documentation-photo`, data);
       return response.data;
     },
 
@@ -2236,8 +2788,8 @@ export const apiClient = {
 
   // Physical Rooms (Branch Classrooms)
   physicalRooms: {
-    list: async (params?: { branch_id?: number; is_active?: boolean; search?: string; page?: number; limit?: number; per_page?: number }) => {
-      const response = await api.get<ApiResponse<any>>('/admin/physical-rooms', { params });
+    list: async (params?: { branch_id?: number | string; type?: string; is_active?: boolean; search?: string; page?: number; limit?: number; per_page?: number | string; all?: number }) => {
+      const response = await api.get<ApiResponse<any> & { stats?: any; meta?: any }>('/admin/physical-rooms', { params });
       return response.data;
     },
     create: async (data: any) => {
@@ -2282,6 +2834,32 @@ export const apiClient = {
     },
     executeAction: async (action: string) => {
       const response = await api.post<ApiResponse<any>>('/admin/database/execute', { action });
+      return response.data;
+    },
+  },
+
+  // Public Parent-Facing User Progress Statistics (no auth, no private contact fields)
+  publicUserStatistics: {
+    get: async (id: number | string) => {
+      const response = await api.get<ApiResponse<any>>(`/public/users/${id}/statistics`);
+      return response.data;
+    },
+  },
+
+  // Public Static Content Pages & Live Landing Layout (no auth)
+  publicPages: {
+    list: async () => {
+      const response = await api.get<ApiResponse<any[]>>('/public/pages');
+      return response.data;
+    },
+    getBySlug: async (slug: string) => {
+      const response = await api.get<ApiResponse<any>>(`/public/pages/${encodeURIComponent(slug)}`);
+      return response.data;
+    },
+  },
+  publicLandingLayout: {
+    get: async () => {
+      const response = await api.get<ApiResponse<any>>('/public/landing-layout');
       return response.data;
     },
   },

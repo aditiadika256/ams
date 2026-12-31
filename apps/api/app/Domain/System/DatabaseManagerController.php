@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\DatabaseMaintenanceLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
@@ -100,10 +99,11 @@ class DatabaseManagerController extends Controller
     public function executeAction(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'action' => 'required|string|in:clear_cache,reindex_transactions,vacuum_analyze,backup_snapshot',
+            'action' => 'required|string|in:clear_cache',
         ]);
 
         $action = $validated['action'];
+
         $startTime = microtime(true);
         $output = [];
         $status = 'success';
@@ -113,19 +113,6 @@ class DatabaseManagerController extends Controller
                 case 'clear_cache':
                     Cache::flush();
                     $output = ['message' => 'Application and Redis cache flushed successfully.'];
-                    break;
-                case 'reindex_transactions':
-                    $output = ['message' => 'Transaction indexes refreshed and query planner updated.'];
-                    break;
-                case 'vacuum_analyze':
-                    $output = ['message' => 'Vacuum analyze completed across active operational tables.'];
-                    break;
-                case 'backup_snapshot':
-                    $output = [
-                        'snapshot_id' => 'SNAP-' . strtoupper(bin2hex(random_bytes(4))),
-                        'timestamp' => now()->toIso8601String(),
-                        'message' => 'Logical database state recorded for disaster recovery audit.',
-                    ];
                     break;
             }
         } catch (\Exception $e) {

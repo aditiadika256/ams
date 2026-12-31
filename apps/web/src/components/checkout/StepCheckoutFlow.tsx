@@ -118,6 +118,19 @@ function formatRupiah(value?: string | number | null): string {
   }).format(amount);
 }
 
+function getProgramPrice(
+  program: { id: number; base_price: string; batches?: { id: number; price_override?: string | null }[] },
+  programIdParam: string | null,
+  selectedBatchId: number | null
+): number {
+  const selectedBatch =
+    selectedBatchId !== null && String(program.id) === programIdParam
+      ? program.batches?.find((batch) => batch.id === selectedBatchId)
+      : undefined;
+
+  return Number(selectedBatch?.price_override ?? program.base_price ?? 0);
+}
+
 function getPaymentCategoryIcon(category: string, group: string) {
   if (group === 'manual') return Banknote;
   const cat = category.toLowerCase();
@@ -140,6 +153,8 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const programIdParam = mode === 'program' ? searchParams.get('program_id') : null;
+  const batchIdParam = mode === 'program' ? searchParams.get('batch_id') : null;
+  const selectedBatchId = batchIdParam === null ? null : Number(batchIdParam);
   const isStoreMode = mode === 'store';
   const steps = isStoreMode ? STORE_STEPS : PROGRAM_STEPS;
 
@@ -352,6 +367,9 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     }
     return cartPrograms.filter(isItemSelected);
   }, [programIdParam, currentProgram, cartPrograms]);
+  const currentProgramPrice = currentProgram
+    ? getProgramPrice(currentProgram, programIdParam, selectedBatchId)
+    : 0;
 
   const selectedStoreItems = useMemo(
     () => cartStoreItems.filter(isItemSelected),
@@ -365,17 +383,20 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     }
     return selectedPrograms.reduce((sum, p) => {
       const orig = Number(p.original_price || 0);
-      const sale = Number(p.base_price || 0);
-      return sum + (orig > sale ? orig : sale);
+      const sale = getProgramPrice(p, programIdParam, selectedBatchId);
+      return sum + Math.max(orig, sale);
     }, 0);
-  }, [isStoreMode, selectedStoreItems, selectedPrograms]);
+  }, [isStoreMode, selectedStoreItems, selectedPrograms, programIdParam, selectedBatchId]);
 
   const subtotal = useMemo(() => {
     if (isStoreMode) {
       return selectedStoreItems.reduce((sum, item) => sum + Number(item.price_cash || 0) * item.quantity, 0);
     }
-    return selectedPrograms.reduce((sum, p) => sum + Number(p.base_price || 0), 0);
-  }, [isStoreMode, selectedStoreItems, selectedPrograms]);
+    return selectedPrograms.reduce(
+      (sum, p) => sum + getProgramPrice(p, programIdParam, selectedBatchId),
+      0
+    );
+  }, [isStoreMode, selectedStoreItems, selectedPrograms, programIdParam, selectedBatchId]);
 
   const catalogDiscount = Math.max(0, originalTotal - subtotal);
   const totalPointsNeeded = useMemo(
@@ -656,6 +677,13 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
       scrollToStep('items');
       return;
     }
+    if (
+      batchIdParam !== null &&
+      (selectedBatchId === null || !Number.isSafeInteger(selectedBatchId) || selectedBatchId <= 0)
+    ) {
+      alertActions.error('Batch tidak valid', 'Silakan pilih batch dari halaman program.');
+      return;
+    }
     if (!selectedPaymentMethod) {
       alertActions.error('Metode pembayaran belum tersedia', 'Pilih metode pembayaran yang aktif.');
       scrollToStep('payment');
@@ -665,7 +693,11 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     setProcessing(true);
     try {
       const order = await createOrder({
-        programs: selectedPrograms.map((p) => ({ id: p.id, quantity: 1 as const })),
+        programs: selectedPrograms.map((p) => ({
+          id: p.id,
+          ...(p.id === Number(programIdParam) ? { batch_id: selectedBatchId } : {}),
+          quantity: 1 as const,
+        })),
         payment_provider: selectedPaymentMethod.provider,
         payment_channel: selectedPaymentMethod.code,
         promo_code: appliedPromo?.code,
@@ -734,7 +766,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     );
   }
 
-  if (!isStoreMode && programIdParam && currentProgram && Number(currentProgram.base_price) === 0) {
+  if (!isStoreMode && programIdParam && currentProgram && currentProgramPrice === 0) {
     return (
       <div className="mx-auto grid min-h-[60vh] max-w-xl place-items-center px-4 text-center">
         <div className="space-y-3">
@@ -977,13 +1009,13 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                         </div>
                         <div className="text-right tabular-nums">
                           {currentProgram.original_price &&
-                            Number(currentProgram.original_price) > Number(currentProgram.base_price) && (
+                            Number(currentProgram.original_price) > currentProgramPrice && (
                               <p className="text-[11px] text-muted-foreground line-through">
                                 {formatRupiah(currentProgram.original_price)}
                               </p>
                             )}
                           <p className="text-sm font-semibold text-foreground">
-                            {formatRupiah(currentProgram.base_price)}
+                            {formatRupiah(currentProgramPrice)}
                           </p>
                         </div>
                       </div>
@@ -1703,7 +1735,9 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                         : selectedPrograms.map((p) => (
                             <div key={p.id} className="flex justify-between gap-2 text-xs">
                               <span className="text-foreground">{p.name}</span>
-                              <span className="font-medium tabular-nums">{formatRupiah(p.base_price)}</span>
+                              <span className="font-medium tabular-nums">
+                                {formatRupiah(getProgramPrice(p, programIdParam, selectedBatchId))}
+                              </span>
                             </div>
                           ))}
                     </div>

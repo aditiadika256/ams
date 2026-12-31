@@ -384,7 +384,7 @@ class ExamController extends Controller
     public function saveAnswer(Request $request, $attemptId)
     {
         $request->validate([
-            'question_id' => 'required|exists:questions,id',
+            'question_id' => 'required|integer',
             'answer' => 'nullable', // Can be string, array, etc.
         ]);
 

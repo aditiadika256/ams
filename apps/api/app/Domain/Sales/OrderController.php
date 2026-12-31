@@ -133,6 +133,70 @@ class OrderController extends Controller
         );
     }
 
+    public function cancel(Request $request, Order $order): JsonResponse
+    {
+        if ($order->user_id !== $request->user()->id) {
+            return $this->forbiddenResponse('You are not allowed to change this order');
+        }
+
+        if ($order->status !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan tidak dapat dibatalkan pada status ini.',
+                'data' => null,
+            ], 409);
+        }
+
+        $validated = $request->validate([
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $order->update([
+            'status' => 'cancelled',
+            'meta' => array_merge($order->meta ?? [], [
+                'cancelled_at' => now()->toIso8601String(),
+                'cancel_reason' => $validated['reason'] ?? null,
+            ]),
+        ]);
+
+        return $this->successResponse(
+            new OrderResource($order->fresh('items')),
+            'Order cancelled successfully'
+        );
+    }
+
+    public function refund(Request $request, Order $order): JsonResponse
+    {
+        if ($order->user_id !== $request->user()->id) {
+            return $this->forbiddenResponse('You are not allowed to change this order');
+        }
+
+        if ($order->status !== 'paid' || ($order->meta['refunded_at'] ?? null)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan tidak memenuhi syarat refund.',
+                'data' => null,
+            ], 409);
+        }
+
+        $validated = $request->validate([
+            'reason' => 'required|string|max:255',
+        ]);
+
+        $order->update([
+            'status' => 'refunded',
+            'meta' => array_merge($order->meta ?? [], [
+                'refunded_at' => now()->toIso8601String(),
+                'refund_reason' => $validated['reason'],
+            ]),
+        ]);
+
+        return $this->successResponse(
+            new OrderResource($order->fresh('items')),
+            'Order refunded successfully'
+        );
+    }
+
     #[OA\Get(
         path: '/api/v1/finance/orders',
         summary: 'Admin list all student program orders with status and search filters',
@@ -163,11 +227,11 @@ class OrderController extends Controller
             $like = "%{$search}%";
             $query->where(function ($q) use ($like) {
                 $q->whereRaw('LOWER(COALESCE(payment_reference, \'\')) LIKE ?', [$like])
-                  ->orWhereRaw('CAST(id AS TEXT) LIKE ?', [$like])
-                  ->orWhereHas('user', function ($uq) use ($like) {
-                      $uq->whereRaw('LOWER(name) LIKE ?', [$like])
-                         ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
-                  });
+                    ->orWhereRaw('CAST(id AS TEXT) LIKE ?', [$like])
+                    ->orWhereHas('user', function ($uq) use ($like) {
+                        $uq->whereRaw('LOWER(name) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
+                    });
             });
         }
 

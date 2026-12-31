@@ -51,7 +51,7 @@ class SyncProgramComponents
             $this->validator->validate($program, $definitions, $components);
 
             $before = $this->snapshot($program);
-            
+
             $incomingIds = collect($components)->pluck('id')->filter()->all();
             if ($definitionIds === []) {
                 $program->components()->delete();
@@ -66,6 +66,14 @@ class SyncProgramComponents
                     $installation = ProgramComponent::withTrashed()
                         ->where('program_id', $program->id)
                         ->where('id', $component['id'])
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                if ($installation === null) {
+                    $installation = ProgramComponent::withTrashed()
+                        ->where('program_id', $program->id)
+                        ->where('component_definition_id', $component['component_definition_id'])
                         ->lockForUpdate()
                         ->first();
                 }

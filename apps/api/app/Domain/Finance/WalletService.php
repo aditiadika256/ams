@@ -112,17 +112,44 @@ class WalletService
     /**
      * Set or reset 6-digit transaction PIN.
      */
-    public function setPin(User $user, string $pin): void
+    public function setPin(User $user, string $pin, ?string $currentPin = null): void
     {
         if (! preg_match('/^[0-9]{6}$/', $pin)) {
             throw ValidationException::withMessages(['pin' => 'PIN transaksi harus berupa 6 digit angka.']);
         }
 
-        $user->update([
-            'pin_hash' => Hash::make($pin),
-            'pin_failed_attempts' => 0,
-            'pin_locked_until' => null,
-        ]);
+        $failure = DB::transaction(function () use ($user, $pin, $currentPin): ?DomainConflictException {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if ($lockedUser->hasPin()) {
+                if ($lockedUser->isPinLocked()) {
+                    return $this->pinLockedFailure($lockedUser);
+                }
+
+                if ($currentPin === null) {
+                    throw ValidationException::withMessages([
+                        'current_pin' => 'PIN transaksi saat ini wajib diisi untuk mengubah PIN.',
+                    ]);
+                }
+
+                $verificationFailure = $this->verifyPinLocked($lockedUser, $currentPin);
+                if ($verificationFailure !== null) {
+                    return $verificationFailure;
+                }
+            }
+
+            $lockedUser->update([
+                'pin_hash' => Hash::make($pin),
+                'pin_failed_attempts' => 0,
+                'pin_locked_until' => null,
+            ]);
+
+            return null;
+        });
+
+        if ($failure !== null) {
+            throw $failure;
+        }
     }
 
     /**
@@ -130,47 +157,14 @@ class WalletService
      */
     public function verifyPin(User $user, string $pin): bool
     {
-        if ($user->isPinLocked()) {
-            $minutesLeft = now()->diffInMinutes($user->pin_locked_until) + 1;
-            throw new DomainConflictException(
-                'PIN_LOCKED',
-                "PIN transaksi terkunci sementara karena salah 3x. Coba lagi dalam {$minutesLeft} menit."
-            );
-        }
+        $failure = DB::transaction(function () use ($user, $pin): ?DomainConflictException {
+            $lockedUser = User::query()->lockForUpdate()->findOrFail($user->id);
 
-        if (! $user->hasPin()) {
-            throw new DomainConflictException('PIN_NOT_SET', 'PIN transaksi belum diatur.');
-        }
+            return $this->verifyPinLocked($lockedUser, $pin);
+        });
 
-        if (! Hash::check($pin, $user->pin_hash)) {
-            $attempts = $user->pin_failed_attempts + 1;
-            $lockedUntil = $attempts >= 3 ? now()->addMinutes(30) : null;
-
-            $user->update([
-                'pin_failed_attempts' => $attempts,
-                'pin_locked_until' => $lockedUntil,
-            ]);
-
-            if ($lockedUntil) {
-                throw new DomainConflictException(
-                    'PIN_LOCKED',
-                    'PIN salah 3 kali berturut-turut. Akun terkunci dari transaksi selama 30 menit.'
-                );
-            }
-
-            $remaining = 3 - $attempts;
-            throw new DomainConflictException(
-                'INVALID_PIN',
-                "PIN transaksi salah. Sisa percobaan: {$remaining} kali."
-            );
-        }
-
-        // Reset failed attempts on success
-        if ($user->pin_failed_attempts > 0 || $user->pin_locked_until !== null) {
-            $user->update([
-                'pin_failed_attempts' => 0,
-                'pin_locked_until' => null,
-            ]);
+        if ($failure !== null) {
+            throw $failure;
         }
 
         return true;
@@ -184,18 +178,29 @@ class WalletService
         $this->verifyPin($user, $pin);
 
         $wallet = $this->getOrCreateWallet($user, WalletType::Student);
-        $total = (float) $order->total;
 
-        return DB::transaction(function () use ($wallet, $order, $total): Order {
+        return DB::transaction(function () use ($user, $wallet, $order): Order {
+            $lockedOrder = Order::query()
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->findOrFail($order->id);
+
+            if ($lockedOrder->status !== 'pending') {
+                throw new DomainConflictException(
+                    'ORDER_NOT_PAYABLE',
+                    'Order tidak dapat dibayar pada status ini.'
+                );
+            }
+
             $this->debit(
                 $wallet,
-                $total,
+                (float) $lockedOrder->total,
                 Order::class,
-                (string) $order->id,
-                "Pembayaran Order #{$order->id}"
+                (string) $lockedOrder->id,
+                "Pembayaran Order #{$lockedOrder->id}"
             );
 
-            return $this->confirmPaidOrder->handle($order, (string) $total);
+            return $this->confirmPaidOrder->handle($lockedOrder, (string) $lockedOrder->total);
         });
     }
 
@@ -346,5 +351,59 @@ class WalletService
 
             return $lockedWithdrawal;
         });
+    }
+
+    private function verifyPinLocked(User $user, string $pin): ?DomainConflictException
+    {
+        if ($user->isPinLocked()) {
+            return $this->pinLockedFailure($user);
+        }
+
+        if (! $user->hasPin()) {
+            return new DomainConflictException('PIN_NOT_SET', 'PIN transaksi belum diatur.');
+        }
+
+        if (! Hash::check($pin, $user->pin_hash)) {
+            $attempts = (int) $user->pin_failed_attempts + 1;
+            $lockedUntil = $attempts >= 3 ? now()->addMinutes(30) : null;
+
+            $user->update([
+                'pin_failed_attempts' => $attempts,
+                'pin_locked_until' => $lockedUntil,
+            ]);
+
+            if ($lockedUntil) {
+                return new DomainConflictException(
+                    'PIN_LOCKED',
+                    'PIN salah 3 kali berturut-turut. Akun terkunci dari transaksi selama 30 menit.'
+                );
+            }
+
+            $remaining = 3 - $attempts;
+
+            return new DomainConflictException(
+                'INVALID_PIN',
+                "PIN transaksi salah. Sisa percobaan: {$remaining} kali."
+            );
+        }
+
+        if ($user->pin_failed_attempts > 0 || $user->pin_locked_until !== null) {
+            $user->update([
+                'pin_failed_attempts' => 0,
+                'pin_locked_until' => null,
+            ]);
+        }
+
+        return null;
+    }
+
+    private function pinLockedFailure(User $user): DomainConflictException
+    {
+        $minutesLeft = now()->diffInMinutes($user->pin_locked_until) + 1;
+
+        return new DomainConflictException(
+            'PIN_LOCKED',
+            "PIN transaksi terkunci sementara karena salah 3x. Coba lagi dalam {$minutesLeft} menit."
+        );
     }
 }

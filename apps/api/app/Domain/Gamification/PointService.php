@@ -252,6 +252,7 @@ class PointService
                     'remaining' => $transaction->amount,
                 ];
                 $fifoLotIds[] = $transaction->id;
+
                 continue;
             }
 
@@ -269,6 +270,7 @@ class PointService
                     'created_at' => $timestamp,
                     'updated_at' => $timestamp,
                 ];
+
                 continue;
             }
 

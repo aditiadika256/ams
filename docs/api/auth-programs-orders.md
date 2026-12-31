@@ -41,7 +41,7 @@ Contoh di bawah ini bisa langsung dipakai di Postman.
 
 ```json
 {
-  "email": "superadmin@example.com",
+  "email": "superadmin@arkanin.com",
   "password": "password"
 }
 ```
@@ -56,7 +56,7 @@ Contoh di bawah ini bisa langsung dipakai di Postman.
     "user": {
       "id": 1,
       "name": "Super Admin",
-      "email": "superadmin@example.com",
+      "email": "superadmin@arkanin.com",
       "roles": ["superadmin"],
       "permissions": []
     },

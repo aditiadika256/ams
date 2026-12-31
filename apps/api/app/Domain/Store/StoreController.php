@@ -5,7 +5,6 @@ namespace App\Domain\Store;
 use App\Domain\Gamification\PointService;
 use App\Http\Controllers\Controller;
 use App\Models\StoreOrder;
-use App\Models\StoreOrderItem;
 use App\Models\StoreProduct;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -117,7 +116,7 @@ class StoreController extends Controller
             $paymentMethod = $validated['payment_method'];
 
             // Create the order first so the spend can reference it.
-            $orderNumber = 'STR-' . date('Ymd') . '-' . strtoupper(Str::random(6));
+            $orderNumber = 'STR-'.date('Ymd').'-'.strtoupper(Str::random(6));
             $order = StoreOrder::create([
                 'user_id' => $user->id,
                 'order_number' => $orderNumber,
@@ -188,6 +187,148 @@ class StoreController extends Controller
         return response()->json([
             'success' => true,
             'data' => $order,
+        ]);
+    }
+
+    public function cancelOrder(Request $request, int $id): JsonResponse
+    {
+        $order = StoreOrder::with('items')
+            ->where('user_id', $request->user()->id)
+            ->findOrFail($id);
+
+        if (! in_array($order->status, ['pending'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan tidak dapat dibatalkan pada status ini.',
+                'data' => null,
+            ], 409);
+        }
+
+        $validated = $request->validate([
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $updated = DB::transaction(function () use ($order, $validated, $request): StoreOrder {
+            $locked = StoreOrder::query()->lockForUpdate()->findOrFail($order->id);
+            if ($locked->status !== 'pending') {
+                throw ValidationException::withMessages([
+                    'status' => 'Pesanan sudah berubah status dan tidak dapat dibatalkan.',
+                ]);
+            }
+
+            foreach ($locked->items as $item) {
+                StoreProduct::whereKey($item->store_product_id)
+                    ->lockForUpdate()
+                    ->increment('stock', $item->quantity);
+            }
+
+            if ($locked->payment_method !== 'cash' && $locked->total_points > 0) {
+                $wallet = $this->pointService->getOrCreateWallet($request->user());
+                $this->pointService->refundStorePurchase(
+                    $wallet,
+                    $locked->id,
+                    $locked->total_points,
+                    'Refund pembatalan pesanan Store'
+                );
+            }
+
+            $locked->update([
+                'status' => 'cancelled',
+                'cancelled_at' => now(),
+                'cancel_reason' => $validated['reason'] ?? null,
+            ]);
+
+            return $locked->load('items');
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pesanan berhasil dibatalkan.',
+            'data' => $updated,
+        ]);
+    }
+
+    public function confirmReceived(Request $request, int $id): JsonResponse
+    {
+        $order = StoreOrder::where('user_id', $request->user()->id)->findOrFail($id);
+        if ($order->status !== 'shipped') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan belum dalam status dikirim.',
+                'data' => null,
+            ], 409);
+        }
+
+        $order->update([
+            'status' => 'completed',
+            'received_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pesanan dikonfirmasi diterima.',
+            'data' => $order->fresh('items'),
+        ]);
+    }
+
+    public function refundOrder(Request $request, int $id): JsonResponse
+    {
+        $order = StoreOrder::where('user_id', $request->user()->id)->findOrFail($id);
+        if (! in_array($order->status, ['completed', 'shipped'], true) || $order->refunded_at) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan tidak memenuhi syarat refund.',
+                'data' => null,
+            ], 409);
+        }
+
+        $validated = $request->validate([
+            'reason' => 'required|string|max:255',
+        ]);
+
+        $updated = DB::transaction(function () use ($order, $validated, $request): ?StoreOrder {
+            $locked = StoreOrder::query()->lockForUpdate()->findOrFail($order->id);
+            if (! in_array($locked->status, ['completed', 'shipped'], true) || $locked->refunded_at) {
+                return null;
+            }
+
+            foreach ($locked->items as $item) {
+                StoreProduct::whereKey($item->store_product_id)
+                    ->lockForUpdate()
+                    ->increment('stock', $item->quantity);
+            }
+
+            if ($locked->payment_method !== 'cash' && $locked->total_points > 0) {
+                $wallet = $this->pointService->getOrCreateWallet($request->user());
+                $this->pointService->refundStorePurchase(
+                    $wallet,
+                    $locked->id,
+                    $locked->total_points,
+                    'Refund pesanan Store'
+                );
+            }
+
+            $locked->update([
+                'status' => 'refunded',
+                'refunded_at' => now(),
+                'refund_reason' => $validated['reason'],
+            ]);
+
+            return $locked->load('items');
+        });
+
+        if ($updated === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan tidak memenuhi syarat refund.',
+                'data' => null,
+            ], 409);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Refund pesanan berhasil diproses.',
+            'data' => $updated,
         ]);
     }
 }

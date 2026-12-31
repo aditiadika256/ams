@@ -49,7 +49,7 @@ class DashboardController extends Controller
                 $q->where('branch_id', $branchId);
             });
         }
-        $totalRevenue = $ordersQuery->sum('total_amount');
+        $totalRevenue = $ordersQuery->sum('total');
         $totalOrders = $ordersQuery->count();
 
         // Exam Attempts
@@ -62,7 +62,7 @@ class DashboardController extends Controller
         $totalAttempts = $attemptsQuery->count();
 
         // Active Programs
-        $totalPrograms = Program::where('active', true)->count();
+        $totalPrograms = Program::where('status', 'PUBLISHED')->count();
 
         return $this->successResponse([
             'total_users' => $totalUsers,

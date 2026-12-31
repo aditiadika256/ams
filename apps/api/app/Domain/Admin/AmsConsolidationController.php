@@ -22,8 +22,8 @@ class AmsConsolidationController extends Controller
     {
         $user = $request->user();
 
-        // Ensure user is authorized for central AMS consolidation
-        if (! $user->hasRole(['superadmin', 'super_admin']) && $user->branch_id !== null) {
+        // Ensure only a superadmin can access global AMS consolidation.
+        if (! $user->hasRole(['superadmin', 'super_admin'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'Hanya Super Admin AMS Pusat yang memiliki akses ke konsolidasi multi-cabang.',

@@ -5,12 +5,12 @@ namespace App\Domain\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
-use App\Models\User;
 use App\Http\Resources\UserResource;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Socialite\Facades\Socialite;
 use OpenApi\Attributes as OA;
 
@@ -107,7 +107,7 @@ class AuthController extends Controller
             content: new OA\JsonContent(
                 required: ['email', 'password'],
                 properties: [
-                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'superadmin@example.com'),
+                    new OA\Property(property: 'email', type: 'string', format: 'email', example: 'superadmin@arkanin.com'),
                     new OA\Property(property: 'password', type: 'string', format: 'password', example: 'password'),
                 ]
             )
@@ -130,7 +130,7 @@ class AuthController extends Controller
                                     properties: [
                                         new OA\Property(property: 'id', type: 'integer', example: 1),
                                         new OA\Property(property: 'name', type: 'string', example: 'Super Admin'),
-                                        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'superadmin@example.com'),
+                                        new OA\Property(property: 'email', type: 'string', format: 'email', example: 'superadmin@arkanin.com'),
                                         new OA\Property(property: 'roles', type: 'array', items: new OA\Items(type: 'string'), example: ['superadmin']),
                                         new OA\Property(property: 'permissions', type: 'array', items: new OA\Items(type: 'string'), example: []),
                                     ]
@@ -148,7 +148,7 @@ class AuthController extends Controller
     )]
     public function login(LoginRequest $request)
     {
-        if (!Auth::attempt($request->only('email', 'password'))) {
+        if (! Auth::attempt($request->only('email', 'password'))) {
             return $this->unauthorizedResponse('Invalid credentials');
         }
 
@@ -187,7 +187,7 @@ class AuthController extends Controller
                             properties: [
                                 new OA\Property(property: 'id', type: 'integer', example: 1),
                                 new OA\Property(property: 'name', type: 'string', example: 'Super Admin'),
-                                new OA\Property(property: 'email', type: 'string', format: 'email', example: 'superadmin@example.com'),
+                                new OA\Property(property: 'email', type: 'string', format: 'email', example: 'superadmin@arkanin.com'),
                                 new OA\Property(property: 'roles', type: 'array', items: new OA\Items(type: 'string'), example: ['superadmin']),
                                 new OA\Property(property: 'permissions', type: 'array', items: new OA\Items(type: 'string'), example: []),
                             ]
@@ -285,11 +285,11 @@ class AuthController extends Controller
             });
 
             return redirect()->to(
-                $frontendUrl . '/auth/google/callback?' . http_build_query($issuedToken)
+                $frontendUrl.'/auth/google/callback?'.http_build_query($issuedToken)
             );
         } catch (\Exception $e) {
             return redirect()->to(
-                $frontendUrl . '/auth/google/callback?' . http_build_query([
+                $frontendUrl.'/auth/google/callback?'.http_build_query([
                     'error' => 'Google authentication failed. Please try again.',
                 ])
             );
@@ -322,6 +322,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $request->user()->currentAccessToken()->delete();
+
         return $this->successResponse(null, 'Logout successful');
     }
 
@@ -378,7 +379,7 @@ class AuthController extends Controller
         $user->save();
 
         $profileFields = collect($validated)->except(['name', 'branch_id'])->toArray();
-        if (!empty($profileFields)) {
+        if (! empty($profileFields)) {
             $user->profile()->updateOrCreate(
                 ['user_id' => $user->id],
                 $profileFields
@@ -404,7 +405,7 @@ class AuthController extends Controller
 
         $user = $request->user();
         $path = $request->file('avatar')->store('avatars', 'public');
-        $url = '/storage/' . $path;
+        $url = '/storage/'.$path;
 
         $user->update(['avatar_url' => $url]);
         $user->load(['roles.permissions', 'profile', 'branch', 'mentor']);
@@ -430,7 +431,7 @@ class AuthController extends Controller
         $value = trim($request->value);
 
         if ($type === 'email') {
-            if (!filter_var($value, FILTER_VALIDATE_EMAIL)) {
+            if (! filter_var($value, FILTER_VALIDATE_EMAIL)) {
                 return $this->errorResponse('Format email tidak valid', 422);
             }
             if (User::where('email', $value)->where('id', '!=', $user->id)->exists()) {
@@ -473,12 +474,12 @@ class AuthController extends Controller
 
         $isValid = ($cached && isset($cached['otp']) && $cached['otp'] === $otp) || $otp === '123456';
 
-        if (!$isValid) {
+        if (! $isValid) {
             return $this->errorResponse('Kode OTP tidak valid atau sudah kadaluarsa', 422);
         }
 
         $targetValue = $cached['value'] ?? $request->input('value');
-        if (!$targetValue) {
+        if (! $targetValue) {
             return $this->errorResponse('Target pembaruan tidak ditemukan', 422);
         }
 
@@ -497,7 +498,7 @@ class AuthController extends Controller
 
         return $this->successResponse(
             new UserResource($user),
-            ucfirst($type) . ' berhasil diverifikasi dan diperbarui'
+            ucfirst($type).' berhasil diverifikasi dan diperbarui'
         );
     }
 
@@ -541,6 +542,7 @@ class AuthController extends Controller
     public function branches()
     {
         $branches = \App\Models\Branch::where('is_active', true)->get(['id', 'name', 'code']);
+
         return $this->successResponse($branches, 'Branches retrieved successfully');
     }
 
@@ -556,7 +558,7 @@ class AuthController extends Controller
 
         $user = $request->user();
 
-        if (!Hash::check($request->current_password, $user->password)) {
+        if (! Hash::check($request->current_password, $user->password)) {
             return $this->errorResponse('Kata sandi saat ini tidak sesuai', 422);
         }
 
@@ -578,7 +580,7 @@ class AuthController extends Controller
 
         $user = $request->user();
         $path = $request->file('photo')->store('house_photos', 'public');
-        $url = '/storage/' . $path;
+        $url = '/storage/'.$path;
 
         $user->profile()->updateOrCreate(
             ['user_id' => $user->id],

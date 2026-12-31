@@ -73,8 +73,6 @@ Mengambil daftar hak akses program siswa beserta matriks pelunasan termin cicila
 }
 ```
 
----
-
 ### 1.2 Manual Bypass Installment
 Memberikan dispensasi manual untuk membuka modul/section yang terkunci bagi siswa tertentu tanpa menunggu transfer terverifikasi.
 
@@ -114,3 +112,28 @@ Mencatat pelunasan cicilan manual (misal pembayaran tunai di kasir cabang).
   "amount_paid": 1500000.00
 }
 ```
+
+### 1.4 Session quota untuk booking Workspace
+
+Setiap installment tracker dapat memiliki `session_quota_unlock`. Kuota ini
+termasuk pada response enrollment dan dapat diubah oleh Admin melalui:
+
+- **URL**: `PATCH /api/v1/admin/enrollments/{programAccess}/installment-quotas`
+- **Permission**: `installment.manage` atau `enrollment.manage`
+- **Request body**:
+
+```json
+{
+  "quotas": [
+    { "tracker_id": 101, "session_quota_unlock": 3 }
+  ]
+}
+```
+
+Payload boleh parsial. Kuota tracker yang tidak dikirim tetap dihitung saat
+memvalidasi agar kuota yang sudah terbuka tidak lebih kecil daripada booking
+yang selesai atau masih aktif. Tracker harus berasal dari enrollment tersebut.
+Status `paid` dan `bypassed` membuka alokasi; `pending` dan `overdue` tidak.
+Jika enrollment tidak memiliki tracker, kuota booking berasal dari jumlah
+sesi batch yang tidak dibatalkan. Rincian lifecycle booking ada di
+[Workspace Booking API](./workspace-bookings.md).

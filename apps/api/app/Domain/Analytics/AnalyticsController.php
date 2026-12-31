@@ -33,10 +33,10 @@ class AnalyticsController extends Controller
     public function examAnalytics($id)
     {
         $package = ExamPackage::findOrFail($id);
-        
+
         // Get all sessions for this package
         $sessionIds = ExamSession::where('package_id', $id)->pluck('id');
-        
+
         if ($sessionIds->isEmpty()) {
             return $this->successResponse([
                 'package' => $package->only(['id', 'name']),
@@ -53,7 +53,7 @@ class AnalyticsController extends Controller
         $attempts = ExamAttempt::whereIn('session_id', $sessionIds)
             ->whereNotNull('submitted_at')
             ->get();
-            
+
         if ($attempts->isEmpty()) {
              return $this->successResponse([
                 'package' => $package->only(['id', 'name']),
@@ -70,9 +70,8 @@ class AnalyticsController extends Controller
         $avgScore = $attempts->avg('score_total');
         $maxScore = $attempts->max('score_total');
         $minScore = $attempts->min('score_total');
-        
-        // Assume passing grade is 60 if not specified (TODO: Add passing_grade to exam_packages)
-        $passingGrade = 60; 
+
+        $passingGrade = (float) ($package->passing_grade ?? 60);
         $passedCount = $attempts->where('score_total', '>=', $passingGrade)->count();
         $passRate = ($passedCount / $totalAttempts) * 100;
 
@@ -136,14 +135,14 @@ class AnalyticsController extends Controller
             ->get();
 
         $completedSessions = $sessions->filter(fn($s) => $s->status === 'finished' || $s->status === 'graded'); // Assuming 'finished' or similar
-        
+
         $totalExamsTaken = $completedSessions->count();
-        
+
         // Calculate average score across latest attempt of each session
         $scores = $completedSessions->map(function($session) {
             return $session->attempts->first()?->score_total ?? 0;
         });
-        
+
         $averageScore = $scores->isNotEmpty() ? $scores->avg() : 0;
 
         // Recent Activity
@@ -228,7 +227,7 @@ class AnalyticsController extends Controller
         // 1. Identify weak subjects (accuracy < 60%)
         // Reuse logic or call internal method. For simplicity, duplicating query logic or using a simpler approach.
         // Let's use the same query as performanceMetrics but filter.
-        
+
         $weakSubjects = DB::table('exam_answers')
             ->join('exam_attempts', 'exam_answers.attempt_id', '=', 'exam_attempts.id')
             ->join('exam_sessions', 'exam_attempts.session_id', '=', 'exam_sessions.id')
@@ -246,7 +245,7 @@ class AnalyticsController extends Controller
 
         // 2. Find ExamPackages that contain these subjects
         // ExamPackage -> ExamSection -> QuestionBank(subject)
-        
+
         $recommendedPackages = ExamPackage::whereHas('sections', function($q) use ($weakSubjects) {
             $q->whereIn('subject', $weakSubjects);
         })
@@ -254,7 +253,7 @@ class AnalyticsController extends Controller
         ->inRandomOrder()
         ->take(3)
         ->get();
-        
+
         // If no weak subjects or no packages found, return popular/random packages
         if ($recommendedPackages->isEmpty()) {
             $recommendedPackages = ExamPackage::inRandomOrder()->take(3)->get();

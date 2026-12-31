@@ -140,6 +140,18 @@ exit
 docker compose exec api php artisan --version
 ```
 
+3. Kredensial login demo setelah `php artisan db:seed`:
+
+```text
+Super Admin:
+Email: superadmin@arkanin.com
+Password: password
+
+Student/Test:
+Email: test@example.com
+Password: password
+```
+
 ## Frontend Setup
 
 1. Install dependencies Next.js:

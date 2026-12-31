@@ -200,11 +200,6 @@ export default function WorkspaceDetailPage() {
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <Badge>{access.status}</Badge>
               {access.batch && <Badge variant="outline">{access.batch.code}</Badge>}
-              {access.cohort_group && (
-                <Badge variant="outline">
-                  {access.cohort_group.name} · {access.cohort_group.role === 'leader' ? 'Ketua' : 'Anggota'}
-                </Badge>
-              )}
               {access.program.category_type && (
                 <Badge variant="outline">{access.program.category_type}</Badge>
               )}

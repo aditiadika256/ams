@@ -3,9 +3,12 @@
 use App\Domain\Finance\WalletService;
 use App\Enums\WalletType;
 use App\Exceptions\DomainConflictException;
+use App\Models\Order;
 use App\Models\User;
 use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
@@ -64,4 +67,60 @@ it('locks out user after 3 consecutive wrong PIN attempts for 30 minutes', funct
     // 4th attempt immediately rejected as PIN_LOCKED
     expect(fn () => $service->verifyPin($user, '123456'))
         ->toThrow(DomainConflictException::class);
+});
+
+it('requires the current PIN before changing an existing wallet PIN', function () {
+    $user = User::factory()->create(['pin_hash' => Hash::make('123456')]);
+    Sanctum::actingAs($user);
+
+    $this->postJson('/api/v1/wallet/pin', ['pin' => '654321'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('current_pin');
+
+    expect(Hash::check('123456', $user->fresh()->pin_hash))->toBeTrue();
+
+    $this->postJson('/api/v1/wallet/pin', [
+        'pin' => '654321',
+        'current_pin' => '000000',
+    ])->assertStatus(409);
+    expect(Hash::check('123456', $user->fresh()->pin_hash))->toBeTrue();
+
+    $this->postJson('/api/v1/wallet/pin', [
+        'pin' => '654321',
+        'current_pin' => '123456',
+    ])->assertSuccessful();
+    expect(Hash::check('654321', $user->fresh()->pin_hash))->toBeTrue();
+});
+
+it('does not debit an order twice when the wallet payment is retried', function () {
+    $user = User::factory()->create(['pin_hash' => Hash::make('123456')]);
+    $service = app(WalletService::class);
+    $wallet = $service->getOrCreateWallet($user, WalletType::Student);
+    $service->credit($wallet, 2000);
+    $order = Order::query()->create([
+        'user_id' => $user->id,
+        'status' => 'pending',
+        'total' => '500.00',
+    ]);
+
+    $service->payOrderWithWallet($user, $order, '123456');
+
+    expect(fn () => $service->payOrderWithWallet($user, $order, '123456'))
+        ->toThrow(DomainConflictException::class);
+    expect((float) $wallet->fresh()->balance)->toBe(1500.0)
+        ->and($order->fresh()->status)->toBe('paid');
+});
+
+it('counts wrong PIN attempts from the latest persisted user state', function () {
+    $user = User::factory()->create(['pin_hash' => Hash::make('123456')]);
+    $firstRequestUser = $user->fresh();
+    $secondRequestUser = $user->fresh();
+    $service = app(WalletService::class);
+
+    foreach ([$firstRequestUser, $secondRequestUser] as $requestUser) {
+        expect(fn () => $service->verifyPin($requestUser, '000000'))
+            ->toThrow(DomainConflictException::class);
+    }
+
+    expect($user->fresh()->pin_failed_attempts)->toBe(2);
 });

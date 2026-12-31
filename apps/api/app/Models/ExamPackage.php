@@ -22,6 +22,7 @@ class ExamPackage extends Model
         'randomize',
         'show_result_mode',
         'row_status',
+        'passing_grade',
         'created_by',
         'updated_by',
     ];
@@ -29,6 +30,7 @@ class ExamPackage extends Model
     protected $casts = [
         'duration_minutes' => 'integer',
         'randomize' => 'boolean',
+        'passing_grade' => 'decimal:2',
         'negative_marking' => 'boolean',
         'row_status' => 'integer',
     ];

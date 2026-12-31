@@ -20,12 +20,12 @@ class MediaAssetStoreRequest extends BaseFormRequest
             return true;
         }
 
-        return $user->can('media-asset.upload')
-            || $user->can('program-component.manage')
-            || $user->can('component-definition.update')
-            || $user->can('component-definition.view')
-            || $user->can('program.update')
-            || $user->can('program.create');
+        return $user->hasPermissionTo('media-asset.upload', 'web')
+            || $user->hasPermissionTo('program-component.manage', 'web')
+            || $user->hasPermissionTo('component-definition.update', 'web')
+            || $user->hasPermissionTo('component-definition.view', 'web')
+            || $user->hasPermissionTo('program.update', 'web')
+            || $user->hasPermissionTo('program.create', 'web');
     }
 
     public function rules(): array
