@@ -21,10 +21,14 @@ class ProgramAccess extends Model
         'source_type', 'source_id', 'grant_key', 'status', 'starts_at', 'ends_at',
         'activated_at', 'completed_at', 'suspended_at', 'revoked_at', 'archived_at',
         'last_accessed_at', 'progress_percent', 'progress_breakdown', 'progress_calculated_at',
-        'metadata', 'created_by', 'updated_by',
+        'metadata', 'suspended_by_user_status', 'created_by', 'updated_by',
     ];
 
-    protected $attributes = ['status' => 'WAITING', 'progress_percent' => '0.00'];
+    protected $attributes = [
+        'status' => 'WAITING',
+        'progress_percent' => '0.00',
+        'suspended_by_user_status' => false,
+    ];
 
     protected $casts = [
         'source_type' => AccessSource::class,
@@ -41,6 +45,7 @@ class ProgramAccess extends Model
         'progress_breakdown' => 'array',
         'progress_calculated_at' => 'datetime',
         'metadata' => 'array',
+        'suspended_by_user_status' => 'boolean',
     ];
 
     public function user(): BelongsTo
