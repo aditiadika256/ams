@@ -42,7 +42,7 @@ class MentorManagementTest extends TestCase
             ]);
     }
 
-    public function test_creating_mentor_profile_replaces_student_role_with_canonical_mentor_role(): void
+    public function test_creating_mentor_profile_preserves_student_role_and_adds_canonical_mentor_role(): void
     {
         $manager = User::factory()->create();
         $manager->assignRole('mentor_utama');
@@ -59,8 +59,14 @@ class MentorManagementTest extends TestCase
             'experience_years' => 5,
             'is_active' => true,
         ])->assertCreated()
-            ->assertJsonPath('user.roles.0.name', 'mentor_harian')
-            ->assertJsonPath('user.roles.0.guard_name', 'web');
+            ->assertJsonFragment([
+                'name' => 'mentor_harian',
+                'guard_name' => 'web',
+            ])
+            ->assertJsonFragment([
+                'name' => 'student',
+                'guard_name' => 'web',
+            ]);
 
         $this->assertDatabaseHas('mentors', [
             'user_id' => $candidate->id,
@@ -69,11 +75,14 @@ class MentorManagementTest extends TestCase
 
         $candidate->refresh()->unsetRelation('roles');
 
-        $this->assertFalse($candidate->hasRole('student'));
+        $this->assertTrue($candidate->hasRole('student'));
         $this->assertTrue($candidate->hasRole('mentor_harian'));
         $this->assertFalse($candidate->hasRole('mentor_utama'));
-        $this->assertSame(['mentor_harian'], $candidate->getRoleNames()->values()->all());
-        $this->assertSame('web', $candidate->roles()->sole()->guard_name);
+        $this->assertEqualsCanonicalizing(
+            ['student', 'mentor_harian'],
+            $candidate->getRoleNames()->values()->all()
+        );
+        $this->assertSame(['web'], $candidate->roles()->pluck('guard_name')->unique()->values()->all());
     }
 
     public function test_student_cannot_create_a_mentor_profile(): void

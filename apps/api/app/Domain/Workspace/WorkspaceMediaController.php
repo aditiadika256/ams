@@ -65,7 +65,7 @@ class WorkspaceMediaController extends Controller
         $hasMaterialAccess = $lessonExists && $componentGate->allowsRead($user, $access, 'material');
 
         if (! $hasContentAccess && ! $hasMaterialAccess) {
-            abort(403, 'Anda tidak memiliki hak akses untuk membuka berkas media ini.');
+            abort(404);
         }
 
         $isInline = request()->boolean('inline') || request()->query('view') === '1';

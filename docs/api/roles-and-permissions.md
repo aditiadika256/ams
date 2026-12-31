@@ -130,6 +130,35 @@ Content-Type: application/json
 
 ---
 
+## 2.5 Izin endpoint ruang fisik dan transaksi keuangan
+
+| Endpoint | Permission |
+| :--- | :--- |
+| `GET /api/v1/admin/physical-rooms` | `schedule-physical-room.view` atau `schedule-physical-room.manage` |
+| `POST`, `PUT`, `PATCH`, `DELETE /api/v1/admin/physical-rooms` | `schedule-physical-room.manage` |
+| `GET /api/v1/admin/branches` | `view_branches`, `manage_branches`, `manage_users_global`, atau `manage_users_branch` |
+| `GET /api/v1/finance/transactions` | `finance-transaction.view` atau `finance-transaction.manage` |
+| `POST`, `PUT`, `DELETE /api/v1/finance/transactions` | `finance-transaction.manage` |
+| Ringkasan transaksi | `finance-transaction.view` atau `finance-transaction.manage` |
+| Daftar/detail invoice | `finance-invoice.view` atau `finance-invoice.manage` |
+| Buat/ubah/hapus invoice | `finance-invoice.manage` |
+| Endpoint approve/reject transaksi | `finance-transaction.approve` |
+| `GET /api/v1/finance/holds` | `finance-transaction.view` atau `finance-transaction.manage` |
+| Create/release/forfeit wallet hold | `finance-transaction.manage` |
+| `GET` withdrawal | `finance-withdrawal.view` |
+| Approve/reject withdrawal | `finance-withdrawal.approve` / `finance-withdrawal.reject` |
+| Catat kehadiran melalui endpoint Admin | `schedule-evaluation.manage` atau `program-session.manage` |
+| Daftar/review booking Workspace melalui endpoint Admin | `mentor-assignment.manage` |
+| Konsolidasi AMS global | Role `superadmin` atau `super_admin` |
+| Assessment context: list/detail | `assessment-context.view`, `assessment-context.create`, `assessment-context.update`, `assessment-context.delete`, atau `manage_learning_content` |
+| Assessment context: create/update/delete | Permission sesuai aksi: `assessment-context.create`, `.update`, atau `.delete` (atau `manage_learning_content`) |
+| Assessment session: list/detail/roster | `monitor-session.view`, `monitor-session.manage`, atau `manage_global_settings` |
+| Assessment session: create/update/delete, proctor assignment, roster assignment, token generation | `monitor-session.manage` atau `manage_global_settings` |
+
+Permission `finance-transaction.manage` diberikan ke role `admin_keuangan`, `superadmin`, dan `direktur`. Izin melihat laporan keuangan saja tidak memberikan akses untuk membaca atau mengubah transaksi maupun withdrawal.
+
+---
+
 ## 3. Mekanisme Menu Auto-Permission Sync
 
 Ketika Super Admin membuat atau memperbarui Menu melalui endpoint:

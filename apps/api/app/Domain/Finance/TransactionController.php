@@ -3,6 +3,7 @@
 namespace App\Domain\Finance;
 
 use App\Actions\Access\ConfirmPaidOrder;
+use App\Exceptions\DomainConflictException;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Transaction;
@@ -198,23 +199,26 @@ class TransactionController extends Controller
      */
     public function approve(Request $request, int $id)
     {
-        $transaction = Transaction::findOrFail($id);
-        if ($transaction->status !== 'pending') {
-            return response()->json(['message' => 'Transaksi sudah diproses sebelumnya.'], 422);
-        }
+        $transaction = DB::transaction(function () use ($id): ?Transaction {
+            $transaction = Transaction::query()->lockForUpdate()->findOrFail($id);
+            if ($transaction->status !== 'pending') {
+                return null;
+            }
 
-        DB::transaction(function () use ($transaction) {
             $transaction->update(['status' => 'completed']);
 
-            // If related to an Order, confirm the order and grant access
-            if ($transaction->related_id) {
-                $order = Order::find($transaction->related_id);
-                if ($order && $order->status !== 'paid') {
-                    $this->confirmPaidOrder->handle($order, (string) $order->total);
-                    $this->notifier->sendPaymentReceipt($order);
-                }
+            $order = $this->lockRelatedOrder($transaction);
+            if ($order && $order->status !== 'paid') {
+                $this->confirmPaidOrder->handle($order, (string) $order->total);
+                $this->notifier->sendPaymentReceipt($order);
             }
+
+            return $transaction;
         });
+
+        if ($transaction === null) {
+            return response()->json(['message' => 'Transaksi sudah diproses sebelumnya.'], 422);
+        }
 
         $this->notifier->sendTransactionApproval($transaction, true);
 
@@ -240,30 +244,34 @@ class TransactionController extends Controller
         $validated = $request->validate([
             'reason' => 'nullable|string',
         ]);
+        $refundToWallet = $request->boolean('refund_to_wallet', true);
 
-        $transaction = Transaction::findOrFail($id);
-        if ($transaction->status !== 'pending') {
-            return response()->json(['message' => 'Transaksi sudah diproses sebelumnya.'], 422);
-        }
+        $transaction = DB::transaction(function () use ($id, $validated, $refundToWallet): ?Transaction {
+            $transaction = Transaction::query()->lockForUpdate()->findOrFail($id);
+            if ($transaction->status !== 'pending') {
+                return null;
+            }
 
-        DB::transaction(function () use ($transaction, $validated, $request) {
             $reason = $validated['reason'] ?? 'Ditolak oleh Admin Keuangan';
             $transaction->update([
                 'status' => 'cancelled',
                 'description' => $transaction->description . " (Ditolak: {$reason})",
             ]);
 
-            // If related to an Order, cancel order & auto-rollback to student wallet
-            if ($transaction->related_id) {
-                $order = Order::find($transaction->related_id);
-                if ($order) {
-                    $order->update(['status' => 'cancelled']);
-                    if ($request->boolean('refund_to_wallet', true) && (float) $transaction->amount > 0) {
-                        $this->walletService->refundOrderToWallet($order, $reason);
-                    }
+            $order = $this->lockRelatedOrder($transaction);
+            if ($order) {
+                $order->update(['status' => 'cancelled']);
+                if ($refundToWallet && (float) $transaction->amount > 0) {
+                    $this->walletService->refundOrderToWallet($order, $reason);
                 }
             }
+
+            return $transaction;
         });
+
+        if ($transaction === null) {
+            return response()->json(['message' => 'Transaksi sudah diproses sebelumnya.'], 422);
+        }
 
         $this->notifier->sendTransactionApproval($transaction, false);
 
@@ -272,6 +280,23 @@ class TransactionController extends Controller
             'message' => 'Transaksi berhasil ditolak dan dana dikembalikan ke dompet jika relevan.',
             'data' => $transaction->fresh(),
         ]);
+    }
+
+    private function lockRelatedOrder(Transaction $transaction): ?Order
+    {
+        if (! $transaction->related_id || $transaction->related_type !== Order::class) {
+            return null;
+        }
+
+        $order = Order::query()->lockForUpdate()->find($transaction->related_id);
+        if (! $order) {
+            throw new DomainConflictException(
+                'RELATED_ORDER_NOT_FOUND',
+                'Order terkait transaksi tidak ditemukan.'
+            );
+        }
+
+        return $order;
     }
 }
 

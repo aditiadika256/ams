@@ -25,6 +25,21 @@ Dalam menentukan apakah siswa berhak mengakses suatu komponen materi program:
 3. Jika modul yang diminta berada di atas milestone dan terdapat `EnrollmentInstallmentTracker` yang berstatus `pending` dan telah melewati `due_date`, interceptor melempar pengecualian `HttpException(403, 'Content locked due to overdue installment payment')`.
 4. Jika tracker memiliki status `bypassed` (diverifikasi oleh admin cabang melalui `bypassed_by`), interceptor mengizinkan akses.
 
+### Workspace session quota
+
+Workspace booking uses each enrollment's `session_quota_unlock` allocation:
+only `paid` and `bypassed` installments unlock their sessions. When no
+installment trackers exist, the service derives quota from non-cancelled
+sessions in the enrollment batch. Completed requests consume quota;
+`PENDING_ADMIN_REVIEW`, `PENDING_MENTOR_CONFIRMATION`, and `BOOKED` requests
+reserve it.
+
+`PATCH /admin/enrollments/{programAccess}/installment-quotas` locks the
+enrollment and all its installment trackers in one transaction. Partial
+payloads preserve the quota from omitted trackers during the used/reserved
+quota check. Booking creation serializes on the same enrollment row so a
+concurrent quota update cannot race with a new reservation.
+
 ---
 
 ## 3. Frontend Architecture

@@ -5,13 +5,25 @@
 | :--- | :--- |
 | **Dokumen Rujukan** | [PRD-ams-admin-menus.md](file:///d:/Project/Arkanin_v1/docs/plans/PRD-ams-admin-menus.md) |
 | **Aturan Baku** | [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md) & [database-standard.md](file:///d:/Project/Arkanin_v1/docs/database-standard.md) |
-| **Versi Dokumen** | 1.1.0 (Living Implementation Checklist with Skill Annotations) |
-| **Tanggal Pembaruan** | 2026-10-26 |
-| **Status Pelaksanaan** | 🟡 Menunggu Pelaksanaan Bertahap (No Code Phase Until Confirmed) |
+| **Versi Dokumen** | 1.2.0 (Living Implementation Checklist with Skill Annotations) |
+| **Tanggal Pembaruan** | 2026-12-29 |
+| **Status Pelaksanaan** | 🟡 Participant Rules selesai di kode; gap menu lain tetap dalam backlog |
 
 ---
 
 ## 📌 Standard Operating Guidelines & Skill References
+
+### Pembaruan Implementasi Backend 29 Desember 2026
+
+- P0 endpoint missions, points PIN, checkout/voucher, order/store transitions, wallet transaction detail, dan public Program tags telah ditambahkan.
+- P1 endpoint schedule preferences, schedule note, schedule quotas, available mentor slots, serta booking student/mentor/admin telah ditambahkan.
+- Migration P0/P1 baru tersedia tetapi belum diterapkan pada database target:
+  - `2026_12_29_000501_create_missions_vouchers_and_transition_fields.php`
+  - `2026_12_29_000502_create_workspace_schedule_and_booking_tables.php`
+- Seeder terkait:
+  - `P0GamificationSeeder`
+  - `P1WorkspaceSeeder`
+- Status di bawah tetap mengikuti implementasi lama; item P0/P1 baru harus diverifikasi melalui route test, feature test, dan PostgreSQL sebelum dipindahkan ke `Ready`.
 
 ### 🛠️ Katalog Skills Acuan Proyek (Skill Reference Index)
 Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md), pengerjaan setiap modul wajib merujuk pada skills yang tersedia di direktori `skills/` berikut:
@@ -267,7 +279,7 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
   > **Skills yang Diperlukan**: [ui-ux-pro-max](file:///d:/Project/Arkanin_v1/skills/ui-ux-pro-max/SKILL.md), [vercel-react-best-practices](file:///d:/Project/Arkanin_v1/skills/vercel-react-best-practices/SKILL.md)
   - [x] Halaman `admin://view/store-catalog`: katalog merchandise fisik & stok gudang (`StoreCatalogView`).
   - [x] Halaman `admin://view/store-shipments`: pengelolaan resi ekspedisi & pesanan fisik (`StoreShipmentsView`).
-  - [ ] Halaman `admin://view/store-points`: pengaturan masa berlaku poin & event flash sale.
+  - [x] Halaman `admin://view/store-points`: pengaturan masa berlaku poin, pemakaian FIFO, refund dengan masa berlaku asal, dan expiry terjadwal. Flash sale ditunda.
 
 - [x] **Task 9.4: Dokumentasi Modul CMS Pages, Finance Orders & Store Admin**
   > **Skills yang Diperlukan**: [api-documentation-generator](file:///d:/Project/Arkanin_v1/skills/api-documentation-generator/SKILL.md)
@@ -277,10 +289,12 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
 ---
 
 #### Pemeliharaan Database & Audit Sistem (Database & System)
-- [x] **Task 10.1: Database Tooling UI & Backup**
+- [ ] **Task 10.1: Database Tooling & Backup (Partial)**
   > **Skills yang Diperlukan**: [laravel-specialist](file:///d:/Project/Arkanin_v1/skills/laravel-specialist/SKILL.md), [postgresql-optimization](file:///d:/Project/Arkanin_v1/skills/postgresql-optimization/SKILL.md), [ui-ux-pro-max](file:///d:/Project/Arkanin_v1/skills/ui-ux-pro-max/SKILL.md), [api-documentation-generator](file:///d:/Project/Arkanin_v1/skills/api-documentation-generator/SKILL.md)
-  - [x] Halaman `admin://view/database-manager`: pembersihan cache usang, inspeksi integritas tabel, re-indeks kueri lambat, dan backup snapshot.
+  - [x] Halaman `admin://view/database-manager`: metrik tabel dan pembersihan cache tersedia.
+  - [ ] Re-index dan vacuum belum mengeksekusi operasi database; endpoint saat ini hanya mencatat hasil.
   - [x] Anotasi Swagger + dokumentasi manual di `docs/api/database-manager.md`.
+  - [ ] Backup & Snapshot belum siap: route `admin://view/database-backup` belum dipetakan di `ViewMap`; aksi `backup_snapshot` hanya menghasilkan ID sintetis dan log, tanpa berkas backup, cloud retention, atau restore.
 
 - [x] **Task 10.2: Dokumentasi Modul Database**
   > **Skills yang Diperlukan**: [api-documentation-generator](file:///d:/Project/Arkanin_v1/skills/api-documentation-generator/SKILL.md)
@@ -305,6 +319,7 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
 | **Schedule Tool** | Available Time & Bulk Slot Generator | 🟢 Ready | Fase 2 | P2 (Menengah) | `laravel-specialist`, `minimalist-ui` |
 | **Component Tool** | Schedule Component (QR/PIN & Reschedule H-1) | 🟢 Ready | Fase 2 | P1 (Tinggi) | `backend-patterns`, `minimalist-ui` |
 | **Component Tool** | External Link Registry | 🟢 Ready | Fase 2 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
+| **Component Tool** | Participant Rules (manual roster per batch) | 🟢 Ready | Fase 4 | P1 (Tinggi) | `laravel-specialist`, `database-schema-designer`, `minimalist-ui` |
 | **Monitor** | Assessment Sessions (Sesi Ruang Ujian) | 🟢 Ready | Fase 1 | P1 (Tinggi) | `laravel-specialist`, `minimalist-ui` |
 | **Monitor** | Schedule Evaluation (Presensi & Rating 2 Arah) | 🟢 Ready | Fase 2 | P2 (Menengah) | `api-documentation-generator`, `minimalist-ui` |
 | **Component Tool** | Certificate Templates (`component-certificates`) | 🟢 Ready | Fase 2 | P1 (Tinggi) | `laravel-specialist`, `minimalist-ui` |
@@ -312,4 +327,26 @@ Sesuai aturan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/stan
 | **Landing Page** | Content Page (`cms-pages`) | 🟢 Ready | Fase 3 | P2 (Menengah) | `laravel-specialist`, `minimalist-ui` |
 | **Finance** | Orders (`finance-orders`), Invoices (`finance-invoices`), Transactions & Holds (`finance-transactions`), Reports (`finance-reports`) | 🟢 Ready | Fase 3 | P1 (Tinggi) | `backend-patterns`, `minimalist-ui` |
 | **Store** | E-Catalog (`store-catalog`) & Shipment Logistics (`store-shipments`) | 🟢 Ready | Fase 3 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
-| **Database** | Data Manager & Backup Snapshot | 🟢 Ready | Fase 3 | P3 (Normal) | `postgresql-optimization`, `ui-ux-pro-max` |
+| **Store** | Gamification Point (Flash Sale ditunda) | 🟡 Partial | Fase 3 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
+| **Database** | Data Manager (re-index/vacuum belum berfungsi) | 🟡 Partial | Fase 3 | P3 (Normal) | `postgresql-optimization`, `ui-ux-pro-max` |
+| **Database** | Backup & Snapshot | 🔴 Planned | Fase 3 | P3 (Normal) | `postgresql-optimization`, `api-documentation-generator` |
+
+---
+
+## 🧭 Audit Menu Tersisa
+
+`AdminLayout` masih merender placeholder untuk menu yang belum mempunyai entry `ViewMap` dan implementasi backend yang sesuai:
+
+- Landing Layout, Forum Link, Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, Documentation Hub, dan Backup & Snapshot.
+- Flash Sale tetap ditunda sesuai batasan PRD; Gamification Point berstatus Partial, bukan selesai penuh.
+- Data Manager tersedia sebagian: clear cache berjalan, tetapi re-index/vacuum belum mengeksekusi operasi; aksi snapshot juga belum menghasilkan artefak backup.
+
+### Fase 4: Participant Rules — Manual Roster per Batch
+
+- [x] **Task 11.1: Implementasi Roster dan Integrasi Workspace**
+  - [x] Schema `ParticipantRule`, `CohortGroup`, dan membership dengan audit stamps, foreign keys, unique constraints, dan indexes.
+  - [x] API roster, kuota, assignment/pengeluaran peserta, ketua grup, dan scoping Program/Batch berbasis `ProgramAccess`.
+  - [x] Admin UI `admin://view/component-participants`; pembacaan tersedia bagi permission view, mutasi dibatasi ke `component-participant.manage` atau `manage_global_settings`.
+  - [x] Workspace menampilkan nama grup/peran enrollment sendiri tanpa menampilkan daftar anggota kepada peserta atau memperluas akses mentor.
+  - [x] Dokumentasi API, user guide, developer guide, serta pembaruan PRD.
+  - [ ] Terapkan migration melalui deployment normal setelah backup/persetujuan; migration tidak dijalankan pada database aktif dalam pekerjaan ini.

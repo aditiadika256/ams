@@ -21,6 +21,7 @@ class WorkspaceAccessResource extends BaseResource
             'completed_at' => $this->completed_at?->toIso8601String(),
             'archived_at' => $this->archived_at?->toIso8601String(),
             'last_accessed_at' => $this->last_accessed_at?->toIso8601String(),
+            'cohort_group' => $this->cohortGroupData(),
             'program' => $program ? [
                 'id' => $program->id,
                 'name' => $program->name,
@@ -84,6 +85,19 @@ class WorkspaceAccessResource extends BaseResource
             'mentor_assignment_mode' => $this->nextSession->mentor_assignment_mode->value,
             'location' => $this->nextSession->location,
             'status' => $this->nextSession->status->value,
+        ];
+    }
+
+    protected function cohortGroupData(): ?array
+    {
+        $name = $this->getAttribute('cohort_group_name');
+        if (! is_string($name)) {
+            return null;
+        }
+
+        return [
+            'name' => $name,
+            'role' => $this->getAttribute('cohort_group_role') === 'leader' ? 'leader' : 'member',
         ];
     }
 }

@@ -3,6 +3,7 @@
 use App\Enums\AccessStatus;
 use App\Enums\SessionStatus;
 use App\Models\ComponentDefinition;
+use App\Models\ParticipantRule;
 use App\Models\Program;
 use App\Models\ProgramAccess;
 use App\Models\ProgramBatch;
@@ -101,6 +102,35 @@ it('projects the next session and only enabled available components in personal 
 
     $otherAccess = ProgramAccess::factory()->active()->create();
     $this->getJson("/api/v1/workspace/accesses/{$otherAccess->id}")->assertNotFound();
+});
+
+it('shows only the current enrollment cohort and role in workspace detail', function () {
+    $user = User::factory()->create();
+    Sanctum::actingAs($user);
+    $program = Program::factory()->published()->create();
+    $batch = ProgramBatch::factory()->for($program)->create();
+    $access = ProgramAccess::factory()->active()->for($user)->for($program)->create([
+        'program_batch_id' => $batch->id,
+    ]);
+    $unassignedAccess = ProgramAccess::factory()->active()->for($user)->for($program)->create([
+        'program_batch_id' => $batch->id,
+    ]);
+    $rule = ParticipantRule::query()->create([
+        'program_batch_id' => $batch->id,
+        'max_group_size' => 5,
+    ]);
+    $group = $rule->groups()->create(['name' => 'Kelompok A']);
+    $group->members()->create(['program_access_id' => $access->id]);
+    $group->update(['leader_program_access_id' => $access->id]);
+
+    $this->getJson("/api/v1/workspace/accesses/{$access->id}")
+        ->assertOk()
+        ->assertJsonPath('data.cohort_group.name', 'Kelompok A')
+        ->assertJsonPath('data.cohort_group.role', 'leader');
+
+    $this->getJson("/api/v1/workspace/accesses/{$unassignedAccess->id}")
+        ->assertOk()
+        ->assertJsonPath('data.cohort_group', null);
 });
 
 it('archives and restores a personal card without changing entitlement status', function () {

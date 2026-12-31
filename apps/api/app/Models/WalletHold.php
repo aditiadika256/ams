@@ -6,6 +6,7 @@ use App\Traits\UserStamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class WalletHold extends Model
 {
@@ -38,6 +39,11 @@ class WalletHold extends Model
     public function wallet(): BelongsTo
     {
         return $this->belongsTo(Wallet::class);
+    }
+
+    public function booking(): HasOne
+    {
+        return $this->hasOne(WorkspaceBookingRequest::class);
     }
 
     public function scopeActive($query)

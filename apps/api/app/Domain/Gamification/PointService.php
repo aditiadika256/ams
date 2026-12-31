@@ -4,12 +4,15 @@ namespace App\Domain\Gamification;
 
 use App\Models\ExamAttempt;
 use App\Models\Order;
+use App\Models\PointBurnPolicy;
 use App\Models\PointTransaction;
+use App\Models\PointTransactionAllocation;
 use App\Models\PointWallet;
-use App\Models\SessionAttendance;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class PointService
 {
@@ -40,6 +43,8 @@ class PointService
 
         return DB::transaction(function () use ($wallet, $amount, $sourceType, $sourceId, $description) {
             $locked = PointWallet::query()->lockForUpdate()->findOrFail($wallet->id);
+            $this->initializeWalletAllocations($locked);
+            $this->expireWalletLocked($locked, now());
 
             $newBalance = $locked->balance + $amount;
             $locked->update([
@@ -55,6 +60,7 @@ class PointService
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
                 'description' => $description,
+                'expires_at' => now()->addDays(PointBurnPolicy::global()->expiry_days),
             ]);
         });
     }
@@ -75,6 +81,9 @@ class PointService
 
         return DB::transaction(function () use ($wallet, $amount, $sourceType, $sourceId, $description) {
             $locked = PointWallet::query()->lockForUpdate()->findOrFail($wallet->id);
+            $this->initializeWalletAllocations($locked);
+            $now = now();
+            $this->expireWalletLocked($locked, $now);
 
             if ($locked->balance < $amount) {
                 throw ValidationException::withMessages([
@@ -88,7 +97,7 @@ class PointService
                 'total_spent' => $locked->total_spent + $amount,
             ]);
 
-            return PointTransaction::create([
+            $transaction = PointTransaction::create([
                 'point_wallet_id' => $locked->id,
                 'type' => 'spend',
                 'amount' => $amount,
@@ -97,6 +106,43 @@ class PointService
                 'source_id' => $sourceId,
                 'description' => $description,
             ]);
+
+            $unallocated = $amount;
+            $earnedTransactions = PointTransaction::query()
+                ->where('point_wallet_id', $locked->id)
+                ->where('type', 'earn')
+                ->where(function ($query) use ($now) {
+                    $query->whereNull('expires_at')->orWhere('expires_at', '>', $now);
+                })
+                ->withSum('consumptions', 'amount')
+                ->orderBy('created_at')
+                ->orderBy('id')
+                ->get();
+
+            foreach ($earnedTransactions as $earnedTransaction) {
+                $available = $earnedTransaction->amount - (int) $earnedTransaction->consumptions_sum_amount;
+                if ($available <= 0) {
+                    continue;
+                }
+
+                $allocated = min($available, $unallocated);
+                PointTransactionAllocation::create([
+                    'transaction_id' => $transaction->id,
+                    'earned_transaction_id' => $earnedTransaction->id,
+                    'amount' => $allocated,
+                ]);
+                $unallocated -= $allocated;
+
+                if ($unallocated === 0) {
+                    break;
+                }
+            }
+
+            if ($unallocated > 0) {
+                throw new LogicException('Point wallet balance exceeds its unexpired earn lots.');
+            }
+
+            return $transaction;
         });
     }
 
@@ -111,6 +157,227 @@ class PointService
         string $description = 'Refund poin'
     ): PointTransaction {
         return $this->earn($wallet, $amount, $sourceType, $sourceId, $description);
+    }
+
+    public function refundStorePurchase(
+        PointWallet $wallet,
+        int $orderId,
+        int $amount,
+        string $description
+    ): void {
+        if ($amount <= 0) {
+            throw ValidationException::withMessages(['amount' => 'Jumlah poin harus lebih besar dari nol.']);
+        }
+
+        DB::transaction(function () use ($wallet, $orderId, $amount, $description): void {
+            $locked = PointWallet::query()->lockForUpdate()->findOrFail($wallet->id);
+            $this->initializeWalletAllocations($locked);
+            $sourceId = (string) $orderId;
+
+            if (PointTransaction::query()
+                ->where('point_wallet_id', $locked->id)
+                ->where('type', 'earn')
+                ->where('source_type', 'store_refund')
+                ->where('source_id', $sourceId)
+                ->exists()) {
+                return;
+            }
+
+            $spend = PointTransaction::query()
+                ->where('point_wallet_id', $locked->id)
+                ->where('type', 'spend')
+                ->where('source_type', 'store_purchase')
+                ->where('source_id', $sourceId)
+                ->first();
+
+            if ($spend) {
+                $allocations = PointTransactionAllocation::query()
+                    ->with('earnedTransaction')
+                    ->where('transaction_id', $spend->id)
+                    ->get();
+
+                if ($allocations->sum('amount') !== $amount) {
+                    throw new LogicException('Store refund amount does not match the original point spend.');
+                }
+
+                foreach ($allocations as $allocation) {
+                    $this->creditRefundLot(
+                        $locked,
+                        $allocation->amount,
+                        $sourceId,
+                        $description,
+                        $allocation->earnedTransaction->expires_at
+                    );
+                }
+            } else {
+                // Legacy store purchases had no order ID on their spend transaction and no expiry policy.
+                $this->creditRefundLot($locked, $amount, $sourceId, $description, null);
+            }
+
+            $this->expireWalletLocked($locked, now());
+        });
+    }
+
+    public function expireDuePointsForWallet(PointWallet $wallet): int
+    {
+        return DB::transaction(function () use ($wallet): int {
+            $locked = PointWallet::query()->lockForUpdate()->findOrFail($wallet->id);
+            $this->initializeWalletAllocations($locked);
+
+            return $this->expireWalletLocked($locked, now());
+        });
+    }
+
+    private function initializeWalletAllocations(PointWallet $wallet): void
+    {
+        if ($wallet->allocations_initialized_at !== null) {
+            return;
+        }
+
+        $lots = [];
+        $fifoLotIds = [];
+        $fifoIndex = 0;
+        $pendingAllocations = [];
+        $timestamp = now();
+        $transactions = PointTransaction::query()
+            ->where('point_wallet_id', $wallet->id)
+            ->whereIn('type', ['earn', 'spend', 'expire'])
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->cursor();
+
+        foreach ($transactions as $transaction) {
+            if ($transaction->type === 'earn') {
+                $lots[$transaction->id] = [
+                    'remaining' => $transaction->amount,
+                ];
+                $fifoLotIds[] = $transaction->id;
+
+                continue;
+            }
+
+            if ($transaction->type === 'expire') {
+                $earnedId = (int) $transaction->source_id;
+                if (! isset($lots[$earnedId]) || $lots[$earnedId]['remaining'] < $transaction->amount) {
+                    throw new LogicException('Historical point expiration exceeds its earn lot.');
+                }
+
+                $lots[$earnedId]['remaining'] -= $transaction->amount;
+                $pendingAllocations[] = [
+                    'transaction_id' => $transaction->id,
+                    'earned_transaction_id' => $earnedId,
+                    'amount' => $transaction->amount,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
+
+                continue;
+            }
+
+            $unallocated = $transaction->amount;
+            while ($unallocated > 0) {
+                while (isset($fifoLotIds[$fifoIndex]) && $lots[$fifoLotIds[$fifoIndex]]['remaining'] === 0) {
+                    $fifoIndex++;
+                }
+
+                if (! isset($fifoLotIds[$fifoIndex])) {
+                    throw new LogicException('Historical point spending exceeds earned points.');
+                }
+
+                $earnedId = $fifoLotIds[$fifoIndex];
+                $allocated = min($lots[$earnedId]['remaining'], $unallocated);
+                $lots[$earnedId]['remaining'] -= $allocated;
+                $unallocated -= $allocated;
+                $pendingAllocations[] = [
+                    'transaction_id' => $transaction->id,
+                    'earned_transaction_id' => $earnedId,
+                    'amount' => $allocated,
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ];
+
+                if (count($pendingAllocations) === 500) {
+                    PointTransactionAllocation::query()->insert($pendingAllocations);
+                    $pendingAllocations = [];
+                }
+            }
+        }
+
+        if ($pendingAllocations !== []) {
+            PointTransactionAllocation::query()->insert($pendingAllocations);
+        }
+
+        $wallet->update(['allocations_initialized_at' => $timestamp]);
+    }
+
+    private function creditRefundLot(
+        PointWallet $wallet,
+        int $amount,
+        string $orderId,
+        string $description,
+        ?CarbonInterface $expiresAt
+    ): void {
+        $newBalance = $wallet->balance + $amount;
+        $wallet->update([
+            'balance' => $newBalance,
+            'total_earned' => $wallet->total_earned + $amount,
+        ]);
+
+        PointTransaction::create([
+            'point_wallet_id' => $wallet->id,
+            'type' => 'earn',
+            'amount' => $amount,
+            'balance_after' => $newBalance,
+            'source_type' => 'store_refund',
+            'source_id' => $orderId,
+            'description' => $description,
+            'expires_at' => $expiresAt,
+        ]);
+    }
+
+    private function expireWalletLocked(PointWallet $wallet, CarbonInterface $now): int
+    {
+        $earnedTransactions = PointTransaction::query()
+            ->where('point_wallet_id', $wallet->id)
+            ->where('type', 'earn')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', $now)
+            ->withSum('consumptions', 'amount')
+            ->orderBy('expires_at')
+            ->orderBy('id')
+            ->get();
+        $expiredTotal = 0;
+
+        foreach ($earnedTransactions as $earnedTransaction) {
+            $remaining = $earnedTransaction->amount - (int) $earnedTransaction->consumptions_sum_amount;
+            if ($remaining <= 0) {
+                continue;
+            }
+
+            if ($wallet->balance < $remaining) {
+                throw new LogicException('Point wallet balance is lower than its unspent expired lots.');
+            }
+
+            $newBalance = $wallet->balance - $remaining;
+            $wallet->update(['balance' => $newBalance]);
+            $expiration = PointTransaction::create([
+                'point_wallet_id' => $wallet->id,
+                'type' => 'expire',
+                'amount' => $remaining,
+                'balance_after' => $newBalance,
+                'source_type' => 'point_expiry',
+                'source_id' => (string) $earnedTransaction->id,
+                'description' => "Poin dari transaksi #{$earnedTransaction->id} telah kedaluwarsa.",
+            ]);
+            PointTransactionAllocation::create([
+                'transaction_id' => $expiration->id,
+                'earned_transaction_id' => $earnedTransaction->id,
+                'amount' => $remaining,
+            ]);
+            $expiredTotal += $remaining;
+        }
+
+        return $expiredTotal;
     }
 
     // ──────────────────────────────────────────────────────────────

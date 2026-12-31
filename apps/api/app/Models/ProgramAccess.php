@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ProgramAccess extends Model
 {
@@ -90,6 +91,11 @@ class ProgramAccess extends Model
     public function certificate(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(ProgramCertificate::class);
+    }
+
+    public function cohortGroupMembership(): HasOne
+    {
+        return $this->hasOne(CohortGroupMember::class);
     }
 
     public function mentorReservations(): HasMany

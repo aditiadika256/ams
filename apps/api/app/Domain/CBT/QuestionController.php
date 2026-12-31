@@ -104,6 +104,7 @@ class QuestionController extends Controller
 
         $perPage = $validated['per_page'] ?? 15;
         $questions = $query->latest('id')->paginate($perPage);
+        $questions->getCollection()->makeVisible(['answer_key']);
 
         return response()->json([
             'success' => true,
@@ -188,6 +189,7 @@ class QuestionController extends Controller
             return Question::create($validated);
         });
         $question->load('context:id,title,media_type');
+        $question->makeVisible(['answer_key']);
 
         return response()->json([
             'success' => true,
@@ -218,6 +220,7 @@ class QuestionController extends Controller
             ->active()
             ->with(['context:id,title,body_content,media_url,media_type'])
             ->findOrFail($id);
+        $question->makeVisible(['answer_key']);
 
         return response()->json([
             'success' => true,
@@ -298,6 +301,7 @@ class QuestionController extends Controller
             $question->update($validated);
         });
         $question->load('context:id,title,media_type');
+        $question->makeVisible(['answer_key']);
 
         return response()->json([
             'success' => true,

@@ -34,6 +34,19 @@ docker compose -p ams_program_workspace -f ops/docker-compose.yml exec api php a
 
 `migrate:fresh --seed` hanya untuk database development/test pada cutover big-bang ini. Jangan arahkan perintah tersebut ke database yang perlu dipertahankan.
 
+Untuk database yang sudah memiliki migration tetapi belum di-seed:
+
+```bash
+php artisan db:seed --force
+```
+
+Kredensial demo Super Admin:
+
+```text
+Email: superadmin@arkanin.com
+Password: password
+```
+
 Payment callback memakai `PAYMENT_WEBHOOK_SECRET`. Signature dihitung dengan SHA-512 atas `order_id + status_code + gross_amount + secret`.
 
 ## Verification

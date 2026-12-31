@@ -1,6 +1,6 @@
 # AI Studio Latest UI API Specification
 
-Status: development handoff for Laravel 11.
+Status: partially implemented in Laravel 11; P0/P1 route verification and migration rollout remain.
 
 This specification describes API needs observed in the latest AI Studio export. The frontend prefixes requests with `/api/v1`. Unless noted, protected endpoints require Sanctum bearer authentication and Laravel response envelopes should follow:
 
@@ -18,8 +18,9 @@ Paginated collections may use Laravel paginator fields inside `data` or may use 
 
 The route crosscheck used `php artisan route:list --path=api/v1 --json` and identified the following groups in Laravel today:
 
-- Existing: authentication, programs, orders index/show/store, wallet me/PIN/pay/withdraw, workspace core, points me/leaderboard, store orders/products, certificates verify/workspace, and most modular program/admin routes.
-- Missing or not found: missions, checkout config/voucher validation, program tags public endpoint, order cancel/refund actions, store order cancel/confirm/refund actions, wallet transaction detail, points PIN, workspace schedule preferences/note/quotas/mentor slots/booking requests, mentor booking requests, and admin booking requests.
+- Existing baseline: authentication, programs, orders index/show/store, wallet me/PIN/pay/withdraw, workspace core, points me/leaderboard, store orders/products, certificates verify/workspace, and most modular program/admin routes.
+- Implemented in the 29 December 2026 backend pass: missions/check-in/claim, points PIN, public program tags, checkout config/voucher validation, program order cancel/refund, store order cancel/confirm-received/refund, wallet transaction detail, workspace schedule preferences/note/quotas/available mentor slots, and student/mentor/admin booking requests.
+- Remaining verification: apply migrations and seeders, run 401/403/422/409 and ownership tests, and add PostgreSQL concurrency tests.
 
 Endpoint presence must be rechecked after Laravel changes; route names can exist without matching frontend payload/response shape.
 

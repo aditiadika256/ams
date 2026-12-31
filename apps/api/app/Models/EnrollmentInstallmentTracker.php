@@ -18,6 +18,7 @@ class EnrollmentInstallmentTracker extends Model
         'due_date',
         'paid_at',
         'amount_paid',
+        'session_quota_unlock',
         'bypassed_by',
         'bypass_reason',
         'row_status',
@@ -29,6 +30,7 @@ class EnrollmentInstallmentTracker extends Model
         'due_date' => 'datetime',
         'paid_at' => 'datetime',
         'amount_paid' => 'decimal:2',
+        'session_quota_unlock' => 'integer',
         'row_status' => 'integer',
     ];
 

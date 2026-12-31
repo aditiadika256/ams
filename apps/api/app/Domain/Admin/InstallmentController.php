@@ -4,9 +4,8 @@ namespace App\Domain\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\EnrollmentInstallmentTracker;
-use App\Models\Program;
 use App\Models\ProgramAccess;
-use App\Models\ProgramInstallment;
+use App\Models\WorkspaceBookingRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -39,8 +38,10 @@ class InstallmentController extends Controller
         $query = ProgramAccess::with([
             'user:id,name,email',
             'program:id,name,slug,base_price',
+            'program.programComponents.definition:id,code',
             'installmentTrackers.installment',
             'installmentTrackers.bypassUser:id,name',
+            'batch.sessions:id,program_batch_id,status',
         ]);
 
         if ($request->filled('program_id')) {
@@ -48,10 +49,10 @@ class InstallmentController extends Controller
         }
 
         if ($request->filled('search')) {
-            $like = '%' . mb_strtolower(trim((string) $request->query('search'))) . '%';
+            $like = '%'.mb_strtolower(trim((string) $request->query('search'))).'%';
             $query->whereHas('user', function ($q) use ($like) {
                 $q->whereRaw('LOWER(name) LIKE ?', [$like])
-                  ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
             });
         }
 
@@ -70,6 +71,22 @@ class InstallmentController extends Controller
             $trackers = $access->installmentTrackers;
             $allPaid = $trackers->isNotEmpty() && $trackers->every(fn ($t) => in_array($t->status, ['paid', 'bypassed']));
             $hasOverdue = $trackers->contains(fn ($t) => $t->status === 'overdue' || ($t->status === 'pending' && $t->due_date < now()));
+            $hasScheduleComponent = $access->program?->programComponents
+                ->contains(fn ($component) => $component->is_enabled && $component->definition?->code === 'meeting') ?? false;
+            $batchSessions = $access->batch?->sessions
+                ->filter(fn ($session) => ($session->status instanceof \BackedEnum ? $session->status->value : $session->status) !== 'CANCELLED')
+                ->count() ?? 0;
+            $totalSessions = $trackers->isEmpty()
+                ? $batchSessions
+                : $trackers->sum('session_quota_unlock');
+            $unlockedSessions = $trackers->isEmpty()
+                ? $batchSessions
+                : $trackers->filter(fn ($tracker) => in_array($tracker->status, ['paid', 'bypassed'], true))
+                    ->sum('session_quota_unlock');
+            if (! $hasScheduleComponent) {
+                $totalSessions = 0;
+                $unlockedSessions = 0;
+            }
 
             $overallStatus = 'FULL_PAID';
             if ($trackers->isEmpty()) {
@@ -90,6 +107,9 @@ class InstallmentController extends Controller
                 'program_price' => (float) ($access->program?->base_price ?? 0),
                 'overall_payment_status' => $overallStatus,
                 'access_status' => $access->status instanceof \BackedEnum ? $access->status->value : $access->status,
+                'has_schedule_component' => $hasScheduleComponent,
+                'total_sessions' => (int) $totalSessions,
+                'unlocked_sessions' => (int) $unlockedSessions,
                 'starts_at' => $access->starts_at?->toIso8601String(),
                 'ends_at' => $access->ends_at?->toIso8601String(),
                 'trackers' => $trackers->map(fn ($t) => [
@@ -101,6 +121,8 @@ class InstallmentController extends Controller
                     'due_date' => $t->due_date?->toIso8601String(),
                     'paid_at' => $t->paid_at?->toIso8601String(),
                     'status' => $t->status === 'pending' && $t->due_date < now() ? 'overdue' : $t->status,
+                    'session_quota_unlock' => (int) $t->session_quota_unlock,
+                    'is_unlocked' => in_array($t->status, ['paid', 'bypassed'], true),
                     'bypassed_by' => $t->bypassUser?->name,
                     'bypass_reason' => $t->bypass_reason,
                 ]),
@@ -202,5 +224,61 @@ class InstallmentController extends Controller
             'message' => 'Installment payment recorded successfully',
             'data' => $tracker,
         ]);
+    }
+
+    public function updateQuotas(Request $request, ProgramAccess $programAccess): JsonResponse
+    {
+        $validated = $request->validate([
+            'quotas' => 'required|array|min:1',
+            'quotas.*.tracker_id' => 'required|integer|distinct',
+            'quotas.*.session_quota_unlock' => 'required|integer|min:0',
+        ]);
+
+        $result = DB::transaction(function () use ($programAccess, $validated): array {
+            $access = ProgramAccess::query()->lockForUpdate()->findOrFail($programAccess->id);
+            $requested = collect($validated['quotas'])->keyBy('tracker_id');
+            $trackers = EnrollmentInstallmentTracker::query()
+                ->where('program_access_id', $access->id)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($requested->keys()->diff($trackers->keys())->isNotEmpty()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'quotas' => 'Setiap tracker harus menjadi bagian dari enrollment yang dipilih.',
+                ]);
+            }
+
+            $unlockedQuota = $trackers->sum(function (EnrollmentInstallmentTracker $tracker) use ($requested): int {
+                $quota = $requested->has($tracker->id)
+                    ? (int) $requested[$tracker->id]['session_quota_unlock']
+                    : (int) $tracker->session_quota_unlock;
+
+                return in_array($tracker->status, ['paid', 'bypassed'], true) ? $quota : 0;
+            });
+            $usedAndReserved = WorkspaceBookingRequest::query()
+                ->where('program_access_id', $access->id)
+                ->whereIn('status', ['COMPLETED', 'PENDING_ADMIN_REVIEW', 'PENDING_MENTOR_CONFIRMATION', 'BOOKED'])
+                ->count();
+
+            if ($unlockedQuota < $usedAndReserved) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'quotas' => 'Kuota terbuka tidak boleh lebih kecil dari sesi yang sudah digunakan atau dipesan.',
+                ]);
+            }
+
+            foreach ($requested as $trackerId => $quota) {
+                $trackers[$trackerId]->update([
+                    'session_quota_unlock' => (int) $quota['session_quota_unlock'],
+                ]);
+            }
+
+            return $trackers->only($requested->keys()->all())->map(fn (EnrollmentInstallmentTracker $tracker): array => [
+                'tracker_id' => $tracker->id,
+                'session_quota_unlock' => (int) $tracker->session_quota_unlock,
+            ])->values()->all();
+        });
+
+        return $this->successResponse($result, 'Enrollment session quotas updated successfully');
     }
 }

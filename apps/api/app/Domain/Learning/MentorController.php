@@ -128,7 +128,7 @@ class MentorController extends Controller
             $mentor = Mentor::create($validated);
             $mentorRole = Role::findByName('mentor_harian', 'web');
 
-            $user->syncRoles([$mentorRole]);
+            $user->assignRole($mentorRole);
 
             return $mentor;
         });

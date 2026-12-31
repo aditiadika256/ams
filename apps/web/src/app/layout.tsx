@@ -3,6 +3,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { ThemeInitializer } from "@/components/ThemeInitializer";
 import { IdleTimerProvider } from "@/components/auth/IdleTimerProvider";
 import { AppAlertProvider } from "@/components/ui/app-alert-provider";
+import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
@@ -54,6 +55,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-sans antialiased bg-background text-foreground">
+        <ServiceWorkerRegistrar />
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

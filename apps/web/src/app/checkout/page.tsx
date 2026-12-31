@@ -16,7 +16,10 @@ function CheckoutRedirect() {
     const programId = searchParams.get('program_id');
 
     if (programId) {
-      router.replace(`/checkout/program?program_id=${encodeURIComponent(programId)}`);
+      const checkoutParams = new URLSearchParams({ program_id: programId });
+      const batchId = searchParams.get('batch_id');
+      if (batchId) checkoutParams.set('batch_id', batchId);
+      router.replace(`/checkout/program?${checkoutParams.toString()}`);
       return;
     }
     if (type === 'store') {

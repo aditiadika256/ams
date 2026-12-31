@@ -5,6 +5,7 @@ namespace App\Domain\Sales;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Sales\ProgramIndexRequest;
 use App\Http\Resources\ProgramResource;
+use App\Models\Tag;
 use App\Queries\ProgramCatalogQuery;
 use Illuminate\Http\JsonResponse;
 
@@ -27,5 +28,15 @@ class ProgramController extends Controller
             new ProgramResource($this->catalog->findVisible($program)),
             'Program retrieved successfully'
         );
+    }
+
+    public function tags(): JsonResponse
+    {
+        $tags = Tag::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
+
+        return $this->successResponse($tags, 'Program tags retrieved successfully');
     }
 }

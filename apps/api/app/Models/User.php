@@ -83,6 +83,11 @@ class User extends Authenticatable
         return $this->hasMany(Withdrawal::class);
     }
 
+    public function mentorWithdrawalChannel(): HasOne
+    {
+        return $this->hasOne(MentorWithdrawalChannel::class);
+    }
+
     public function hasPin(): bool
     {
         return ! empty($this->pin_hash);
@@ -108,4 +113,3 @@ class User extends Authenticatable
         ];
     }
 }
-

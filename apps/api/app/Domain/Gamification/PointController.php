@@ -7,6 +7,7 @@ use App\Models\PointTransaction;
 use App\Models\PointWallet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class PointController extends Controller
 {
@@ -21,6 +22,8 @@ class PointController extends Controller
     {
         $user = $request->user();
         $wallet = $this->pointService->getOrCreateWallet($user);
+        $this->pointService->expireDuePointsForWallet($wallet);
+        $wallet->refresh();
 
         $transactions = PointTransaction::where('point_wallet_id', $wallet->id)
             ->latest('id')
@@ -34,6 +37,25 @@ class PointController extends Controller
                 'total_spent' => $wallet->total_spent,
                 'transactions' => $transactions,
             ],
+        ]);
+    }
+
+    public function setPin(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pin' => ['required', 'digits:6'],
+        ]);
+
+        $request->user()->update([
+            'pin_hash' => Hash::make($validated['pin']),
+            'pin_failed_attempts' => 0,
+            'pin_locked_until' => null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'PIN saved',
+            'data' => ['has_pin' => true],
         ]);
     }
 

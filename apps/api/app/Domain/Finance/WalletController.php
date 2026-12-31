@@ -4,11 +4,15 @@ namespace App\Domain\Finance;
 
 use App\Enums\WalletType;
 use App\Http\Controllers\Controller;
+use App\Models\Mentor;
+use App\Models\MentorWithdrawalChannel;
 use App\Models\Order;
+use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Models\Withdrawal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -37,12 +41,19 @@ class WalletController extends Controller
             ->latest('id')
             ->take(15)
             ->get();
+        $primaryWithdrawalChannel = $user->mentorWithdrawalChannel;
+        $primaryWithdrawalChannelData = $primaryWithdrawalChannel
+            ? $this->withdrawalChannelData($primaryWithdrawalChannel)
+            : null;
 
         return response()->json([
             'success' => true,
             'data' => [
                 'has_pin' => $user->hasPin(),
                 'is_pin_locked' => $user->isPinLocked(),
+                'total_balance' => (string) ($studentWallet->balance + $mentorWallet->balance),
+                'withdrawal_channels' => $primaryWithdrawalChannelData ? [$primaryWithdrawalChannelData] : [],
+                'primary_withdrawal_channel' => $primaryWithdrawalChannelData,
                 'student_wallet' => [
                     'id' => $studentWallet->id,
                     'balance' => $studentWallet->balance,
@@ -58,6 +69,88 @@ class WalletController extends Controller
         ]);
     }
 
+    public function withdrawalChannels(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $this->canManageWithdrawalChannel($user)) {
+            return $this->forbiddenResponse('Hanya Mentor yang dapat mengelola rekening penarikan.');
+        }
+
+        $channel = $user->mentorWithdrawalChannel;
+
+        return response()->json([
+            'success' => true,
+            'data' => $channel ? [$this->withdrawalChannelData($channel)] : [],
+        ]);
+    }
+
+    public function saveWithdrawalChannel(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (! $this->canManageWithdrawalChannel($user)) {
+            return $this->forbiddenResponse('Hanya Mentor yang dapat mengelola rekening penarikan.');
+        }
+
+        $validated = $request->validate([
+            'bank_name' => ['required', 'string', 'max:100'],
+            'bank_account_number' => ['required', 'string', 'max:50'],
+            'bank_account_name' => ['required', 'string', 'max:150'],
+        ]);
+
+        $channel = DB::transaction(function () use ($user, $validated): MentorWithdrawalChannel {
+            User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
+
+            return $user->mentorWithdrawalChannel()->updateOrCreate([], $validated);
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->withdrawalChannelData($channel),
+        ]);
+    }
+
+    public function adminMentorWithdrawalChannels(Mentor $mentor): JsonResponse
+    {
+        $user = $mentor->user;
+        $channel = $user->mentorWithdrawalChannel;
+        $withdrawals = $user->withdrawals()->latest('id')->take(10)->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'withdrawal_channels' => $channel
+                    ? [[...$this->withdrawalChannelData($channel), 'source' => 'settings']]
+                    : [],
+                'withdrawals_count' => $user->withdrawals()->count(),
+                'pending_withdrawals_count' => $user->withdrawals()->where('status', 'pending')->count(),
+                'recent_withdrawals' => $withdrawals->map(fn (Withdrawal $withdrawal): array => [
+                    'id' => $withdrawal->id,
+                    'bank_name' => $withdrawal->bank_name,
+                    'bank_account_number' => $withdrawal->bank_account_number,
+                    'bank_account_name' => $withdrawal->bank_account_name,
+                    'amount' => $withdrawal->amount,
+                    'status' => $withdrawal->status,
+                    'transfer_reference' => $withdrawal->transfer_reference,
+                    'created_at' => $withdrawal->created_at?->toIso8601String(),
+                ])->values(),
+            ],
+        ]);
+    }
+
+    public function transactionDetail(Request $request, int $id): JsonResponse
+    {
+        $walletIds = $request->user()->wallets()->pluck('id');
+        $transaction = WalletTransaction::query()
+            ->whereIn('wallet_id', $walletIds)
+            ->with('wallet:id,type')
+            ->findOrFail($id);
+
+        return response()->json([
+            'success' => true,
+            'data' => $transaction,
+        ]);
+    }
+
     /**
      * Set or change 6-digit transaction PIN.
      */
@@ -65,9 +158,16 @@ class WalletController extends Controller
     {
         $validated = $request->validate([
             'pin' => 'required|digits:6',
+            'current_pin' => $request->user()->hasPin()
+                ? 'required|digits:6'
+                : 'nullable|digits:6',
         ]);
 
-        $this->walletService->setPin($request->user(), $validated['pin']);
+        $this->walletService->setPin(
+            $request->user(),
+            $validated['pin'],
+            $validated['current_pin'] ?? null,
+        );
 
         return response()->json([
             'success' => true,
@@ -201,5 +301,23 @@ class WalletController extends Controller
             'message' => 'Penarikan dana ditolak dan saldo dikembalikan ke dompet mentor.',
             'data' => $rejected,
         ]);
+    }
+
+    private function canManageWithdrawalChannel(User $user): bool
+    {
+        return $user->mentor()->exists()
+            || $user->hasAnyRole(['mentor', 'mentor_utama', 'mentor_harian']);
+    }
+
+    private function withdrawalChannelData(MentorWithdrawalChannel $channel): array
+    {
+        return [
+            'id' => $channel->id,
+            'bank_name' => $channel->bank_name,
+            'bank_account_number' => $channel->bank_account_number,
+            'bank_account_name' => $channel->bank_account_name,
+            'is_primary' => true,
+            'updated_at' => $channel->updated_at?->toIso8601String(),
+        ];
     }
 }

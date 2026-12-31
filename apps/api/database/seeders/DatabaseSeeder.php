@@ -20,6 +20,8 @@ class DatabaseSeeder extends Seeder
         $this->call(CbtSeeder::class);
         $this->call(ColorPaletteSeeder::class);
         $this->call(MenuSeeder::class);
+        $this->call(P0GamificationSeeder::class);
+        $this->call(P1WorkspaceSeeder::class);
 
         // Example test user
         User::firstOrCreate(

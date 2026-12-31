@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class PointWallet extends Model
 {
-    protected $fillable = ['user_id', 'balance', 'total_earned', 'total_spent'];
+    protected $fillable = ['user_id', 'balance', 'total_earned', 'total_spent', 'allocations_initialized_at'];
 
     protected $casts = [
         'balance' => 'integer',
         'total_earned' => 'integer',
         'total_spent' => 'integer',
+        'allocations_initialized_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
