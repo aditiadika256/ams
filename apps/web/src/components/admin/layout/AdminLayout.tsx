@@ -172,7 +172,7 @@ const ViewPermissions: Record<string, string[]> = {
   'landing-layout': ['manage_cms_content', 'manage_global_settings'],
   'component-forums': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'component-participants': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
-  'materials-learning-topics': ['manage_learning_content', 'manage_global_settings'],
+  'materials-learning-topics': ['materials-topic.view', 'materials-topic.manage', 'manage_learning_content', 'manage_global_settings'],
   'materials-classification-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-topic-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-educational': ['manage_learning_content', 'manage_global_settings'],
