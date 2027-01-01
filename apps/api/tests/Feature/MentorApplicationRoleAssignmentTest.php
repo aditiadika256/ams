@@ -66,6 +66,34 @@ it('denies mentor application management to members without the required permiss
         ->and(Mentor::query()->where('user_id', $member->id)->exists())->toBeFalse();
 });
 
+it('denies mentor roles access to applicant records and hiring actions', function (string $mentorRole): void {
+    $mentor = User::factory()->create();
+    $mentor->assignRole($mentorRole);
+    $applicant = User::factory()->create();
+    $application = MentorApplication::query()->create([
+        'user_id' => $applicant->id,
+        'name' => $applicant->name,
+        'email' => $applicant->email,
+        'phone' => '08123456789',
+        'specialization' => 'Matematika',
+        'assigned_role' => 'mentor_harian',
+        'status' => 'applied',
+    ]);
+
+    expect($mentor->can('manage_learning_content'))->toBeTrue();
+    Sanctum::actingAs($mentor);
+
+    $this->getJson('/api/v1/admin/mentor-applications')->assertForbidden();
+    $this->getJson("/api/v1/admin/mentor-applications/{$application->id}")->assertForbidden();
+    $this->patchJson("/api/v1/admin/mentor-applications/{$application->id}/status", [
+        'status' => 'hired',
+        'assigned_role' => 'mentor_harian',
+    ])->assertForbidden();
+
+    expect($application->fresh()->status)->toBe('applied')
+        ->and(Mentor::query()->where('user_id', $applicant->id)->exists())->toBeFalse();
+})->with(['mentor_utama', 'mentor_harian']);
+
 it('allows users with mentor application permission to access the hiring pipeline', function (): void {
     $recruiter = User::factory()->create();
     $recruiter->givePermissionTo(Permission::findByName('manage_mentor_applications', 'web'));

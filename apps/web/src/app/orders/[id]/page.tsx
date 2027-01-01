@@ -81,6 +81,11 @@ function getHeaderCopy(status: ProgramStatusKey, rawStatus: string): {
         title: 'Pembayaran Lunas',
         subtitle: 'Terima kasih! Akses program belajar Anda sudah aktif dan siap digunakan.',
       };
+    case 'payment_reversed':
+      return {
+        title: 'Pembayaran Perlu Rekonsiliasi',
+        subtitle: 'Penyedia pembayaran melaporkan pembalikan transaksi. Tim Finance akan meninjau status pesanan ini.',
+      };
     case 'refunded':
       return {
         title: 'Pengembalian Dana',
@@ -114,6 +119,12 @@ function renderStatusIcon(status: ProgramStatusKey) {
           <CheckCircle2 className="size-8" />
         </div>
       );
+    case 'payment_reversed':
+      return (
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-violet-500/12 text-violet-600 dark:text-violet-400">
+          <RotateCcw className="size-8" />
+        </div>
+      );
     case 'pending':
       return (
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
@@ -139,6 +150,8 @@ function renderStatusBadgeIcon(status: ProgramStatusKey) {
   switch (status) {
     case 'paid':
       return <CheckCircle2 className="mr-1.5 size-3.5" />;
+    case 'payment_reversed':
+      return <RotateCcw className="mr-1.5 size-3.5" />;
     case 'pending':
       return <Clock className="mr-1.5 size-3.5" />;
     case 'refunded':
@@ -171,6 +184,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
   // Load Snap JS
   useEffect(() => {
+    if (!currentOrder?.snap_token) return;
+
     const snapScriptUrl =
       process.env.NEXT_PUBLIC_MIDTRANS_SNAP_URL || 'https://app.sandbox.midtrans.com/snap/snap.js';
     const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || '';
@@ -184,7 +199,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     } else {
       setSnapLoaded(true);
     }
-  }, []);
+  }, [currentOrder?.snap_token]);
 
   const reconcilePaymentStatus = async (
     expectedStatus: 'paid' | 'pending',
@@ -231,6 +246,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }
 
     const paymentGeneration = reconciliationGeneration.current;
+    if (currentOrder.payment_url) {
+      window.location.assign(currentOrder.payment_url);
+      return;
+    }
+
     if (currentOrder?.snap_token && window.snap) {
       window.snap.pay(currentOrder.snap_token, {
         onSuccess: async () => {
@@ -489,7 +509,63 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
 
+            {normalizedStatus === 'payment_reversed' && (
+              <div className="rounded-xl border border-violet-500/30 bg-violet-500/8 p-4 text-sm">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="mt-0.5 size-5 shrink-0 text-violet-600 dark:text-violet-400" />
+                  <div className="space-y-1">
+                    <p className="font-semibold text-foreground">Pesanan Perlu Ditinjau</p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Pembayaran dibalik oleh penyedia. Akses tidak diubah otomatis; hubungi Finance untuk rekonsiliasi.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Metadata Grid */}
+            {currentOrder.payment_provider === 'manual_transfer' && currentOrder.payment_account_snapshot && (
+              <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                <div>
+                  <h3 className="font-semibold text-foreground">Instruksi Transfer</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Selesaikan transfer ke rekening berikut. Pesanan aktif setelah pembayaran diverifikasi Finance.
+                  </p>
+                </div>
+                <dl className="grid gap-2 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Bank</dt>
+                    <dd className="font-medium text-foreground">{currentOrder.payment_account_snapshot.bank_name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Nomor Rekening</dt>
+                    <dd className="font-mono font-medium text-foreground">
+                      {currentOrder.payment_account_snapshot.account_number}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Atas Nama</dt>
+                    <dd className="font-medium text-foreground">{currentOrder.payment_account_snapshot.account_holder}</dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+
+            {currentOrder.payment_provider === 'cash_at_counter' && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-4 text-sm">
+                <p className="font-semibold text-foreground">Pembayaran Tunai di Kantor/Cabang</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Bayar langsung kepada petugas Finance. Status pesanan dan akses Program akan diperbarui setelah petugas mengonfirmasi penerimaan.
+                </p>
+              </div>
+            )}
+
+            {currentOrder.payment_url && (
+              <div className="rounded-xl border border-sky-500/25 bg-sky-500/5 p-4 text-sm text-muted-foreground">
+                Selesaikan pembayaran melalui halaman aman penyedia pembayaran. Status pesanan akan diperbarui otomatis setelah konfirmasi.
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/20 p-4 text-xs sm:grid-cols-2">
               <div>
                 <p className="text-muted-foreground">No. Referensi</p>
@@ -619,30 +695,34 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           <CardFooter className="flex flex-col gap-3 border-t border-border bg-muted/20 px-6 py-6 md:px-10">
             {normalizedStatus === 'pending' && (
               <>
-                <Button
-                  className="h-12 w-full rounded-xl text-sm font-semibold"
-                  onClick={handlePayment}
-                  disabled={!snapLoaded || isLoading}
-                >
-                  {!snapLoaded || isLoading ? (
-                    <>
-                      <Spinner size="sm" variant="white" className="mr-2" />
-                      Memuat Pembayaran...
-                    </>
-                  ) : (
-                    <>
-                      <CreditCard className="mr-2 size-4" />
-                      Bayar Sekarang
-                    </>
-                  )}
-                </Button>
+                {(currentOrder.payment_url || currentOrder.snap_token) && (
+                  <>
+                    <Button
+                      className="h-12 w-full rounded-xl text-sm font-semibold"
+                      onClick={handlePayment}
+                      disabled={isLoading || (!currentOrder.payment_url && !snapLoaded)}
+                    >
+                      {isLoading || (!currentOrder.payment_url && !snapLoaded) ? (
+                        <>
+                          <Spinner size="sm" variant="white" className="mr-2" />
+                          Memuat Pembayaran...
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="mr-2 size-4" />
+                          {currentOrder.payment_url ? 'Lanjutkan Pembayaran' : 'Bayar Sekarang'}
+                        </>
+                      )}
+                    </Button>
 
-                <div className="relative my-1 w-full text-center">
-                  <span className="relative z-10 bg-muted/20 px-3 text-[11px] uppercase tracking-wider text-muted-foreground">
-                    atau
-                  </span>
-                  <Separator className="-mt-2" />
-                </div>
+                    <div className="relative my-1 w-full text-center">
+                      <span className="relative z-10 bg-muted/20 px-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        atau
+                      </span>
+                      <Separator className="-mt-2" />
+                    </div>
+                  </>
+                )}
 
                 <PayWithWalletModal
                   orderId={currentOrder.id}

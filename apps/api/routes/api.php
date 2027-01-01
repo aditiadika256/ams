@@ -44,6 +44,8 @@ Route::prefix('v1')->group(function () {
 
     // Payments
     Route::post('payments/webhook', [\App\Domain\Sales\PaymentWebhookController::class, 'handle']);
+    Route::post('payments/duitku/webhook', [\App\Domain\Sales\DuitkuWebhookController::class, 'handle']);
+    Route::post('payments/midtrans/webhook', [\App\Domain\Sales\MidtransWebhookController::class, 'handle']);
 
     // Access acquisition
     Route::prefix('access')->middleware('auth:sanctum')->group(function () {
@@ -234,6 +236,12 @@ Route::prefix('v1')->group(function () {
 
     // Admin
     Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
+        Route::get('payment-accounts', [\App\Domain\Sales\PaymentAccountController::class, 'index'])
+            ->middleware('permission:payment-accounts.manage');
+        Route::post('payment-accounts', [\App\Domain\Sales\PaymentAccountController::class, 'store'])
+            ->middleware('permission:payment-accounts.manage');
+        Route::patch('payment-accounts/{paymentAccount}', [\App\Domain\Sales\PaymentAccountController::class, 'update'])
+            ->middleware('permission:payment-accounts.manage');
         Route::get('database/metrics', [\App\Domain\System\DatabaseManagerController::class, 'metrics'])
             ->middleware('permission:manage_global_settings');
         Route::post('database/execute', [\App\Domain\System\DatabaseManagerController::class, 'executeAction'])
@@ -408,7 +416,7 @@ Route::prefix('v1')->group(function () {
 
         // Mentor Recruitment & Attendance Management
         Route::prefix('mentor-applications')
-            ->middleware('permission:manage_mentors|manage_learning_content|manage_mentor_applications')
+            ->middleware('permission:manage_mentors|manage_mentor_applications')
             ->group(function () {
                 Route::get('/', [\App\Domain\Learning\MentorApplicationController::class, 'index']);
                 Route::get('/{id}', [\App\Domain\Learning\MentorApplicationController::class, 'show']);

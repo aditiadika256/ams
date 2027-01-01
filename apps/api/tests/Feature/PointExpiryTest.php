@@ -123,6 +123,8 @@ it('links a store purchase spend to its order and restores its points on cancell
     $orderResponse = $this->postJson('/api/v1/store/orders', [
         'items' => [['product_id' => $product->id, 'quantity' => 1]],
         'payment_method' => 'points',
+        'payment_provider' => null,
+        'shipping_method' => 'pickup_branch',
         'shipping_name' => 'Budi Santoso',
         'shipping_phone' => '08123456789',
         'shipping_address' => 'Jl. Merdeka 1',

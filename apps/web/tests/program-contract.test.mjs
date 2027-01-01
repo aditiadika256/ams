@@ -44,6 +44,51 @@ test('checkout preserves the selected program batch through order creation', asy
   assert.match(checkout, /batch_id:\s*selectedBatchId/);
 });
 
+test('Program checkout sends the selected transfer account and follows provider redirects', async () => {
+  const [checkout, orderDetail, types, api] = await Promise.all([
+    readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8'),
+    readFile('src/app/orders/[id]/page.tsx', 'utf8'),
+    readFile('src/types/sales.ts', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(checkout, /payment_account_id:/);
+  assert.match(checkout, /program-payment-account/);
+  assert.match(checkout, /window\.location\.assign\(order\.payment_url\)/);
+  assert.match(orderDetail, /currentOrder\.payment_account_snapshot/);
+  assert.match(orderDetail, /currentOrder\.payment_url/);
+  assert.match(types, /payment_account_snapshot/);
+  assert.match(api, /payment_accounts: Array/);
+});
+
+test('order filters count Program payment reversals separately for reconciliation', async () => {
+  const ordersPage = await readFile('src/app/orders/page.tsx', 'utf8');
+  const programCounts = ordersPage.match(/const counts: Record<ProgramStatusFilter, number> = \{([\s\S]*?)\n    \};/);
+
+  assert.ok(programCounts, 'Program status counts should be defined');
+  assert.match(programCounts[1], /payment_reversed:\s*0/);
+});
+
+test('Store checkout separates product tender from shipping payment and exposes saved instructions', async () => {
+  const [checkout, orderDetail, api] = await Promise.all([
+    readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8'),
+    readFile('src/app/store/orders/[id]/page.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(checkout, /payment_method:\s*usePointsForStore\s*\?\s*'points'\s*:\s*'cash'/);
+  assert.match(checkout, /payment_provider:/);
+  assert.match(checkout, /payment_account_id:/);
+  assert.match(checkout, /shipping_method:\s*selectedShippingCode/);
+  assert.match(checkout, /const shippingCost = isStoreMode \?/);
+  assert.match(checkout, /method\.provider !== 'cash_at_counter'/);
+  assert.match(checkout, /window\.location\.assign\(order\.payment_url\)/);
+  assert.match(orderDetail, /payment_status/);
+  assert.match(orderDetail, /payment_account_snapshot/);
+  assert.match(orderDetail, /shipping_cost/);
+  assert.match(api, /payment_provider\?:\s*'manual_transfer'\s*\|\s*'cash_at_counter'/);
+});
+
 test('checkout prices and displays the selected batch consistently', async () => {
   const checkout = await readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8');
 
@@ -80,6 +125,19 @@ test('admin withdrawal details use a finance-authorized API contract', async () 
   assert.match(mentorPage, /canViewFinance \? apiClient\.finance\.mentorWithdrawalChannels/);
   assert.match(mentorPage, /canViewFinance &&/);
   assert.match(api, /\/admin\/mentors\/\$\{mentorId\}\/withdrawal-channels/);
+});
+
+test('shared checkout payment accounts are permission-gated and use the admin API', async () => {
+  const [layout, api, view] = await Promise.all([
+    readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+    readFile('src/components/admin/views/CheckoutPayments/view.tsx', 'utf8'),
+  ]);
+
+  assert.match(layout, /'checkout-payments': CheckoutPaymentsView/);
+  assert.match(layout, /'checkout-payments': \['payment-accounts\.manage'\]/);
+  assert.match(api, /\/admin\/payment-accounts/);
+  assert.match(view, /apiClient\.admin\.paymentAccounts\.(list|create|update)/);
 });
 
 test('frontend uses only the modular Program contract', async () => {

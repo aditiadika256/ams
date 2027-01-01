@@ -189,6 +189,8 @@ Run the focused Program feature tests with the isolated DB guard, `npm run test:
 
 ### Task 6: Implement Store tender, authoritative totals, and payment gating
 
+**Status: Complete.** Server-calculated tender/shipping totals, payment selection, Store order details, and fulfillment gating are implemented and covered by focused API and frontend tests. Live gateway verification remains dependent on merchant sandbox credentials.
+
 **Files:**
 - Modify: `apps/api/app/Domain/Store/StoreController.php`
 - Modify: `apps/api/app/Domain/Store/StoreAdminController.php`

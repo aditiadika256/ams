@@ -421,6 +421,7 @@ export default function OrderHistoryPage() {
     const counts: Record<ProgramStatusFilter, number> = {
       pending: 0,
       paid: 0,
+      payment_reversed: 0,
       refunded: 0,
       cancelled: 0,
     };

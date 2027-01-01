@@ -5,7 +5,6 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Program;
 use App\Models\StoreOrder;
-use App\Models\StoreProduct;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -106,6 +105,7 @@ it('manages store products and shipment orders with permission enforcement', fun
         'status' => 'pending',
         'total_points' => 0,
         'total_cash' => 85000,
+        'payment_status' => 'paid',
         'shipping_name' => 'Budi Santoso',
         'shipping_phone' => '08123456789',
         'shipping_address' => 'Jl. Merdeka 1',
@@ -115,8 +115,8 @@ it('manages store products and shipment orders with permission enforcement', fun
         'status' => 'shipped',
         'tracking_number' => 'JNE-009911',
     ])->assertStatus(200)
-      ->assertJsonPath('data.status', 'shipped')
-      ->assertJsonPath('data.tracking_number', 'JNE-009911');
+        ->assertJsonPath('data.status', 'shipped')
+        ->assertJsonPath('data.tracking_number', 'JNE-009911');
 
     $this->deleteJson("/api/v1/admin/store/products/{$prodId}")->assertStatus(200);
 });

@@ -87,13 +87,14 @@ class MenuSeeder extends Seeder
         $this->createMenu('admin.sidebar.materials.educational', 'Educational', 'GraduationCap', 'admin://view/materials-educational', 'admin', 'sidebar', $materials->id, 4, 'materials-educational.manage|manage_learning_content');
 
         // --- 12. Admin: Finance ---
-        $finance = $this->createMenu('admin.sidebar.finance', 'Finance', 'CircleDollarSign', 'admin://view/finance', 'admin', 'sidebar', null, 10, 'finance-voucher.view|finance-order.view|finance-invoice.view|finance-transaction.view|finance-withdrawal.view|finance-report.view|view_finance_analytics');
+        $finance = $this->createMenu('admin.sidebar.finance', 'Finance', 'CircleDollarSign', 'admin://view/finance', 'admin', 'sidebar', null, 10, 'finance-voucher.view|finance-order.view|finance-invoice.view|finance-transaction.view|finance-withdrawal.view|finance-report.view|view_finance_analytics|payment-accounts.manage');
         $this->createMenu('admin.sidebar.finance.voucher', 'Voucher', 'Ticket', 'admin://view/finance-vouchers', 'admin', 'sidebar', $finance->id, 1, 'finance-voucher.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.order', 'Order', 'ShoppingBag', 'admin://view/finance-orders', 'admin', 'sidebar', $finance->id, 2, 'finance-order.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.invoice', 'Invoice', 'Receipt', 'admin://view/finance-invoices', 'admin', 'sidebar', $finance->id, 3, 'finance-invoice.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.transaction', 'Transaction', 'ArrowLeftRight', 'admin://view/finance-transactions', 'admin', 'sidebar', $finance->id, 4, 'finance-transaction.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.holds', 'Hold Balances', 'CircleDollarSign', 'admin://view/finance-holds', 'admin', 'sidebar', $finance->id, 5, 'finance-withdrawal.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.report', 'Report', 'BarChart3', 'admin://view/finance-reports', 'admin', 'sidebar', $finance->id, 6, 'finance-report.view|view_finance_reports');
+        $this->createMenu('admin.sidebar.finance.payment-accounts', 'Rekening Pembayaran', 'Landmark', 'admin://view/checkout-payments', 'admin', 'sidebar', $finance->id, 7, 'payment-accounts.manage');
 
         // --- 13. Admin: Store ---
         $store = $this->createMenu('admin.sidebar.store', 'Store', 'ShoppingBag', 'admin://view/store-catalog', 'admin', 'sidebar', null, 11, 'store-catalog.view|store-points.view|store-points.manage|store-shipments.view|manage_global_settings');
@@ -152,7 +153,7 @@ class MenuSeeder extends Seeder
         );
 
         $menu = Menu::query()->where('seed_key', $seedKey)->firstOrFail();
-        (new \App\Observers\MenuObserver())->saved($menu);
+        (new \App\Observers\MenuObserver)->saved($menu);
 
         return $menu;
     }

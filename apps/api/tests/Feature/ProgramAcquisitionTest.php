@@ -5,12 +5,15 @@ use App\Enums\CodeType;
 use App\Enums\ProgramStatus;
 use App\Models\AccessCode;
 use App\Models\Order;
+use App\Models\PaymentAccount;
+use App\Models\PaymentAttempt;
 use App\Models\Program;
 use App\Models\ProgramAccess;
 use App\Models\ProgramBatch;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
@@ -55,6 +58,12 @@ beforeEach(function (): void {
 
 it('creates an order from published programs with immutable program and batch snapshots', function () {
     $user = ($this->authenticate)();
+    $account = PaymentAccount::query()->create([
+        'bank_name' => 'Bank Nusantara',
+        'account_holder' => 'PT Arkanin',
+        'account_number' => '1234567890',
+        'is_active' => true,
+    ]);
     $program = Program::factory()->published()->create([
         'name' => 'Kelas Intensif',
         'slug' => 'kelas-intensif',
@@ -66,14 +75,36 @@ it('creates an order from published programs with immutable program and batch sn
         'price_override' => '125000.00',
     ]);
 
+    $this->postJson('/api/v1/orders', [
+        'programs' => [['id' => $program->id, 'batch_id' => $batch->id, 'quantity' => 1]],
+        'payment_provider' => 'manual_transfer',
+        'payment_account_id' => $account->id,
+        'total' => '1.00',
+        'status' => 'paid',
+        'payment_account_snapshot' => ['account_number' => 'FORGED'],
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['total', 'status', 'payment_account_snapshot']);
+
     $orderId = $this->postJson('/api/v1/orders', [
         'programs' => [['id' => $program->id, 'batch_id' => $batch->id, 'quantity' => 1]],
-        'payment_provider' => 'midtrans',
+        'payment_provider' => 'manual_transfer',
+        'payment_account_id' => $account->id,
     ])->assertCreated()
+        ->assertJsonPath('data.status', 'pending')
         ->assertJsonPath('data.total', '125000.00')
         ->json('data.id');
 
-    $this->assertDatabaseHas('orders', ['id' => $orderId, 'user_id' => $user->id]);
+    $this->assertDatabaseHas('orders', [
+        'id' => $orderId,
+        'user_id' => $user->id,
+        'payment_account_id' => $account->id,
+    ]);
+    expect(Order::query()->findOrFail($orderId)->payment_account_snapshot)
+        ->toMatchArray([
+            'bank_name' => 'Bank Nusantara',
+            'account_holder' => 'PT Arkanin',
+            'account_number' => '1234567890',
+        ]);
     $this->assertDatabaseHas('order_items', [
         'order_id' => $orderId,
         'program_id' => $program->id,
@@ -96,7 +127,150 @@ it('creates an order from published programs with immutable program and batch sn
     Program::factory()->create(['status' => ProgramStatus::Draft]);
     $this->postJson('/api/v1/orders', [
         'programs' => [['id' => Program::query()->latest('id')->value('id')]],
+        'payment_provider' => 'cash_at_counter',
     ])->assertUnprocessable()->assertJsonValidationErrors('programs');
+});
+
+it('requires an active payment account for manual Program transfers', function () {
+    ($this->authenticate)();
+    $program = Program::factory()->published()->create();
+
+    $this->postJson('/api/v1/orders', [
+        'programs' => [['id' => $program->id]],
+        'payment_provider' => 'manual_transfer',
+    ])->assertUnprocessable()->assertJsonValidationErrors('payment_account_id');
+
+    $inactive = PaymentAccount::query()->create([
+        'bank_name' => 'Bank Nonaktif',
+        'account_holder' => 'PT Arkanin',
+        'account_number' => '0000000000',
+        'is_active' => false,
+    ]);
+
+    $this->postJson('/api/v1/orders', [
+        'programs' => [['id' => $program->id]],
+        'payment_provider' => 'manual_transfer',
+        'payment_account_id' => $inactive->id,
+    ])->assertUnprocessable()->assertJsonValidationErrors('payment_account_id');
+});
+
+it('rejects disabled online providers before creating an order or payment attempt', function () {
+    ($this->authenticate)();
+    $program = Program::factory()->published()->create();
+
+    $this->postJson('/api/v1/orders', [
+        'programs' => [['id' => $program->id]],
+        'payment_provider' => 'midtrans',
+    ])->assertUnprocessable()->assertJsonValidationErrors('payment_provider');
+
+    $this->assertDatabaseCount('orders', 0);
+    $this->assertDatabaseCount('payment_attempts', 0);
+});
+
+it('creates a pending Midtrans attempt from the server-calculated Program total', function () {
+    config()->set([
+        'services.midtrans.enabled' => true,
+        'services.midtrans.server_key' => 'midtrans-test-key',
+        'services.midtrans.environment' => 'sandbox',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+            'token' => 'snap-token',
+            'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/token',
+        ]),
+    ]);
+    ($this->authenticate)();
+    $program = Program::factory()->published()->create(['base_price' => '125000.00']);
+
+    $orderId = $this->postJson('/api/v1/orders', [
+        'programs' => [['id' => $program->id]],
+        'payment_provider' => 'midtrans',
+    ])->assertCreated()
+        ->assertJsonPath('data.status', 'pending')
+        ->assertJsonPath('data.total', '125000.00')
+        ->assertJsonPath('data.payment_url', 'https://app.sandbox.midtrans.com/snap/v2/vtweb/token')
+        ->json('data.id');
+
+    $attempt = PaymentAttempt::query()->sole();
+    expect($attempt->payable_id)->toBe($orderId)
+        ->and($attempt->provider)->toBe('midtrans')
+        ->and($attempt->amount)->toBe('125000.00')
+        ->and($attempt->status)->toBe('pending');
+
+    Http::assertSent(fn ($request): bool => $request['transaction_details']['gross_amount'] === 125000);
+});
+
+it('marks the Program order and attempt failed when Midtrans cannot create a payment', function () {
+    config()->set([
+        'services.midtrans.enabled' => true,
+        'services.midtrans.server_key' => 'midtrans-test-key',
+        'services.midtrans.environment' => 'sandbox',
+    ]);
+    Http::preventStrayRequests();
+    Http::fake([
+        'app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+            'error_messages' => ['server key must not leak'],
+        ], 503),
+    ]);
+    ($this->authenticate)();
+    $program = Program::factory()->published()->create();
+
+    $this->postJson('/api/v1/orders', [
+        'programs' => [['id' => $program->id]],
+        'payment_provider' => 'midtrans',
+    ])->assertStatus(502)
+        ->assertJsonPath('code', 'PAYMENT_CREATION_FAILED')
+        ->assertDontSee('server key must not leak');
+
+    expect(Order::query()->sole()->status)->toBe('failed')
+        ->and(PaymentAttempt::query()->sole()->status)->toBe('failed');
+});
+
+it('requires Finance authorization to confirm cash at the Program counter and records the cashier', function () {
+    $student = ($this->authenticate)();
+    $program = Program::factory()->published()->create();
+    $orderId = $this->postJson('/api/v1/orders', [
+        'programs' => [['id' => $program->id]],
+        'payment_provider' => 'cash_at_counter',
+    ])->assertCreated()
+        ->assertJsonPath('data.status', 'pending')
+        ->json('data.id');
+
+    $this->postJson("/api/v1/finance/orders/{$orderId}/confirm")->assertForbidden();
+
+    $cashier = ($this->authenticate)(['finance-order.manage']);
+    $this->postJson("/api/v1/finance/orders/{$orderId}/confirm")
+        ->assertOk()
+        ->assertJsonPath('data.status', 'paid');
+
+    $this->assertDatabaseHas('orders', [
+        'id' => $orderId,
+        'status' => 'paid',
+        'payment_received_by' => $cashier->id,
+    ]);
+    $this->assertDatabaseCount('program_accesses', 1);
+    expect($student->id)->toBe(Order::query()->findOrFail($orderId)->user_id);
+});
+
+it('does not let Finance confirm a cancelled cash-at-counter order', function () {
+    $student = ($this->authenticate)();
+    $program = Program::factory()->published()->create();
+    $orderId = $this->postJson('/api/v1/orders', [
+        'programs' => [['id' => $program->id]],
+        'payment_provider' => 'cash_at_counter',
+    ])->assertCreated()->json('data.id');
+
+    $this->postJson("/api/v1/orders/{$orderId}/cancel", ['reason' => 'Tidak jadi membeli.'])
+        ->assertOk();
+
+    ($this->authenticate)(['finance-order.manage']);
+    $this->postJson("/api/v1/finance/orders/{$orderId}/confirm")
+        ->assertUnprocessable();
+
+    expect(Order::query()->findOrFail($orderId)->status)->toBe('cancelled');
+    $this->assertDatabaseCount('program_accesses', 0);
+    expect($student->id)->toBe(Order::query()->findOrFail($orderId)->user_id);
 });
 
 it('rejects an invalid payment signature without changing order or granting access', function () {

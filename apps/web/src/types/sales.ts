@@ -285,7 +285,7 @@ export interface OrderItem {
 export interface Order {
   id: number;
   user_id: number;
-  status: 'pending' | 'paid' | 'refunded' | 'cancelled' | 'failed' | 'expired';
+  status: 'pending' | 'paid' | 'refunded' | 'cancelled' | 'failed' | 'expired' | 'payment_reversed';
   subtotal?: string;
   discount_amount?: string;
   promo_code?: string | null;
@@ -297,6 +297,14 @@ export interface Order {
   currency: 'IDR';
   payment_provider?: string | null;
   payment_reference: string;
+  payment_account_snapshot?: {
+    bank_name: string;
+    account_holder: string;
+    account_number: string;
+  } | null;
+  payment_received_by?: number | null;
+  payment_received_at?: string | null;
+  payment_url?: string | null;
   snap_token?: string | null;
   meta?: Record<string, unknown> | null;
   paid_at?: string | null;
@@ -311,8 +319,9 @@ export interface CreateOrderPayload {
     batch_id?: number | null;
     quantity: 1;
   }>;
-  payment_provider?: string;
+  payment_provider: 'manual_transfer' | 'cash_at_counter' | 'duitku' | 'midtrans';
   payment_channel?: string;
+  payment_account_id?: number;
   promo_code?: string;
   notes?: string;
 }

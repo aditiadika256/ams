@@ -54,7 +54,7 @@ Referensi: [inventory verifikasi](./frontend-sync-inventory.md#verification-run-
 
 #### 1. Tutup dan uji otorisasi endpoint administratif
 
-- [ ] Audit route admin physical rooms, mentor applications, transaksi, withdrawal, dan endpoint lain yang didokumentasikan sebagai administratif.
+- [x] Audit route admin physical rooms, mentor applications, transaksi, withdrawal, dan endpoint lain yang didokumentasikan sebagai administratif.
 - [ ] Verifikasi boundary halaman `/admin`: menu/view frontend hanya UX, sedangkan semua data dan mutation harus ditolak backend untuk user tanpa permission.
 - [ ] Pastikan setiap mutation memakai permission yang tepat dan ada pemeriksaan otorisasi di controller/policy bila sesuai pola modul.
 - [ ] Tambahkan feature test untuk user tanpa izin, role yang berwenang, serta akses lintas cabang/ownership.
@@ -64,6 +64,8 @@ Referensi: [inventory verifikasi](./frontend-sync-inventory.md#verification-run-
 - [ ] Sinkronkan dokumentasi API dan matriks menu admin dengan hasil aktual.
 
 Area utama: `apps/api/routes/api.php`, controller Finance/Learning/Admin, `RolesSeeder`, test otorisasi, dan `docs/api/`.
+
+**Audit route Admin (1 Januari):** review permission route dan pemeriksaan controller pada physical rooms, mentor applications, transaksi, withdrawal, serta endpoint Admin terkait menemukan satu bypass: `manage_learning_content` juga memberi mentor akses membaca dan mengubah lamaran hingga merekrut pelamar. Alternatif permission itu dihapus dari route recruitment; regression test kini memastikan `mentor_utama` dan `mentor_harian` ditolak untuk list/detail/hiring, sementara izin recruitment khusus tetap dapat mengakses pipeline. Audit branch scope lintas domain, seluruh mutation, dan verifikasi PostgreSQL tetap terbuka.
 
 **Progress 31 Desember:** route ruang fisik dan daftar branch kini memakai permission yang tersedia; transaksi umum, invoice, approval transaksi, withdrawal, wallet holds, dan pencatatan kehadiran Admin kini memiliki batas akses eksplisit. Akses konsolidasi global dibatasi ke role superadmin. Endpoint `/admin/mentor-options` tidak memakai permission middleware route-level, tetapi controller memeriksa `mentor-assignment.manage`; test 401/403 dan role `admin_operasional` kini mengunci kontrak tersebut. Route batch/session Admin juga mengandalkan pemeriksaan di controller dan Form Request; guest/member kini diuji tertolak untuk operasi baca/tulis, sementara test delivery yang ada mencakup akses berizin dan ownership nested resource. Sesuai keputusan pengguna, hanya `superadmin`, `super_admin`, dan `direktur` yang melewati `BranchScope`; pengguna non-global dengan `branch_id` hanya melihat cabangnya, sedangkan pengguna tanpa cabang hanya melihat record tanpa cabang agar akses ke data miliknya tetap tersedia. Regression tests juga menolak akses wallet hold bagi role yang hanya dapat melihat analytics. Ini belum menutup seluruh audit route Admin atau penerapan branch scope pada semua domain; migration permission transaksi baru belum diterapkan di environment deployment.
 
