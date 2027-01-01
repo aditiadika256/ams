@@ -26,6 +26,8 @@ import {
   ProgramSession,
   ProgramSessionPayload,
   ProgramMutationPayload,
+  ProgramBatchMutationPayload,
+  ProgramInstallmentTerm,
   MentorOption,
   ProgramTag,
   ProgramWizardPayload,
@@ -1362,6 +1364,17 @@ export const apiClient = {
         );
         return response.data;
       },
+      syncInstallments: async (
+        id: number,
+        installments: ProgramWizardPayload['installments'],
+        reason: string,
+      ) => {
+        const response = await api.put<ApiResponse<{ installments: ProgramInstallmentTerm[] }>>(
+          `/admin/programs/${id}/installments`,
+          { installments, reason },
+        );
+        return response.data;
+      },
       syncRelations: async (id: number, children: ProgramWizardPayload['children'], reason: string) => {
         const response = await api.put<ApiResponse<Program['children']>>(
           `/admin/programs/${id}/relations`,
@@ -1435,14 +1448,14 @@ export const apiClient = {
           );
           return response.data;
         },
-          create: async (programId: number, payload: ProgramWizardPayload['batches'][number]) => {
+          create: async (programId: number, payload: ProgramBatchMutationPayload) => {
           const response = await api.post<ApiResponse<ProgramBatch>>(
             `/admin/programs/${programId}/batches`,
             payload,
           );
             return response.data;
           },
-          update: async (programId: number, batchId: number, payload: ProgramWizardPayload['batches'][number]) => {
+          update: async (programId: number, batchId: number, payload: ProgramBatchMutationPayload) => {
             const response = await api.put<ApiResponse<ProgramBatch>>(
               `/admin/programs/${programId}/batches/${batchId}`,
               payload,
@@ -2871,6 +2884,13 @@ export const apiClient = {
     },
     markPaid: async (trackerId: number, data?: { amount_paid?: number }) => {
       const response = await api.post<ApiResponse<any>>(`/admin/enrollments/installments/${trackerId}/mark-paid`, data);
+      return response.data;
+    },
+    reschedule: async (trackerId: number, data: { due_date: string; reason: string }) => {
+      const response = await api.patch<ApiResponse<any>>(
+        `/admin/enrollments/installments/${trackerId}/due-date`,
+        data,
+      );
       return response.data;
     },
     updateQuotas: async (accessId: number, quotas: Array<{ tracker_id: number; session_quota_unlock: number }>) => {

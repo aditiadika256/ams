@@ -111,6 +111,11 @@ class Program extends Model
         return $this->hasMany(ProgramBatch::class);
     }
 
+    public function installments(): HasMany
+    {
+        return $this->hasMany(ProgramInstallment::class);
+    }
+
     public function accesses(): HasMany
     {
         return $this->hasMany(ProgramAccess::class);

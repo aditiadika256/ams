@@ -2,8 +2,10 @@
 
 namespace App\Domain\Admin;
 
+use App\Actions\Access\RecordAccessEvent;
 use App\Exceptions\InvalidStateTransitionException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\InstallmentDueDateUpdateRequest;
 use App\Models\EnrollmentInstallmentTracker;
 use App\Models\ProgramAccess;
 use App\Models\User;
@@ -75,7 +77,7 @@ class InstallmentController extends Controller
         $data = [];
         foreach ($enrollments->items() as $access) {
             $trackers = $access->installmentTrackers;
-            $allPaid = $trackers->isNotEmpty() && $trackers->every(fn ($t) => in_array($t->status, ['paid', 'bypassed']));
+            $allPaid = $trackers->isNotEmpty() && $trackers->every(fn ($t) => $t->status === 'paid');
             $hasOverdue = $trackers->contains(fn ($t) => $t->status === 'overdue' || ($t->status === 'pending' && $t->due_date < now()));
             $hasScheduleComponent = $access->program?->programComponents
                 ->contains(fn ($component) => $component->is_enabled && $component->definition?->code === 'meeting') ?? false;
@@ -120,9 +122,9 @@ class InstallmentController extends Controller
                 'ends_at' => $access->ends_at?->toIso8601String(),
                 'trackers' => $trackers->map(fn ($t) => [
                     'id' => $t->id,
-                    'term_number' => $t->installment?->term_number,
-                    'title' => $t->installment?->title ?? "Termin {$t->installment?->term_number}",
-                    'amount' => (float) $t->installment?->amount,
+                    'term_number' => $t->term_number_snapshot ?? $t->installment?->term_number,
+                    'title' => $t->title_snapshot ?? $t->installment?->title ?? "Termin {$t->term_number_snapshot}",
+                    'amount' => (float) ($t->amount_due ?? $t->installment?->amount ?? 0),
                     'amount_paid' => (float) $t->amount_paid,
                     'due_date' => $t->due_date?->toIso8601String(),
                     'paid_at' => $t->paid_at?->toIso8601String(),
@@ -204,6 +206,48 @@ class InstallmentController extends Controller
         ]);
     }
 
+    public function rescheduleDueDate(
+        InstallmentDueDateUpdateRequest $request,
+        int $trackerId,
+        RecordAccessEvent $events,
+    ): JsonResponse {
+        $validated = $request->validated();
+        $tracker = DB::transaction(function () use ($request, $trackerId, $events, $validated): ?EnrollmentInstallmentTracker {
+            $tracker = $this->lockTrackerForOperator($trackerId, $request->user());
+            if (! $tracker) {
+                return null;
+            }
+
+            if (! in_array($tracker->status, ['pending', 'overdue'], true)) {
+                throw new InvalidStateTransitionException('installment', $tracker->status, 'rescheduled');
+            }
+
+            $before = ['due_date' => $tracker->due_date?->toIso8601String()];
+            $tracker->due_date = $validated['due_date'];
+            if ($tracker->status === 'overdue' && $tracker->due_date->isFuture()) {
+                $tracker->status = 'pending';
+            }
+            $tracker->save();
+            $events->handle(
+                $tracker->programAccess,
+                'installment.due_date_rescheduled',
+                $request->user(),
+                $validated['reason'],
+                $before,
+                ['due_date' => $tracker->due_date?->toIso8601String()],
+                ['tracker_id' => $tracker->id],
+            );
+
+            return $tracker;
+        });
+
+        if (! $tracker) {
+            return response()->json(['success' => false, 'message' => 'Installment tracker not found'], 404);
+        }
+
+        return $this->successResponse($tracker, 'Installment due date rescheduled successfully');
+    }
+
     #[OA\Post(
         path: '/api/v1/admin/enrollments/installments/{trackerId}/mark-paid',
         summary: 'Mark an installment term as paid',
@@ -241,7 +285,7 @@ class InstallmentController extends Controller
             }
 
             $tracker->load('installment');
-            $termAmount = $tracker->installment?->amount;
+            $termAmount = $tracker->amount_due ?? $tracker->installment?->amount;
             if ($termAmount === null) {
                 throw new \Illuminate\Database\Eloquent\ModelNotFoundException('Installment definition not found.');
             }
@@ -336,6 +380,7 @@ class InstallmentController extends Controller
         }
 
         $access = ProgramAccess::query()->lockForUpdate()->findOrFail($tracker->program_access_id);
+        $tracker->setRelation('programAccess', $access);
         Gate::forUser($user)->authorize('manageBranch', $access);
 
         return $tracker;

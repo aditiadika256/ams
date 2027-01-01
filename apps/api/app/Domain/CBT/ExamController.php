@@ -831,6 +831,8 @@ class ExamController extends Controller
                     }
                 } else {
                     $questions = Question::query()
+                        ->active()
+                        ->where('status', 'approved')
                         ->where('bank_id', $section->bank_id)
                         ->inRandomOrder()
                         ->limit($section->num_questions)

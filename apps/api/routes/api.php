@@ -287,6 +287,8 @@ Route::prefix('v1')->group(function () {
             ->middleware('permission:installment.bypass|installment.manage|enrollment.manage');
         Route::post('enrollments/installments/{trackerId}/mark-paid', [\App\Domain\Admin\InstallmentController::class, 'markPaid'])
             ->middleware('permission:installment.manage|enrollment.manage');
+        Route::patch('enrollments/installments/{trackerId}/due-date', [\App\Domain\Admin\InstallmentController::class, 'rescheduleDueDate'])
+            ->middleware('permission:installment.manage|enrollment.manage');
         Route::patch('enrollments/{programAccess}/installment-quotas', [\App\Domain\Admin\InstallmentController::class, 'updateQuotas'])
             ->middleware('permission:installment.manage|enrollment.manage');
 
@@ -338,6 +340,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('media-library/{mediaAsset}', [\App\Domain\Admin\MediaAssetController::class, 'destroyDirect']);
         Route::put('programs/{program}/tags', [\App\Domain\Admin\ProgramTagController::class, 'update']);
         Route::put('programs/{program}/components', [\App\Domain\Admin\ProgramComponentController::class, 'update']);
+        Route::put('programs/{program}/installments', [\App\Domain\Admin\ProgramInstallmentController::class, 'update']);
         Route::scopeBindings()->group(function () {
             Route::post('programs/{program}/components/{programComponent}/contents/{content}/restore', [\App\Domain\Admin\ProgramComponentContentController::class, 'restore'])
                 ->withTrashed();

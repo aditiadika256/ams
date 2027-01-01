@@ -127,7 +127,9 @@ Sesuai aturan [standard-code.md](../../.agent/rules/standard-code.md), pengerjaa
 - [x] **Task 2.2: Backend API & Scoring Logic Layer 2**
   > **Skills yang Diperlukan**: [laravel-specialist](../../skills/laravel-specialist/SKILL.md), [backend-patterns](../../skills/backend-patterns/SKILL.md), [api-documentation-generator](../../skills/api-documentation-generator/SKILL.md)
   - [x] Buat Controller & Service perakit blueprint (`ExamBlueprintController`).
-  - [x] Implementasikan kalkulator bobot: Same Weight, Custom Weight, Skala 1–5 TKP, Negative Marking toggle (+4, -1, 0).
+  - [ ] Implementasikan dan uji kalkulator scoring blueprint: Same Weight, Custom Weight, Skala 1–5 TKP, dan Negative Marking (+4, -1, 0).
+    - [x] Scorer dasar per tipe soal memakai `Question.score_weight` dan mendukung skor parsial sesuai tipe soal.
+    - [ ] Deferred sampai tersambung ke runtime: `ExamPackage.scoring_mode`, `exam_section_questions.custom_weight`, skor opsi, konfigurasi IRT, dan penalti `negative_marking`. API menyimpan/mengirim sebagian konfigurasi, tetapi submit saat ini hanya memakai `QuestionScorer` dan `Question.score_weight`.
   - [x] Anotasi Swagger + dokumentasi manual di `docs/api/component-assessments.md`.
 
 - [x] **Task 2.3: Frontend Blueprint Builder UI**
@@ -179,23 +181,35 @@ Sesuai aturan [standard-code.md](../../.agent/rules/standard-code.md), pengerjaa
 
 ### Fase 2: Dynamic Entitlement, Cicilan & Jadwal Fisik (Target: Jan 2027)
 
-#### Sistem Cicilan & Drip Payment Lock (Layer 3)
+#### Sistem Cicilan & Dynamic Entitlement (Layer 3)
+> **Pembaruan 1 Januari 2027:** perilaku akses di bawah mencatat implementasi historis. Target terbaru adalah entitlement bertahap per komponen/kuota: overdue tidak mengunci ulang akses yang sudah diberikan. Rujukan keputusan: [Program Cycle & Admin Navigation](2027-01-01-program-cycle-and-admin-navigation.md).
+
 - [x] **Task 5.1: Database Schema Cicilan**
   > **Skills yang Diperlukan**: [postgresql-optimization](../../skills/postgresql-optimization/SKILL.md), [laravel-specialist](../../skills/laravel-specialist/SKILL.md)
   - [x] Buat migration tabel `program_installments` (program_id, term_number, amount, due_days_offset, milestone_section_id, audit stamps).
   - [x] Buat migration tabel `enrollment_installment_trackers` (enrollment_id, program_installment_id, status, due_date, paid_at, audit stamps).
 
-- [x] **Task 5.2: Backend Drip Lock & Payment Gate Engine**
+- [ ] **Task 5.2: Backend Entitlement & Payment Gate Engine**
   > **Skills yang Diperlukan**: [laravel-specialist](../../skills/laravel-specialist/SKILL.md), [backend-patterns](../../skills/backend-patterns/SKILL.md), [api-documentation-generator](../../skills/api-documentation-generator/SKILL.md)
-  - [x] Logika pencegat akses: Section 1 terbuka saat DP lunas, Section berikutnya terkunci otomatis jika Termin 2 jatuh tempo belum terbayar.
-  - [x] Penyekatan penerbitan sertifikat jika enrollment belum berstatus `Fully Paid`.
+  - [x] Implementasi historis: Section 1 terbuka saat DP lunas, Section berikutnya terkunci otomatis jika Termin 2 jatuh tempo belum terbayar (**superseded; bukan target perilaku terbaru**).
+  - [ ] Pastikan semua jalur penerbitan/persetujuan sertifikat mensyaratkan seluruh tracker `paid` (bypass tetap memberi akses, tetapi bukan pembayaran).
   - [x] Tombol override manual (`Manual Bypass`) oleh Admin Cabang untuk toleransi akses khusus.
   - [x] Anotasi Swagger + dokumentasi manual di `docs/api/installment-lock.md`.
+  - [ ] Ubah enforcement agar pembayaran termin memberi entitlement/kuota berikutnya dan overdue tidak mencabut akses yang sudah dibuka.
+  - [ ] Tambahkan pilihan checkout penuh atau cicilan; pembayaran penuh tetap mengikuti alur yang ada.
+  - [ ] Provision tracker per `ProgramAccess` dari order cicilan yang terkonfirmasi, dengan snapshot nominal dan jatuh tempo.
+  - [ ] Terapkan unlock per instans `ProgramComponent` dan kuota meeting dari tracker.
+  - [ ] Tambahkan override nominal, tanggal jatuh tempo, dan kuota per Batch.
+  - [ ] Tambahkan konfigurasi cicilan per Program: jumlah termin, nominal tetap/persentase, jatuh tempo, dan entitlement tiap termin; tanpa Batch memakai konfigurasi Program.
+  - [ ] Izinkan Admin menjadwal ulang tanggal tracker unpaid/overdue secara individual; perubahan tidak menggeser termin lain dan wajib mencatat alasan serta tanggal lama/baru.
+  - [ ] Tambahkan pencatatan snapshot nominal aktual per enrollment dan kebijakan owner cabang untuk enrollment tanpa Batch.
+
+  Pemetaan model/alur dan usulan entitlement tercatat di [Program Cycle & Admin Navigation](2027-01-01-program-cycle-and-admin-navigation.md). Jumlah termin ditentukan admin, bukan default tetap; jatuh tempo setelah Termin 1 tetap dihitung dari checkout dan tidak bergeser otomatis ketika pembayaran terlambat. Admin dapat mengubah tanggal tracker tertentu secara manual dengan audit.
 
 - [x] **Task 5.3: Frontend UI Cicilan**
   > **Skills yang Diperlukan**: [ui-ux-pro-max](../../skills/ui-ux-pro-max/SKILL.md), [vercel-react-best-practices](../../skills/vercel-react-best-practices/SKILL.md)
-  - [x] Konfigurasi cicilan pada formulir Program Builder (input nominal DP & pembagian termin).
-  - [x] Pelacak status cicilan pada `admin://view/enrollments`: status `Paid DP`, `Overdue`, `Full Paid`, dan modal bukti bayar.
+  - [x] Konfigurasi cicilan pada formulir Program Builder (input nominal termin & pembagian termin).
+  - [x] Pelacak status cicilan pada `admin://view/enrollments`: status pembayaran termin, `Overdue`, `Fully Paid`, dan modal bukti bayar.
   - [x] Tampilan portal siswa: Banner jatuh tempo cicilan & paywall akses materi terkunci.
 
 - [x] **Task 5.4: Dokumentasi Modul Cicilan**

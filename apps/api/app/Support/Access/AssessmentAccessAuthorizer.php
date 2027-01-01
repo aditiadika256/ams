@@ -31,8 +31,8 @@ class AssessmentAccessAuthorizer
         $allowedPackageIds = array_map('intval', $configuration['exam_package_ids'] ?? []);
 
         $allowed = $readOnly
-            ? $this->componentGate->allowsRead($user, $access, 'assessment')
-            : $this->componentGate->allows($user, $access, 'assessment');
+            ? $this->componentGate->allowsRead($user, $access, 'assessment', $component?->id)
+            : $this->componentGate->allows($user, $access, 'assessment', $component?->id);
 
         if (! $allowed) {
             throw $this->denied($access);

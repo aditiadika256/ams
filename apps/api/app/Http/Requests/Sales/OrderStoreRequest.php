@@ -14,6 +14,9 @@ class OrderStoreRequest extends BaseFormRequest
             'programs.*.id' => ['required', 'integer', 'distinct', 'exists:programs,id'],
             'programs.*.batch_id' => ['nullable', 'integer', 'exists:program_batches,id'],
             'programs.*.quantity' => ['sometimes', 'integer', 'min:1', 'max:1'],
+            'programs.*.payment_mode' => ['sometimes', Rule::in(['full', 'installment'])],
+            'programs.*.unit_price' => ['prohibited'],
+            'programs.*.amount' => ['prohibited'],
             'payment_provider' => ['required', 'string', Rule::in($this->availableProviders())],
             'payment_channel' => [
                 Rule::requiredIf($this->input('payment_provider') === 'duitku'),

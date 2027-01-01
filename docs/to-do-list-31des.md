@@ -127,6 +127,8 @@ Area utama: `apps/api/routes/api.php`, `QuestionController`, `AssessmentSessionC
 - [x] Wajibkan verifikasi kredensial lama sebelum mengganti PIN yang sudah disetel; uji lockout counter secara concurrent.
 - [x] Pastikan approval/rejection transaksi memvalidasi `related_type` sebelum mengubah order.
 - [x] Tolak bypass installment yang sudah `paid` dan mark-paid installment yang sudah `bypassed`, dengan pemeriksaan status di dalam transaksi setelah row lock.
+- [x] Kunci pembacaan harga Program dan Batch di dalam transaksi saat membuat order.
+- [x] Saat order Program dibatalkan, kunci dan batalkan payment attempt aktif; abaikan callback non-paid yang terlambat dan pertahankan order batal untuk callback paid yang perlu direkonsiliasi.
 - [ ] Periksa ulang status dan ownership di dalam transaksi/row lock untuk semua state transition sensitif.
 - [ ] Pertahankan error domain 409/422 yang konsisten dan dokumentasikan idempotency.
 
@@ -134,7 +136,7 @@ Area utama: `WalletService`, `WalletController`, `TransactionController`, order/
 
 **Progress batch keuangan:** pembayaran wallet kini hanya dapat mendebit order milik pengguna yang masih `pending`; penguncian order mencegah debit ganda saat retry/permintaan bersamaan. PIN yang sudah terpasang hanya dapat diganti dengan PIN lama yang benar, dan pencatatan percobaan salah memakai row lock. Approval/rejection hanya mengubah order jika `related_type` benar-benar `Order`, serta mengunci order terkait sebelum perubahan. Kontrak API diperbarui di [Wallet PIN & Payments](./api/wallet-transactions.md). Feature tests dan suite concurrency PostgreSQL terisolasi lulus; audit transisi state/ownership finansial yang lebih luas tetap terbuka.
 
-**Progress state-order lanjutan:** pembatalan dan refund order kini membaca ulang record dengan `lockForUpdate()` di dalam transaksi sebelum mengecek status dan ownership; permintaan berbasis model route yang sudah stale ditolak `409` tanpa menimpa status/refund sebelumnya. Regression mencakup stale state di SQLite dan request refund bersamaan di PostgreSQL. Suite PostgreSQL terbaru: **12 test / 59 assertions lulus**; suite `ProgramAcquisitionTest`: **11 test / 60 assertions lulus**. Kebijakan settlement webhook yang datang setelah pembatalan tetap mengikuti perilaku lama (callback settlement dapat mengesahkan pembayaran); konsekuensi bisnis/refund untuk kasus terlambat perlu diputuskan, tidak diubah di sini.
+**Progress checkout (1 Januari):** pembacaan harga Program/Batch kini berada di transaksi dengan row lock. Pembatalan order mengunci dan membatalkan payment attempt aktif; callback non-paid terlambat tidak mengubah order batal, sedangkan callback paid ditolak untuk rekonsiliasi. Suite `ProgramAcquisitionTest`, `StorePaymentFlowTest`, dan `FinanceOrderAndStoreAdminTest` lulus (**35 test / 223 assertions**); Pint lulus. Audit seluruh state transition serta settlement manual/cash Store masih terbuka.
 
 **Progress pengajuan refund Program:** endpoint kini mencatat `refund_requested`, bukan menandai order telah `refunded`. Pengajuan tidak mengkredit wallet atau mencabut entitlement; UI menyatakan akses tetap aktif sampai keputusan admin. Settlement webhook duplikat dan aksi finance tidak boleh menghapus state permintaan. Alur persetujuan/penolakan serta pengembalian dana aktual/provider tetap belum dibuat dan perlu ditangani sebagai transisi terpisah. Data historis dengan status `refunded` berasal dari alur lama yang hanya mencatat status; status tersebut tidak membuktikan dana sudah kembali dan perlu rekonsiliasi sebelum dinyatakan selesai.
 
@@ -189,22 +191,33 @@ Jangan mulai membangun branch CRUD, Program Lifecycle Cockpit, atau mengganti ro
 
 #### 6. Selesaikan cicilan dan dynamic entitlement
 
-- [ ] Tetapkan dan uji lifecycle installment: nominal/termin, jatuh tempo, grace period, bypass manual berizin, retry pembayaran, dan state saat gagal/refund.
-- [ ] Pastikan pembayaran termin membuka section/sesi yang sesuai, tunggakan mengunci materi dan tautan sesi yang ditentukan, dan status lock konsisten pada API serta UI.
-- [ ] Pastikan sertifikat tetap diblokir sampai enrollment `Fully Paid`, selain memenuhi syarat attendance, assessment, progres materi, dan evaluasi yang disahkan.
-- [ ] Verifikasi preview silabus/paywall di katalog dan matriks checklist kelulusan Enrollment; tentukan perilaku untuk program tanpa cicilan.
-- [ ] Tambahkan feature tests untuk akses sebelum/sesudah bayar, keterlambatan, bypass, refund, konflik state, dan akses lintas enrollment.
-- [ ] Pastikan perubahan skema/entitlement aman untuk data historis dan migration target tetap menunggu prosedur rilis resmi.
+- **Keputusan konsep 1 Januari 2027:** Program adalah komposisi bebas; urutan top-down adalah prasyarat penyiapan data, bukan urutan runtime yang wajib linear. Definisi komponen dapat disiapkan sebelum enrollment dan memiliki instance/assignment dinamis per enrollment. Sidebar operasional mengikuti dependensi `Personal → Material Tool → Assessment Tool → Schedule Tool → Component Tool → Workspace → Monitor → Finance`; siklus dapat kembali ke tool terkait melalui trigger. Detail ada di [Program Cycle & Admin Navigation](./plans/2027-01-01-program-cycle-and-admin-navigation.md).
+- **Kebijakan entitlement yang disepakati:** Termin 1 dibayar saat checkout; termin yang dibayar menambah entitlement/kuota. Overdue tidak mengunci ulang akses yang sudah terbuka; hanya entitlement masa depan yang belum diberikan tetap tertutup. Jatuh tempo berikutnya tetap berpatokan pada checkout dan tidak bergeser otomatis, tetapi Admin boleh mengubah tanggal tracker tertentu secara manual tanpa menggeser termin lain. Bypass tidak memenuhi syarat lunas sertifikat; semua termin harus `paid`.
+- **Konfigurasi cicilan yang diperjelas:** Pembayaran penuh tetap tersedia. Admin Program menentukan jumlah termin, nominal tetap atau persentase per termin, aturan jatuh tempo, dan entitlement yang dibuka; Program tanpa Batch memakai konfigurasi Program, bukan skema 3 termin baku. Total cicilan boleh berbeda dari harga pelunasan dan harus ditampilkan terpisah. Detail implementasi minimum dan keputusan jatuh tempo yang masih terbuka ada di dokumen rujukan.
+- [x] Rancang dan implementasikan lifecycle inti cicilan: plan fixed/persentase, harga checkout server-side, snapshot tracker, konfirmasi idempotent, bypass berizin, dan reschedule tanggal satu termin dengan audit; keterlambatan tidak menggeser termin lain.
+- [x] Implementasikan entitlement per komponen/kuota sesi; term yang sudah dibayar atau di-bypass membuka aksesnya tanpa mencabut akses yang sudah terbuka. Program tanpa Batch memakai plan Program.
+- [x] Blokir penerbitan/approval/validasi sertifikat sampai seluruh tracker berstatus `paid`; bypass tidak dianggap pelunasan.
+- [ ] Verifikasi preview silabus/paywall katalog dan matriks checklist kelulusan Enrollment. Checkout sudah menampilkan pilihan bayar penuh/cicilan dan total plan.
+- [x] Tambahkan test terarah untuk checkout, snapshot/provisioning, reschedule, gate komponen, dan sertifikat; [ ] lanjutkan cakupan retry/refund dan konflik state lintas enrollment.
+- [x] Tambahkan migration additive/backfill snapshot tracker historis; [ ] jalankan migration pada database target hanya melalui prosedur rilis resmi.
 
 Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section, certificate, API/UI checkout dan Workspace.
 
 #### 7. Validasi alur assessment 4-layer
 
 - [ ] Uji alur terhubung dari context/question bank, review soal, blueprint/package, program/enrollment, attempt, proctoring, submit, hasil/IRT, sampai certificate.
-- [ ] Pastikan hanya soal yang berstatus approved dapat dipakai pada blueprint aktif.
-- [ ] Pastikan blueprint menyimpan daftar/urutan soal yang dipilih, scoring mode yang didukung, dan perubahan atomik tanpa menghapus referensi/riwayat sesi.
-- [ ] Verifikasi multi-section/intermission, timer, randomisasi, serta mode scoring yang benar-benar didukung; tandai fitur PRD yang belum diimplementasikan sebagai deferred, bukan Ready.
+- [x] Pastikan hanya soal yang berstatus approved dapat dipakai pada blueprint aktif.
+- [x] Pastikan blueprint menyimpan daftar dan urutan soal terpilih pada create/update; regression test membuktikan urutan tersimpan.
+- [x] Pastikan perubahan blueprint tidak menghapus jawaban/rujukan attempt historis; regression test mempertahankan question IDs pada `ExamAnswer`.
+- [x] Verifikasi update blueprint rollback secara atomik saat kegagalan terjadi di tengah sinkronisasi section.
+- [x] Audit scoring runtime; mode blueprint dan negative marking yang belum diterapkan ditandai deferred pada checklist Layer 2 lama.
+- [x] Uji payload attempt multi-section: urutan section, pemetaan soal ke section, serta metadata jeda dan timer.
+- [x] Smoke browser countdown intermission dengan API attempt tiruan: overlay tampil dan attempt otomatis berpindah ke soal section berikutnya setelah jeda.
+- [x] Saat `randomize=true`, snapshot attempt memuat semua soal terpilih dan GET ulang mempertahankan urutannya.
+- [x] Pastikan shuffle menghasilkan variasi urutan pada attempt baru, bukan hanya snapshot permutasi yang konsisten.
+- [ ] Terapkan dan uji enforcement `section_timer_minutes` pada sesi aktif; saat ini nilainya dikirim API dan ditampilkan pada ringkasan paket, tetapi belum dipakai oleh halaman sesi.
 - [ ] Pastikan penghitungan IRT/classical, drop/recalculate, audit trail, dan publish nilai resmi tidak mengubah hasil historis secara diam-diam; proses berat harus diuji untuk kebutuhan queue.
+  - [x] Drop/recalculate memakai jawaban aktif `ExamAnswer` sebagai sumber canonical dan fallback `ExamItemResponse` untuk data lama; regression test membuktikan dua jalur serta pencatatan `IrtParameterLog`.
 - [ ] Verifikasi enrollment, cicilan/drip lock, passing grade, dan syarat certificate sebelum nilai/sertifikat dipublikasikan.
 - [ ] Tambahkan feature tests yang membuktikan alur utama dan state invalid; jangan menganggap semua milestone selesai berdasarkan checklist lama.
 - [ ] Cocokkan spesifikasi CBT 15 November dengan implementasi saat ini; perbarui checklist lama hanya setelah bukti kode/test tersedia.

@@ -160,6 +160,45 @@ export interface ProgramBatch {
   price_override?: string | null;
   status: BatchStatus;
   allow_retakes: boolean;
+  installment_overrides?: ProgramBatchInstallmentOverride[];
+}
+
+export interface ProgramInstallmentTerm {
+  id: number;
+  term_number: number;
+  title?: string | null;
+  amount_mode: 'fixed' | 'percentage';
+  amount: string;
+  amount_percentage?: string | null;
+  due_days_offset: number;
+  session_quota_unlock: number;
+}
+
+export interface ProgramBatchInstallmentOverride {
+  program_installment_id: number;
+  amount_mode?: 'fixed' | 'percentage' | null;
+  amount?: string | null;
+  amount_percentage?: string | null;
+  due_days_offset?: number | null;
+  session_quota_unlock?: number | null;
+}
+
+export interface ProgramBatchMutationPayload {
+  id?: number;
+  name: string;
+  code: string;
+  registration_starts_at?: string | null;
+  registration_ends_at?: string | null;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  capacity?: number | null;
+  mode: BatchMode;
+  location?: string | null;
+  timezone: string;
+  price_override?: string | null;
+  allow_retakes: boolean;
+  reason?: string;
+  installment_overrides?: ProgramBatchInstallmentOverride[];
 }
 
 export interface ProgramSession {
@@ -216,6 +255,7 @@ export interface Program {
   components?: ProgramComponent[];
   children?: ProgramChild[];
   batches?: ProgramBatch[];
+  installments?: ProgramInstallmentTerm[];
   created_at?: string;
   updated_at?: string;
 }
@@ -235,6 +275,15 @@ export interface ProgramMutationPayload {
 
 export interface ProgramWizardPayload {
   basics: ProgramMutationPayload;
+  installments: Array<{
+    term_number: number;
+    title: string | null;
+    amount_mode: 'fixed' | 'percentage';
+    amount?: string;
+    amount_percentage?: string;
+    due_days_offset: number;
+    session_quota_unlock: number;
+  }>;
   tag_ids: number[];
   components: Array<{
     id?: number;
@@ -249,20 +298,16 @@ export interface ProgramWizardPayload {
     sort_order: number;
     is_required: boolean;
   }>;
-  batches: Array<{
+  batches: Array<Omit<ProgramBatchMutationPayload, 'reason' | 'installment_overrides'> & {
     id?: number;
-    name: string;
-    code: string;
-    registration_starts_at?: string | null;
-    registration_ends_at?: string | null;
-    starts_at?: string | null;
-    ends_at?: string | null;
-    capacity?: number | null;
-    mode: BatchMode;
-    location?: string | null;
-    timezone: string;
-    price_override?: string | null;
-    allow_retakes: boolean;
+    installment_overrides: Array<{
+      term_number: number;
+      amount_mode?: 'fixed' | 'percentage' | null;
+      amount?: string | null;
+      amount_percentage?: string | null;
+      due_days_offset?: number | null;
+      session_quota_unlock?: number | null;
+    }>;
   }>;
   delete_batch_ids: number[];
   reason: string;
@@ -318,6 +363,7 @@ export interface CreateOrderPayload {
     id: number;
     batch_id?: number | null;
     quantity: 1;
+    payment_mode?: 'full' | 'installment';
   }>;
   payment_provider: 'manual_transfer' | 'cash_at_counter' | 'duitku' | 'midtrans';
   payment_channel?: string;

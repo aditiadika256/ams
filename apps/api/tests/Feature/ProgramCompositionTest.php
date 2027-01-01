@@ -2,6 +2,7 @@
 
 use App\Models\ComponentDefinition;
 use App\Models\Program;
+use App\Models\ProgramInstallment;
 use App\Models\Tag;
 use App\Models\User;
 use Database\Seeders\ComponentDefinitionSeeder;
@@ -155,6 +156,30 @@ it('synchronizes valid enabled components with ordered validated configuration',
         'component_definition_id' => $material->id,
         'is_enabled' => true,
     ]);
+});
+
+it('rejects component unlock terms beyond the active installment plan', function () {
+    $program = Program::factory()->create();
+    ProgramInstallment::query()->create([
+        'program_id' => $program->id,
+        'term_number' => 1,
+        'title' => 'Termin 1',
+        'amount' => '100.00',
+        'due_days_offset' => 0,
+        'row_status' => 1,
+    ]);
+    $material = ComponentDefinition::query()->where('code', 'material')->firstOrFail();
+    ($this->authenticateWith)(['program-component.manage']);
+
+    $this->putJson("/api/v1/admin/programs/{$program->id}/components", [
+        'components' => [[
+            'component_definition_id' => $material->id,
+            'is_enabled' => true,
+            'configuration' => ['installment_term' => 2],
+        ]],
+        'reason' => 'Menguji batas termin akses.',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors('components.0.configuration.installment_term');
 });
 
 it('rejects invalid component dependencies and oversized configuration', function () {

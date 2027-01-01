@@ -54,6 +54,7 @@ class AdminProgramQuery
     private function relations(): array
     {
         return [
+            'installments' => fn (Builder $query) => $query->active()->orderBy('term_number'),
             'tags:id,code,name,sort_order,is_active,archived_at',
             'components' => fn ($query) => $query
                 ->with('definition:id,code,name,handler_template,handler_key,icon,is_available')

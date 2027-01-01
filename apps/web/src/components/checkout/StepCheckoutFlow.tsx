@@ -45,6 +45,7 @@ import { alertActions } from '@/store/useAlertStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { isItemSelected, useCartStore } from '@/store/useCartStore';
 import { useSalesStore } from '@/store/useSalesStore';
+import type { Program, ProgramInstallmentTerm } from '@/types/sales';
 
 type CheckoutMode = 'program' | 'store';
 type StepId = 'items' | 'notes' | 'address' | 'shipping' | 'voucher' | 'payment' | 'summary';
@@ -138,6 +139,29 @@ function getProgramPrice(
   return Number(selectedBatch?.price_override ?? program.base_price ?? 0);
 }
 
+function getInstallmentAmounts(
+  program: Pick<Program, 'id' | 'base_price' | 'installments' | 'batches'> & Pick<Program, 'name'>,
+  programIdParam: string | null,
+  selectedBatchId: number | null,
+): Array<{ term: ProgramInstallmentTerm; amount: number }> {
+  const batch = selectedBatchId !== null && String(program.id) === programIdParam
+    ? program.batches?.find((item) => item.id === selectedBatchId)
+    : undefined;
+  const overrides = new Map(
+    (batch?.installment_overrides ?? []).map((override) => [override.program_installment_id, override]),
+  );
+  const basePrice = getProgramPrice(program, programIdParam, selectedBatchId);
+
+  return (program.installments ?? []).map((term) => {
+    const override = overrides.get(term.id);
+    const mode = override?.amount_mode ?? term.amount_mode;
+    const amount = mode === 'fixed'
+      ? Number(override?.amount ?? term.amount)
+      : basePrice * Number(override?.amount_percentage ?? term.amount_percentage ?? 0) / 100;
+    return { term, amount: Math.round(amount * 100) / 100 };
+  });
+}
+
 function getPaymentCategoryIcon(category: string, group: string) {
   if (group === 'manual') return Banknote;
   const cat = category.toLowerCase();
@@ -181,6 +205,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
   } = useCartStore();
 
   const [mounted, setMounted] = useState(false);
+  const [cartInstallments, setCartInstallments] = useState<Record<number, Program['installments']>>({});
   const [activeStepId, setActiveStepId] = useState<StepId>('items');
   const [interactedSteps, setInteractedSteps] = useState<Set<StepId>>(() => new Set(['items']));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -207,6 +232,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
   const [orderNotes, setOrderNotes] = useState('');
   const [selectedPaymentCode, setSelectedPaymentCode] = useState('manual_transfer');
   const [selectedPaymentAccountId, setSelectedPaymentAccountId] = useState<number | null>(null);
+  const [paymentModes, setPaymentModes] = useState<Record<number, 'full' | 'installment'>>({});
   const [usePointsForStore, setUsePointsForStore] = useState(false);
   const [userPoints, setUserPoints] = useState(0);
 
@@ -314,6 +340,36 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     if (programIdParam) void fetchProgram(programIdParam);
   }, [fetchProgram, programIdParam]);
 
+  useEffect(() => {
+    const programsMissingPlans = cartPrograms.filter((program) => program.installments === undefined);
+    if (programsMissingPlans.length === 0) return;
+    let active = true;
+
+    Promise.all(programsMissingPlans.map(async (program) => {
+      const response = await apiClient.sales.getProgram(program.id);
+      if (!response.data) throw new Error(`Detail Program ${program.name} tidak tersedia.`);
+      return [program.id, response.data.installments ?? []] as const;
+    }))
+      .then((plans) => {
+        if (active) {
+          setCartInstallments((current) => ({
+            ...current,
+            ...Object.fromEntries(plans),
+          }));
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          console.error('Failed to load installment plans for cart programs', error);
+          alertActions.error('Opsi cicilan gagal dimuat', getErrorMessage(error, 'Rencana cicilan Program tidak tersedia.'));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [cartPrograms]);
+
   // Fetch user points for Store
   useEffect(() => {
     if (!isAuthenticated || !isStoreMode) return;
@@ -383,11 +439,60 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     if (programIdParam && currentProgram && String(currentProgram.id) === String(programIdParam)) {
       return [currentProgram];
     }
-    return cartPrograms.filter(isItemSelected);
-  }, [programIdParam, currentProgram, cartPrograms]);
+    return cartPrograms.filter(isItemSelected).map((program) => ({
+      ...program,
+      installments: program.installments ?? cartInstallments[program.id],
+    }));
+  }, [programIdParam, currentProgram, cartPrograms, cartInstallments]);
   const currentProgramPrice = currentProgram
     ? getProgramPrice(currentProgram, programIdParam, selectedBatchId)
     : 0;
+  const paymentModeFor = (programId: number) => paymentModes[programId] ?? 'full';
+  const installmentAmountsFor = (program: Pick<Program, 'id' | 'base_price' | 'installments' | 'batches' | 'name'>) =>
+    getInstallmentAmounts(program, programIdParam, selectedBatchId);
+  const programDueNow = (program: Pick<Program, 'id' | 'base_price' | 'installments' | 'batches' | 'name'>) => {
+    const terms = installmentAmountsFor(program);
+    return paymentModeFor(program.id) === 'installment' && terms.length > 0
+      ? terms[0].amount
+      : getProgramPrice(program, programIdParam, selectedBatchId);
+  };
+  const renderPaymentOptions = (program: Pick<Program, 'id' | 'base_price' | 'installments' | 'batches' | 'name'>) => {
+    const terms = installmentAmountsFor(program);
+    if (terms.length === 0) return null;
+    const mode = paymentModeFor(program.id);
+    const fullPrice = getProgramPrice(program, programIdParam, selectedBatchId);
+    const installmentTotal = terms.reduce((sum, term) => sum + term.amount, 0);
+
+    return (
+      <fieldset className="mt-3 grid gap-2 rounded-lg border border-border bg-background p-3 text-xs">
+        <legend className="px-1 font-semibold text-foreground">Cara bayar {program.name}</legend>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-foreground">
+          <input
+            type="radio"
+            name={`payment-mode-${program.id}`}
+            value="full"
+            checked={mode === 'full'}
+            onChange={() => setPaymentModes((current) => ({ ...current, [program.id]: 'full' }))}
+            className="size-4 accent-primary"
+          />
+          <span>Bayar penuh · {formatRupiah(fullPrice)}</span>
+        </label>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-foreground">
+          <input
+            type="radio"
+            name={`payment-mode-${program.id}`}
+            value="installment"
+            checked={mode === 'installment'}
+            onChange={() => setPaymentModes((current) => ({ ...current, [program.id]: 'installment' }))}
+            className="size-4 accent-primary"
+          />
+          <span>
+            Cicilan · bayar {formatRupiah(terms[0].amount)} sekarang, total {formatRupiah(installmentTotal)} ({terms.length} termin)
+          </span>
+        </label>
+      </fieldset>
+    );
+  };
 
   const selectedStoreItems = useMemo(
     () => cartStoreItems.filter(isItemSelected),
@@ -406,17 +511,25 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     }, 0);
   }, [isStoreMode, selectedStoreItems, selectedPrograms, programIdParam, selectedBatchId]);
 
+  const fullPriceSubtotal = useMemo(
+    () => selectedPrograms.reduce(
+      (sum, program) => sum + getProgramPrice(program, programIdParam, selectedBatchId),
+      0,
+    ),
+    [selectedPrograms, programIdParam, selectedBatchId],
+  );
+
   const subtotal = useMemo(() => {
     if (isStoreMode) {
       return selectedStoreItems.reduce((sum, item) => sum + Number(item.price_cash || 0) * item.quantity, 0);
     }
     return selectedPrograms.reduce(
-      (sum, p) => sum + getProgramPrice(p, programIdParam, selectedBatchId),
+      (sum, program) => sum + programDueNow(program),
       0
     );
-  }, [isStoreMode, selectedStoreItems, selectedPrograms, programIdParam, selectedBatchId]);
+  }, [isStoreMode, selectedStoreItems, selectedPrograms, programIdParam, selectedBatchId, paymentModes]);
 
-  const catalogDiscount = Math.max(0, originalTotal - subtotal);
+  const catalogDiscount = Math.max(0, originalTotal - (isStoreMode ? subtotal : fullPriceSubtotal));
   const totalPointsNeeded = useMemo(
     () => selectedStoreItems.reduce((sum, item) => sum + Number(item.price_points || 0) * item.quantity, 0),
     [selectedStoreItems]
@@ -755,6 +868,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
           id: p.id,
           ...(p.id === Number(programIdParam) ? { batch_id: selectedBatchId } : {}),
           quantity: 1 as const,
+          payment_mode: paymentModeFor(p.id),
         })),
         payment_provider: selectedPaymentMethod.provider,
         payment_channel:
@@ -1075,6 +1189,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                               .filter(Boolean)
                               .join(' · ')}
                           </p>
+                          {renderPaymentOptions(currentProgram)}
                         </div>
                         <div className="text-right tabular-nums">
                           {currentProgram.original_price &&
@@ -1084,7 +1199,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                               </p>
                             )}
                           <p className="text-sm font-semibold text-foreground">
-                            {formatRupiah(currentProgramPrice)}
+                            {formatRupiah(programDueNow(currentProgram))}
                           </p>
                         </div>
                       </div>
@@ -1119,6 +1234,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                               <p className="mt-0.5 text-xs text-muted-foreground">
                                 {[prog.category_type, prog.delivery_mode].filter(Boolean).join(' · ')}
                               </p>
+                              {checked && renderPaymentOptions(prog)}
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
                               <div className="text-right tabular-nums">
@@ -1128,7 +1244,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                                   </p>
                                 )}
                                 <p className="text-sm font-semibold text-foreground">
-                                  {formatRupiah(prog.base_price)}
+                                  {formatRupiah(programDueNow(prog))}
                                 </p>
                               </div>
                               <button
@@ -1870,7 +1986,9 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                             <div key={p.id} className="flex justify-between gap-2 text-xs">
                               <span className="text-foreground">{p.name}</span>
                               <span className="font-medium tabular-nums">
-                                {formatRupiah(getProgramPrice(p, programIdParam, selectedBatchId))}
+                                {paymentModeFor(p.id) === 'installment'
+                                  ? `Termin 1 · ${formatRupiah(programDueNow(p))}`
+                                  : formatRupiah(programDueNow(p))}
                               </span>
                             </div>
                           ))}

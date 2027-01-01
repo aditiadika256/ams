@@ -4,6 +4,7 @@ use App\Enums\QuestionType;
 use App\Models\ComponentDefinition;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
+use App\Models\ExamItemResponse;
 use App\Models\ExamPackage;
 use App\Models\ExamSection;
 use App\Models\ExamSession;
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Permission;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -62,6 +64,125 @@ it('returns the answer revision and server-calculated deadline with an authorize
             'meta.expires_at',
             $attempt->started_at->copy()->addMinutes(60)->toIso8601String(),
         );
+});
+
+it('keeps the randomized question order as the attempt snapshot', function (): void {
+    [$user, $attempt, $firstQuestion, $existingAnswer] = createCbtOfflineFixture();
+    $existingAnswer->delete();
+    $firstQuestion->update(['status' => 'approved']);
+    $questions = collect([$firstQuestion]);
+
+    for ($index = 2; $index <= 5; $index++) {
+        $questions->push(Question::query()->create([
+            'bank_id' => $firstQuestion->bank_id,
+            'type' => QuestionType::SingleChoice,
+            'stem' => "Question {$index}",
+            'options' => ['A' => 'Option A', 'B' => 'Option B'],
+            'answer_key' => ['A'],
+            'difficulty' => 'medium',
+            'status' => 'approved',
+            'row_status' => 1,
+        ]));
+    }
+
+    $section = ExamSection::query()->create([
+        'package_id' => $attempt->session->package_id,
+        'subject' => 'Randomized section',
+        'sort_order' => 1,
+        'num_questions' => $questions->count(),
+        'bank_id' => $firstQuestion->bank_id,
+    ]);
+    foreach ($questions as $index => $question) {
+        $section->questions()->attach($question->id, ['sort_order' => $index + 1]);
+    }
+
+    $expectedQuestionIds = $questions->pluck('id')->map(fn ($id) => (int) $id)->all();
+    Sanctum::actingAs($user);
+    $firstResponse = $this->getJson("/api/v1/exams/{$attempt->id}/questions")
+        ->assertOk()
+        ->assertJsonCount($questions->count(), 'data');
+    $firstOrder = collect($firstResponse->json('data'))->pluck('question_id')->map(fn ($id) => (int) $id)->all();
+
+    $secondResponse = $this->getJson("/api/v1/exams/{$attempt->id}/questions")
+        ->assertOk()
+        ->assertJsonCount($questions->count(), 'data');
+    $secondOrder = collect($secondResponse->json('data'))->pluck('question_id')->map(fn ($id) => (int) $id)->all();
+
+    sort($expectedQuestionIds);
+    $sortedFirstOrder = $firstOrder;
+    sort($sortedFirstOrder);
+    expect($sortedFirstOrder)->toBe($expectedQuestionIds)
+        ->and($secondOrder)->toBe($firstOrder)
+        ->and($attempt->answers()->count())->toBe($questions->count());
+});
+
+it('uses a varied randomized order for separate attempts', function (): void {
+    [$firstUser, $firstAttempt, $firstQuestion, $firstAnswer] = createCbtOfflineFixture();
+    $firstAnswer->delete();
+    $firstQuestion->update(['status' => 'approved']);
+
+    $firstQuestions = collect([$firstQuestion]);
+    for ($index = 2; $index <= 8; $index++) {
+        $firstQuestions->push(Question::query()->create([
+            'bank_id' => $firstQuestion->bank_id,
+            'type' => QuestionType::SingleChoice,
+            'stem' => "Question {$index}",
+            'options' => ['A' => 'Option A', 'B' => 'Option B'],
+            'answer_key' => ['A'],
+            'difficulty' => 'medium',
+            'status' => 'approved',
+            'row_status' => 1,
+        ]));
+    }
+    $firstSection = ExamSection::query()->create([
+        'package_id' => $firstAttempt->session->package_id,
+        'subject' => 'Randomized',
+        'sort_order' => 1,
+        'num_questions' => 8,
+        'bank_id' => $firstQuestion->bank_id,
+    ]);
+    foreach ($firstQuestions as $index => $question) {
+        $firstSection->questions()->attach($question->id, ['sort_order' => $index + 1]);
+    }
+
+    [$secondUser, $secondAttempt, $secondQuestion, $secondAnswer] = createCbtOfflineFixture();
+    $secondAnswer->delete();
+    $secondQuestion->update(['status' => 'approved']);
+    $secondQuestions = collect([$secondQuestion]);
+    for ($index = 2; $index <= 8; $index++) {
+        $secondQuestions->push(Question::query()->create([
+            'bank_id' => $secondQuestion->bank_id,
+            'type' => QuestionType::SingleChoice,
+            'stem' => "Question {$index}",
+            'options' => ['A' => 'Option A', 'B' => 'Option B'],
+            'answer_key' => ['A'],
+            'difficulty' => 'medium',
+            'status' => 'approved',
+            'row_status' => 1,
+        ]));
+    }
+    $secondSection = ExamSection::query()->create([
+        'package_id' => $secondAttempt->session->package_id,
+        'subject' => 'Randomized',
+        'sort_order' => 1,
+        'num_questions' => 8,
+        'bank_id' => $secondQuestion->bank_id,
+    ]);
+    foreach ($secondQuestions as $index => $question) {
+        $secondSection->questions()->attach($question->id, ['sort_order' => $index + 1]);
+    }
+
+    Sanctum::actingAs($firstUser);
+    $firstOrder = collect(
+        $this->getJson("/api/v1/exams/{$firstAttempt->id}/questions")->assertOk()->json('data')
+    )->pluck('stem')->all();
+
+    Sanctum::actingAs($secondUser);
+    $secondOrder = collect(
+        $this->getJson("/api/v1/exams/{$secondAttempt->id}/questions")->assertOk()->json('data')
+    )->map(fn (array $item) => $item['stem'])->all();
+
+    expect($firstOrder)->not->toBe($secondOrder);
 });
 
 it('accepts duplicate answer sync idempotently and rejects a stale revision', function (): void {
@@ -149,6 +270,67 @@ it('rechecks the submitted state after locking an attempt for submission', funct
 
     $this->postJson("/api/v1/exams/{$attempt->id}/submit")->assertBadRequest();
     expect($markedSubmitted)->toBeTrue();
+});
+
+it('recalculates dropped-question scores from exam answers and records the audit trail', function (): void {
+    [, $attempt, $droppedQuestion, $droppedAnswer] = createCbtOfflineFixture();
+    $retainedQuestion = Question::query()->create([
+        'bank_id' => $droppedQuestion->bank_id,
+        'type' => QuestionType::SingleChoice->value,
+        'stem' => 'Question retained in scoring.',
+        'options' => ['A' => 'Option A', 'B' => 'Option B'],
+        'answer_key' => ['A'],
+        'status' => 'approved',
+    ]);
+    $droppedAnswer->update(['score' => 5]);
+    $attempt->answers()->create([
+        'question_id' => $retainedQuestion->id,
+        'score' => 7,
+    ]);
+    $legacyAttempt = ExamAttempt::query()->create([
+        'session_id' => $attempt->session_id,
+        'started_at' => now(),
+        'score_total' => 20,
+    ]);
+    ExamItemResponse::query()->create([
+        'exam_attempt_id' => $legacyAttempt->id,
+        'user_id' => $attempt->session->user_id,
+        'question_id' => $retainedQuestion->id,
+        'score_earned' => 6.5,
+    ]);
+
+    $section = ExamSection::query()->create([
+        'package_id' => $attempt->session->package_id,
+        'subject' => 'Matematika',
+        'sort_order' => 1,
+        'num_questions' => 2,
+        'bank_id' => $droppedQuestion->bank_id,
+    ]);
+    $section->questions()->attach([
+        $droppedQuestion->id => ['sort_order' => 1],
+        $retainedQuestion->id => ['sort_order' => 2],
+    ]);
+
+    $operator = User::factory()->create();
+    $operator->givePermissionTo(Permission::findOrCreate('monitor-result.manage', 'web'));
+    Sanctum::actingAs($operator);
+
+    $this->postJson("/api/v1/assessment/analysis/{$attempt->session->package_id}/drop-question", [
+        'question_id' => $droppedQuestion->id,
+        'reason' => 'Question key is invalid.',
+    ])
+        ->assertOk()
+        ->assertJsonPath('data.affected_attempts_count', 2);
+
+    expect((float) $attempt->fresh()->score_total)->toBe(7.0)
+        ->and((float) $legacyAttempt->fresh()->score_total)->toBe(6.5);
+    $this->assertDatabaseHas('irt_parameter_logs', [
+        'exam_package_id' => $attempt->session->package_id,
+        'question_id' => $droppedQuestion->id,
+        'drop_policy' => 'exclude',
+        'affected_attempts_count' => 2,
+        'notes' => 'Question key is invalid.',
+    ]);
 });
 
 /**

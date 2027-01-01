@@ -27,6 +27,14 @@ class ProgramBatchResource extends BaseResource
             'allow_retakes' => $this->allow_retakes,
             'metadata' => $this->metadata,
             'sessions' => ProgramSessionResource::collection($this->whenLoaded('sessions')),
+            'installment_overrides' => $this->whenLoaded('installmentOverrides', fn () => $this->installmentOverrides->map(fn ($override): array => [
+                'program_installment_id' => $override->program_installment_id,
+                'amount_mode' => $override->amount_mode,
+                'amount' => $override->amount,
+                'amount_percentage' => $override->amount_percentage,
+                'due_days_offset' => $override->due_days_offset,
+                'session_quota_unlock' => $override->session_quota_unlock,
+            ])->values()),
         ];
     }
 }

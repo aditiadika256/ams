@@ -15,6 +15,7 @@ class ConfirmPaidOrder
     public function __construct(
         private readonly GrantProgramAccess $grant,
         private readonly GrantCollectionAccesses $grantCollection,
+        private readonly ProvisionInstallmentTrackers $provisionInstallments,
     ) {}
 
     public function handle(Order $order, string $grossAmount): Order
@@ -35,6 +36,7 @@ class ConfirmPaidOrder
             }
 
             $order->load(['items.program.outgoingRelations']);
+            $confirmedAt = $order->paid_at ?? now();
             $correlationId = (string) Str::uuid();
 
             foreach ($order->items as $item) {
@@ -45,9 +47,15 @@ class ConfirmPaidOrder
                     source: AccessSource::Payment,
                     sourceId: (string) $order->id,
                     grantKey: "payment:order:{$order->id}:item:{$item->id}",
-                    metadata: ['order_item_id' => $item->id],
+                    metadata: [
+                        'order_item_id' => $item->id,
+                        ...(($item->snapshot['payment_mode'] ?? 'full') === 'installment'
+                            ? ['installment_component_terms' => $item->snapshot['component_unlock_terms'] ?? []]
+                            : []),
+                    ],
                     correlationId: $correlationId,
                 ), null, 'Pembayaran Order terkonfirmasi.');
+                $this->provisionInstallments->handle($access, $item, $confirmedAt);
 
                 if ($item->program->outgoingRelations->isNotEmpty()) {
                     $this->grantCollection->handle($access, null, 'Grant child dari pembelian collection.');
@@ -55,7 +63,7 @@ class ConfirmPaidOrder
             }
 
             if ($order->status !== 'paid') {
-                $order->update(['status' => 'paid', 'paid_at' => now()]);
+                $order->update(['status' => 'paid', 'paid_at' => $confirmedAt]);
 
                 try {
                     $user = $order->user ?? \App\Models\User::find($order->user_id);
@@ -83,5 +91,4 @@ class ConfirmPaidOrder
             return $order;
         });
     }
-
 }

@@ -3,6 +3,7 @@
 namespace App\Domain\CBT;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamItemResponse;
 use App\Models\ExamPackage;
@@ -125,9 +126,9 @@ class ItemAnalysisController extends Controller
         $attempts = ExamAttempt::whereHas('session', function ($q) use ($packageId) {
             $q->where('package_id', $packageId);
         })
-        ->whereNotNull('submitted_at')
-        ->where('row_status', 1)
-        ->get();
+            ->whereNotNull('submitted_at')
+            ->where('row_status', 1)
+            ->get();
 
         $attemptIds = $attempts->pluck('id');
         $sampleSize = $attemptIds->count();
@@ -311,12 +312,28 @@ class ItemAnalysisController extends Controller
             })->get();
 
             $affectedAttempts = $attempts->count();
+            $attemptIds = $attempts->modelKeys();
+            $answerScores = ExamAnswer::query()
+                ->whereIn('attempt_id', $attemptIds)
+                ->selectRaw(
+                    'attempt_id, SUM(CASE WHEN question_id != ? THEN COALESCE(score, 0) ELSE 0 END) as score_total',
+                    [$questionId]
+                )
+                ->groupBy('attempt_id')
+                ->get()
+                ->keyBy('attempt_id');
+            $legacyScores = ExamItemResponse::query()
+                ->whereIn('exam_attempt_id', $attemptIds)
+                ->where('question_id', '!=', $questionId)
+                ->groupBy('exam_attempt_id')
+                ->selectRaw('exam_attempt_id, SUM(score_earned) as score_total')
+                ->pluck('score_total', 'exam_attempt_id');
 
             foreach ($attempts as $attempt) {
-                // Calculate score based on policy
-                $baseSum = ExamItemResponse::where('exam_attempt_id', $attempt->id)
-                    ->where('question_id', '!=', $questionId)
-                    ->sum('score_earned');
+                $answerScore = $answerScores->get($attempt->id);
+                $baseSum = $answerScore
+                    ? (float) $answerScore->score_total
+                    : (float) ($legacyScores[$attempt->id] ?? 0);
 
                 if ($dropPolicy === 'bonus_credit') {
                     // Everyone gets full credit for the dropped question
@@ -392,7 +409,7 @@ class ItemAnalysisController extends Controller
             $search = $request->query('search');
             $query->whereHas('session.user', function ($q) use ($search) {
                 $q->where('name', 'ilike', "%{$search}%")
-                  ->orWhere('email', 'ilike', "%{$search}%");
+                    ->orWhere('email', 'ilike', "%{$search}%");
             });
         }
 

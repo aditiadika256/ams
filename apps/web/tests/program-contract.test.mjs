@@ -95,13 +95,41 @@ test('checkout prices and displays the selected batch consistently', async () =>
   assert.match(checkout, /price_override/);
   assert.match(
     checkout,
-    /const subtotal = useMemo\([\s\S]*?getProgramPrice\(p,\s*programIdParam,\s*selectedBatchId\)/,
+    /const subtotal = useMemo\([\s\S]*?programDueNow\(program\)/,
   );
-  assert.match(checkout, /formatRupiah\(currentProgramPrice\)/);
+  assert.match(checkout, /formatRupiah\(programDueNow\(currentProgram\)\)/);
   assert.match(
     checkout,
-    /formatRupiah\(getProgramPrice\(p,\s*programIdParam,\s*selectedBatchId\)\)/,
+    /formatRupiah\(programDueNow\(p\)\)/,
   );
+});
+
+test('Program installment plans, Batch overrides and payment modes reach their APIs', async () => {
+  const [form, programView, batches, checkout, api] = await Promise.all([
+    readFile('src/components/admin/views/Programs/form.tsx', 'utf8'),
+    readFile('src/components/admin/views/Programs/view.tsx', 'utf8'),
+    readFile('src/components/admin/views/Programs/ProgramBatchesStep.tsx', 'utf8'),
+    readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(form, /installments:\s*state\.installments\.map/);
+  assert.match(programView, /syncInstallments/);
+  assert.match(programView, /program_installment_id/);
+  assert.match(batches, /installment_overrides/);
+  assert.match(checkout, /payment_mode:/);
+  assert.match(api, /\/admin\/programs\/\$\{id\}\/installments/);
+});
+
+test('Enrollment finance exposes audited installment due-date rescheduling', async () => {
+  const [view, api] = await Promise.all([
+    readFile('src/components/admin/views/Enrollments/view.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(view, /handleDueDateSubmit/);
+  assert.match(view, /dueDateReason\.trim\(\)/);
+  assert.match(api, /\/admin\/enrollments\/installments\/\$\{trackerId\}\/due-date/);
 });
 
 test('withdrawal channel loading reports API failures', async () => {

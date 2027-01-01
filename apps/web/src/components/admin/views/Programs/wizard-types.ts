@@ -22,6 +22,21 @@ export interface BatchDraft {
   ends_at: string;
   price_override: string;
   allow_retakes: boolean;
+  installment_overrides: BatchInstallmentOverrideDraft[];
+}
+
+export interface InstallmentDraft {
+  term_number: number;
+  title: string;
+  amount_mode: 'fixed' | 'percentage';
+  amount: string;
+  amount_percentage: string;
+  due_days_offset: string;
+  session_quota_unlock: string;
+}
+
+export interface BatchInstallmentOverrideDraft extends InstallmentDraft {
+  enabled: boolean;
 }
 
 export type ComponentContentType = 'file' | 'drive_or_pdf' | 'video_url' | 'text' | 'link';
@@ -97,6 +112,7 @@ export interface ShippingDeliveryRules {
 }
 
 export interface ComponentContentConfig {
+  installment_term?: number;
   content_type?: ComponentContentType;
   title?: string;
   summary?: string;
@@ -143,6 +159,7 @@ export interface ProgramWizardState {
   componentIds: number[];
   componentLabels: Record<number, string>;
   components: ProgramComponentDraft[];
+  installments: InstallmentDraft[];
   childIds: number[];
   batches: BatchDraft[];
   reason: string;

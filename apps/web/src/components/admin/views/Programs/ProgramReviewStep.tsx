@@ -16,6 +16,9 @@ export function ProgramReviewStep({ state, setState, tags, definitions }: Progra
 
   const activeComponents = state.components.filter((c) => c.isEnabled);
   const dependencyIssues = validateComponentDependencies(state, definitions);
+  const invalidInstallmentComponents = state.installments.length > 0
+    ? activeComponents.filter((component) => Number(component.configuration?.installment_term ?? 1) > state.installments.length)
+    : [];
 
   return (
     <div className="grid gap-6">
@@ -36,6 +39,13 @@ export function ProgramReviewStep({ state, setState, tags, definitions }: Progra
         </div>
       )}
 
+      {invalidInstallmentComponents.length > 0 && (
+        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+          Akses cicilan komponen melebihi jumlah termin yang tersedia. Kembali ke langkah Komponen dan pilih termin yang valid untuk:{' '}
+          {invalidInstallmentComponents.map((component) => component.label || definitions.find((definition) => definition.id === component.componentDefinitionId)?.name || 'Komponen').join(', ')}.
+        </div>
+      )}
+
       <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3.5 rounded-xl border border-border bg-card p-5 text-sm">
         <dt className="text-muted-foreground">Program</dt>
         <dd className="font-semibold text-foreground">{state.name || 'Belum diisi'}</dd>
@@ -49,6 +59,11 @@ export function ProgramReviewStep({ state, setState, tags, definitions }: Progra
 
         <dt className="text-muted-foreground">Harga Dasar</dt>
         <dd className="font-semibold text-foreground">Rp {Number(state.basePrice || 0).toLocaleString('id-ID')}</dd>
+
+        <dt className="text-muted-foreground">Rencana Cicilan</dt>
+        <dd className="font-medium text-foreground">
+          {state.installments.length === 0 ? 'Pembayaran penuh saja' : `${state.installments.length} termin`}
+        </dd>
 
         <dt className="text-muted-foreground">Tag Terpilih</dt>
         <dd className="font-medium text-foreground">

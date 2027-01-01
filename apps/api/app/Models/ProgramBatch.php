@@ -61,6 +61,11 @@ class ProgramBatch extends Model
         return $this->hasMany(ProgramAccess::class);
     }
 
+    public function installmentOverrides(): HasMany
+    {
+        return $this->hasMany(ProgramBatchInstallmentOverride::class);
+    }
+
     public function participantRule(): HasOne
     {
         return $this->hasOne(ParticipantRule::class);

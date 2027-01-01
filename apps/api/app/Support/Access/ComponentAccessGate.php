@@ -3,6 +3,7 @@
 namespace App\Support\Access;
 
 use App\Enums\AccessStatus;
+use App\Models\EnrollmentInstallmentTracker;
 use App\Models\ProgramAccess;
 use App\Models\ProgramComponent;
 use App\Models\User;
@@ -10,7 +11,7 @@ use Illuminate\Support\Collection;
 
 class ComponentAccessGate
 {
-    public function allows(User $user, ProgramAccess $access, string $componentCode): bool
+    public function allows(User $user, ProgramAccess $access, string $componentCode, ?int $programComponentId = null): bool
     {
         if ($access->user_id !== $user->id
             || ! $this->isUsable($access)
@@ -18,13 +19,13 @@ class ComponentAccessGate
             return false;
         }
 
-        return $this->hasAvailableComponent($access, $componentCode);
+        return $this->hasAvailableComponent($access, $componentCode, $programComponentId);
     }
 
-    public function allowsRead(User $user, ProgramAccess $access, string $componentCode): bool
+    public function allowsRead(User $user, ProgramAccess $access, string $componentCode, ?int $programComponentId = null): bool
     {
         if ($access->status === AccessStatus::Active) {
-            return $this->allows($user, $access, $componentCode);
+            return $this->allows($user, $access, $componentCode, $programComponentId);
         }
 
         if ($access->user_id !== $user->id
@@ -33,7 +34,7 @@ class ComponentAccessGate
             return false;
         }
 
-        return $this->hasAvailableComponent($access, $componentCode);
+        return $this->hasAvailableComponent($access, $componentCode, $programComponentId);
     }
 
     /**
@@ -59,18 +60,46 @@ class ComponentAccessGate
         return $components->filter(fn (ProgramComponent $component): bool => $component->is_enabled
             && $component->definition !== null
             && ! $component->definition->trashed()
-            && $component->definition->is_available)->values();
+            && $component->definition->is_available
+            && $this->isEntitledToComponent($access, $component))->values();
     }
 
-    private function hasAvailableComponent(ProgramAccess $access, string $componentCode): bool
-    {
-        return ProgramComponent::query()
+    private function hasAvailableComponent(
+        ProgramAccess $access,
+        string $componentCode,
+        ?int $programComponentId = null,
+    ): bool {
+        $components = ProgramComponent::query()
             ->where('program_id', $access->program_id)
             ->where('is_enabled', true)
+            ->when($programComponentId !== null, fn ($query) => $query->whereKey($programComponentId))
             ->whereHas('definition', fn ($query) => $query
                 ->where('code', $componentCode)
                 ->where('is_available', true))
-            ->exists();
+            ->with('definition')
+            ->get();
+
+        return $components->contains(fn (ProgramComponent $component): bool => $this->isEntitledToComponent($access, $component));
+    }
+
+    private function isEntitledToComponent(ProgramAccess $access, ProgramComponent $component): bool
+    {
+        $componentTerms = $access->metadata['installment_component_terms'] ?? null;
+        if (! is_array($componentTerms)) {
+            return true;
+        }
+
+        $requiredTerm = max(1, (int) ($componentTerms[(string) $component->id] ?? 1));
+        $trackers = $access->relationLoaded('installmentTrackers')
+            ? $access->installmentTrackers->where('row_status', 1)
+            : $access->installmentTrackers()->active()->with('installment')->get();
+
+        return $trackers->contains(function (EnrollmentInstallmentTracker $tracker) use ($requiredTerm): bool {
+            $termNumber = $tracker->term_number_snapshot ?? $tracker->installment?->term_number;
+
+            return (int) $termNumber === $requiredTerm
+                && in_array($tracker->status, ['paid', 'bypassed'], true);
+        });
     }
 
     private function hasValidParentChain(User $user, ProgramAccess $access, bool $allowCompleted): bool
