@@ -5,6 +5,7 @@ namespace App\Domain\CBT;
 use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
 use App\Models\ExamPackage;
+use App\Models\ExamSession;
 use App\Models\ExamSessionToken;
 use App\Models\ProctorLog;
 use Illuminate\Http\JsonResponse;
@@ -105,6 +106,23 @@ class LiveProctorController extends Controller
             'ttl_minutes' => 'nullable|integer|min:5|max:180',
         ]);
 
+        $package = ExamPackage::query()->findOrFail($validated['package_id']);
+        $session = isset($validated['session_id'])
+            ? ExamSession::query()->findOrFail($validated['session_id'])
+            : null;
+        if (
+            $session
+            && (
+                (int) $session->package_id !== (int) $package->id
+                || ! $this->sameBranch($session->branch_id, $package->branch_id)
+            )
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The exam session must use the selected package from the same branch.',
+            ], 422);
+        }
+
         $ttlMinutes = $validated['ttl_minutes'] ?? 30;
         $expiresAt = now()->addMinutes($ttlMinutes);
 
@@ -118,6 +136,7 @@ class LiveProctorController extends Controller
         $tokenCode = strtoupper(Str::random(6));
 
         $token = ExamSessionToken::create([
+            'branch_id' => $package->branch_id,
             'package_id' => $validated['package_id'],
             'session_id' => $validated['session_id'] ?? null,
             'token_code' => $tokenCode,
@@ -286,6 +305,10 @@ class LiveProctorController extends Controller
         $query = ProctorLog::with(['user:id,name,email', 'attempt.session.package:id,name'])
             ->where('row_status', 1);
 
+        if (! $request->user()->hasRole(['superadmin', 'super_admin', 'direktur'])) {
+            $query->whereHas('attempt');
+        }
+
         if ($request->filled('severity') && $request->query('severity') !== 'all') {
             $query->where('severity', $request->query('severity'));
         }
@@ -303,5 +326,14 @@ class LiveProctorController extends Controller
                 'total' => $incidents->total(),
             ],
         ]);
+    }
+
+    private function sameBranch(mixed $firstBranchId, mixed $secondBranchId): bool
+    {
+        if ($firstBranchId === null || $secondBranchId === null) {
+            return $firstBranchId === null && $secondBranchId === null;
+        }
+
+        return (int) $firstBranchId === (int) $secondBranchId;
     }
 }

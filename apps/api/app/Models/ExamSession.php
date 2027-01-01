@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\UserStamps;
+use App\Traits\HasBranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,9 +11,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExamSession extends Model
 {
-    use HasFactory, UserStamps;
+    use HasBranchScope, HasFactory, UserStamps;
 
     protected $fillable = [
+        'branch_id',
         'package_id',
         'user_id',
         'program_access_id',

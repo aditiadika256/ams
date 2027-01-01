@@ -10,7 +10,8 @@ class ProgramComponentsUpdateRequest extends BaseFormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->checkPermissionTo('program-component.manage', 'web') ?? false;
+        return ($this->user()?->checkPermissionTo('program-component.manage', 'web') ?? false)
+            && ($this->user()?->can('branchAccess', $this->route('program')) ?? false);
     }
 
     public function rules(): array

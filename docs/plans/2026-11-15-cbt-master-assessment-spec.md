@@ -1,6 +1,6 @@
 # Master Assessment & CBT Engine (Layers 1, 2, 4) Technical Specification & Implementation Plan
 
-> **Standard Compliance**: Sesuai dengan [standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md), seluruh tabel data wajib memiliki kolom audit trail (`row_status`, `created_at`, `created_by`, `updated_at`, `updated_by`) menggunakan trait `App\Traits\UserStamps`, seluruh controller menyertakan anotasi OpenAPI / Swagger, serta dokumentasi teknis lengkap di `docs/api/`, `docs/user-guide/`, dan `docs/dev-guide/`.
+> **Standard Compliance**: Sesuai dengan [standard-code.md](../../.agent/rules/standard-code.md), seluruh tabel data wajib memiliki kolom audit trail (`row_status`, `created_at`, `created_by`, `updated_at`, `updated_by`) menggunakan trait `App\Traits\UserStamps`, seluruh controller menyertakan anotasi OpenAPI / Swagger, serta dokumentasi teknis lengkap di `docs/api/`, `docs/user-guide/`, dan `docs/dev-guide/`.
 
 **Goal:** Membangun ekosistem backend end-to-end Master Assessment & CBT Engine (Layer 1, Layer 2, dan Layer 4) yang mencakup siklus review bank soal & gamifikasi poin mentor, kontrol pengiriman ujian mandiri (self-paced) vs serentak (scheduled), manajemen sesi ruang ujian (*ExamRoomSession*) dengan penugasan pengawas (*Proctor*), roster peserta hybrid dengan validasi token dinamis, ekspor pelaporan dual-format (CSV streaming & Printable HTML), serta engine psikometrik IRT dengan kebijakan anulir soal fleksibel (*exclude* vs *bonus credit*).
 

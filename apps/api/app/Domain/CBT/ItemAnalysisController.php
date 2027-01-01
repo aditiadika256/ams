@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -266,6 +267,8 @@ class ItemAnalysisController extends Controller
     )]
     public function dropQuestion(Request $request, $packageId): JsonResponse
     {
+        $package = ExamPackage::query()->findOrFail($packageId);
+
         $validated = $request->validate([
             'question_id' => 'required|exists:questions,id',
             'drop_policy' => 'nullable|string|in:exclude,bonus_credit',
@@ -276,6 +279,14 @@ class ItemAnalysisController extends Controller
         $dropPolicy = $validated['drop_policy'] ?? 'exclude';
         $reason = $validated['reason'] ?? 'Anulir butir soal cacat psikometrik';
         $question = Question::findOrFail($questionId);
+        if (! $package->sections()
+            ->whereHas('questions', fn ($query) => $query->whereKey($questionId))
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'question_id' => 'The selected question is not part of this assessment package.',
+            ]);
+        }
+
         $questionWeight = (float) ($question->score_weight ?? 1.0);
         $affectedAttempts = 0;
 

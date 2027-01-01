@@ -25,9 +25,11 @@ Prefix: `/api/v1/finance/orders`
 
 | Method | Path | Permission | Deskripsi |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/finance/orders` | `finance-order.view \| finance-order.manage \| view_finance_analytics` | Daftar order pembelian program seluruh siswa (`?status=pending\|paid\|failed\|expired&search=...&per_page=15`) |
+| `GET` | `/api/v1/finance/orders` | `finance-order.view \| finance-order.manage \| view_finance_analytics` | Daftar order pembelian program seluruh siswa (`?status=pending\|paid\|refund_requested\|refunded\|failed\|expired&search=...&per_page=15`) |
 | `POST` | `/api/v1/finance/orders/{id}/confirm` | `finance-order.manage \| finance-transaction.approve` | Konfirmasi pembayaran order tertunda secara atomik (`ConfirmPaidOrder`), mengubah status menjadi `paid`, mencatat `paid_at`, memberi cashback poin, dan mengaktifkan `ProgramAccess` siswa |
-| `PATCH` | `/api/v1/finance/orders/{id}/status` | `finance-order.manage` | Ubah status order belum lunas (`pending \| failed \| expired`). Ditolak dengan `422` apabila order sudah `paid` |
+| `PATCH` | `/api/v1/finance/orders/{id}/status` | `finance-order.manage` | Ubah status order belum lunas (`pending \| failed \| expired`). Order lunas atau dalam proses/tercatat refund ditolak dengan `422`; race perubahan status menghasilkan `409` |
+
+`refund_requested` hanya mencatat pengajuan: belum ada pengembalian dana dan akses program tetap aktif selama ditinjau. Approval/rejection transaksi pembayaran yang bertentangan dengan state order ditolak dengan `409` tanpa mengubah order atau mengkredit wallet. Untuk data lama berstatus `refunded`, status itu sendiri belum membuktikan dana telah kembali dan perlu rekonsiliasi keuangan.
 
 ---
 

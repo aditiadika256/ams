@@ -41,11 +41,15 @@ class MediaAssetController extends Controller
             abort(403);
         }
 
+        abort_unless($user->can('branchAccess', $program), 404);
+
         $isSuper = $user->hasRole(['superadmin', 'super_admin', 'direktur'])
             || $user->hasRole('superadmin', 'web')
             || $user->hasRole('superadmin', 'sanctum');
 
-        if (! $isSuper && ! $user->can('program.view') && ! $user->can('media-asset.upload')) {
+        if (! $isSuper
+            && ! $user->checkPermissionTo('program.view', 'web')
+            && ! $user->checkPermissionTo('media-asset.upload', 'web')) {
             abort(403);
         }
 
@@ -93,6 +97,8 @@ class MediaAssetController extends Controller
         Program $program,
         StoreMediaAsset $action,
     ): JsonResponse {
+        abort_unless($request->user()->can('branchAccess', $program), 404);
+
         $asset = $action->handle(
             $program,
             $request->file('file'),
@@ -129,6 +135,7 @@ class MediaAssetController extends Controller
         MediaAsset $mediaAsset,
         DeleteMediaAsset $action,
     ): JsonResponse {
+        abort_unless($request->user()->can('branchAccess', $program), 404);
         if ($mediaAsset->program_id !== $program->id) {
             abort(404);
         }
@@ -173,11 +180,22 @@ class MediaAssetController extends Controller
             || $user->hasRole('superadmin', 'web')
             || $user->hasRole('superadmin', 'sanctum');
 
-        if (! $isSuper && ! $user->can('program.view') && ! $user->can('media-asset.upload') && ! $user->can('component-definition.view')) {
+        if (! $isSuper
+            && ! $user->checkPermissionTo('program.view', 'web')
+            && ! $user->checkPermissionTo('media-asset.upload', 'web')
+            && ! $user->checkPermissionTo('component-definition.view', 'web')) {
             abort(403);
         }
 
         $query = MediaAsset::query()->with(['program:id,name,slug', 'uploader:id,name']);
+        if (! $isSuper) {
+            $query->whereHas(
+                'program.batches',
+                fn ($batches) => $batches
+                    ->withoutGlobalScopes()
+                    ->where('branch_id', $user->branch_id ?? 0)
+            );
+        }
 
         if ($search = trim((string) $request->input('search'))) {
             $likeOp = config('database.default') === 'pgsql' ? 'ilike' : 'like';
@@ -281,7 +299,10 @@ class MediaAssetController extends Controller
     ): JsonResponse {
         $program = null;
         if ($programId = $request->input('program_id')) {
-            $program = Program::query()->find($programId);
+            $program = Program::query()->findOrFail($programId);
+            abort_unless($request->user()->can('branchAccess', $program), 404);
+        } elseif (! $this->isGlobalOperator($request->user())) {
+            abort(403);
         }
 
         $asset = $action->handle(
@@ -318,8 +339,22 @@ class MediaAssetController extends Controller
         MediaAsset $mediaAsset,
         DeleteMediaAsset $action,
     ): JsonResponse {
+        if ($mediaAsset->program_id === null) {
+            abort_unless($this->isGlobalOperator($request->user()), 404);
+        } else {
+            $program = Program::query()->findOrFail($mediaAsset->program_id);
+            abort_unless($request->user()->can('branchAccess', $program), 404);
+        }
+
         $action->handle($mediaAsset, $request->user(), $request->validated('reason'));
 
         return $this->noContentResponse();
+    }
+
+    private function isGlobalOperator(\App\Models\User $user): bool
+    {
+        return $user->hasRole(['superadmin', 'super_admin', 'direktur'])
+            || $user->hasRole('superadmin', 'web')
+            || $user->hasRole('superadmin', 'sanctum');
     }
 }

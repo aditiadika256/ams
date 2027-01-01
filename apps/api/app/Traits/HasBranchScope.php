@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Models\Branch;
 use App\Scopes\BranchScope;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 
@@ -13,9 +14,22 @@ trait HasBranchScope
     {
         static::addGlobalScope(new BranchScope);
 
-        static::creating(function ($model) {
-            if (! $model->branch_id && Auth::check() && Auth::user()->branch_id) {
-                $model->branch_id = Auth::user()->branch_id;
+        static::saving(function ($model) {
+            if (! Auth::check()) {
+                return;
+            }
+
+            $user = Auth::user();
+            if ($user->hasRole(['superadmin', 'super_admin', 'direktur'])) {
+                return;
+            }
+
+            if (! $model->exists && $model->branch_id === null && $user->branch_id) {
+                $model->branch_id = $user->branch_id;
+            }
+
+            if ((int) $model->branch_id !== (int) $user->branch_id) {
+                throw new AuthorizationException('You may only assign records to your own branch.');
             }
         });
     }

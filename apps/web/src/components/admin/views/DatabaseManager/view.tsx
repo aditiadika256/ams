@@ -6,14 +6,12 @@ import {
   Server,
   Zap,
   RotateCw,
-  HardDrive,
   RefreshCw,
   CheckCircle2,
   Clock,
   ShieldCheck,
   AlertTriangle,
   Play,
-  FileCheck,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -39,7 +37,7 @@ interface MaintenanceLog {
 }
 
 export default function DatabaseManagerView() {
-  const [engine, setEngine] = useState('PostgreSQL (Cloud Aiven)');
+  const [engine, setEngine] = useState('Database');
   const [tables, setTables] = useState<TableStat[]>([]);
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -50,7 +48,7 @@ export default function DatabaseManagerView() {
     try {
       const res = await apiService.databaseManager.getMetrics();
       if (res?.data) {
-        setEngine(res.data.engine || 'PostgreSQL');
+        setEngine(res.data.engine || 'Database');
         setTables(res.data.tables || []);
         setLogs(res.data.recent_logs || []);
       }
@@ -69,10 +67,13 @@ export default function DatabaseManagerView() {
     setIsExecutingAction(action);
     try {
       const res = await apiService.databaseManager.executeAction(action);
-      alert(res?.message || 'Aksi pemeliharaan database berhasil dijalankan!');
+      if (!res?.success) {
+        throw new Error(res?.message || 'Aksi pemeliharaan database gagal dijalankan.');
+      }
+      alert(res.message || 'Aksi pemeliharaan database berhasil dijalankan!');
       await fetchMetrics();
     } catch (err: any) {
-      alert(err.message || 'Gagal menjalankan aksi pemeliharaan database');
+      alert(err.response?.data?.message || err.message || 'Gagal menjalankan aksi pemeliharaan database');
     } finally {
       setIsExecutingAction(null);
     }
@@ -91,11 +92,11 @@ export default function DatabaseManagerView() {
               <h1 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
                 Database Manager & Maintenance
                 <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-[10px]">
-                  PostgreSQL Cloud
+                  {engine}
                 </Badge>
               </h1>
               <p className="text-xs text-muted-foreground">
-                Inspeksi kesehatan tabel basis data, pembersihan cache usang, dan pencadangan snapshot
+                Inspeksi kesehatan tabel basis data dan pembersihan cache aplikasi
               </p>
             </div>
           </div>
@@ -119,7 +120,7 @@ export default function DatabaseManagerView() {
             <Zap className="size-4 text-primary" /> Pemeliharaan Rutin Server
           </div>
           <div className="text-[11px] text-muted-foreground">
-            Jalankan pembersihan berkala untuk mengoptimalkan latensi kueri database
+            Bersihkan cache aplikasi yang sudah usang
           </div>
         </div>
 
@@ -135,37 +136,6 @@ export default function DatabaseManagerView() {
             Bersihkan Cache
           </Button>
 
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => handleAction('reindex_transactions')}
-            disabled={isExecutingAction !== null}
-            className="text-xs h-8 bg-card hover:bg-card border-border"
-          >
-            <Zap className={`size-3 mr-1.5 ${isExecutingAction === 'reindex_transactions' ? 'animate-spin' : ''}`} />
-            Re-indeks Transaksi
-          </Button>
-
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => handleAction('vacuum_analyze')}
-            disabled={isExecutingAction !== null}
-            className="text-xs h-8 bg-card hover:bg-card border-border"
-          >
-            <HardDrive className={`size-3 mr-1.5 ${isExecutingAction === 'vacuum_analyze' ? 'animate-spin' : ''}`} />
-            Vacuum Analyze
-          </Button>
-
-          <Button
-            size="sm"
-            onClick={() => handleAction('backup_snapshot')}
-            disabled={isExecutingAction !== null}
-            className="text-xs h-8 bg-primary/90 hover:bg-primary text-primary-foreground"
-          >
-            <FileCheck className="size-3 mr-1.5" />
-            Buat Snapshot Backup
-          </Button>
         </div>
       </div>
 

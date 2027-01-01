@@ -9,13 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   User,
   Mail,
   Phone,
-  Building2,
   Calendar,
   Hash,
   Camera,
@@ -28,7 +26,6 @@ import {
   Clock,
   Sparkles,
 } from 'lucide-react';
-import { BranchItem } from '@/types/auth';
 import OtpVerificationModal from './OtpVerificationModal';
 
 export default function StudentProfileCard() {
@@ -37,42 +34,17 @@ export default function StudentProfileCard() {
 
   // States
   const [name, setName] = useState(user?.name || '');
-  const [branchId, setBranchId] = useState<string>(user?.branch_id ? String(user.branch_id) : '');
-  const [branches, setBranches] = useState<BranchItem[]>([]);
-  const [loadingBranches, setLoadingBranches] = useState(false);
   const [savingName, setSavingName] = useState(false);
-  const [savingBranch, setSavingBranch] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // OTP Modal states
   const [otpModalOpen, setOtpModalOpen] = useState(false);
   const [otpType, setOtpType] = useState<'email' | 'whatsapp'>('email');
 
-  // Load branches
-  useEffect(() => {
-    async function loadBranches() {
-      try {
-        setLoadingBranches(true);
-        const res = await apiClient.auth.getBranches();
-        if (res.data) {
-          setBranches(res.data);
-        }
-      } catch (err) {
-        console.error('Failed to load branches', err);
-      } finally {
-        setLoadingBranches(false);
-      }
-    }
-    loadBranches();
-  }, []);
-
   // Sync state with user
   useEffect(() => {
     if (user) {
       setName(user.name || '');
-      if (user.branch_id) {
-        setBranchId(String(user.branch_id));
-      }
     }
   }, [user]);
 
@@ -115,21 +87,6 @@ export default function StudentProfileCard() {
       alertActions.error('Gagal Menyimpan Nama', err?.response?.data?.message || 'Terjadi kesalahan.');
     } finally {
       setSavingName(false);
-    }
-  };
-
-  // Save Branch
-  const handleBranchChange = async (val: string) => {
-    setBranchId(val);
-    try {
-      setSavingBranch(true);
-      await apiClient.auth.updateProfile({ branch_id: Number(val) });
-      alertActions.success('Cabang Diperbarui', 'Pilihan cabang belajar Anda berhasil disimpan.');
-      await fetchUser();
-    } catch (err: any) {
-      alertActions.error('Gagal Mengubah Cabang', err?.response?.data?.message || 'Gagal mengubah cabang.');
-    } finally {
-      setSavingBranch(false);
     }
   };
 
@@ -337,45 +294,22 @@ export default function StudentProfileCard() {
               </p>
             </div>
 
-            {/* Field 4: Branch (Editable Dropdown) */}
+            {/* Field 4: Branch (Read-only) */}
             <div className="space-y-1.5 md:col-span-2">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold flex items-center gap-1.5">
-                  <Building2 className="size-3.5 text-primary" />
+                  <Lock className="size-3.5 text-muted-foreground" />
                   Branch (Cabang Belajar)
                 </Label>
-                <span className="text-[11px] text-primary font-medium flex items-center gap-1">
-                  <Edit3 className="size-3" /> Dapat Diedit
-                </span>
+                <Badge variant="secondary" className="text-[10px] gap-1 py-0.5 rounded-md font-mono bg-muted text-muted-foreground">
+                  Tetap (Read-Only)
+                </Badge>
               </div>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <div className="flex-1">
-                  <Select
-                    value={branchId}
-                    onValueChange={handleBranchChange}
-                    disabled={loadingBranches || savingBranch}
-                  >
-                    <SelectTrigger className="h-10 text-sm rounded-xl">
-                      <SelectValue placeholder={loadingBranches ? 'Memuat cabang...' : 'Pilih cabang belajar'} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {branches.map((b) => (
-                        <SelectItem key={b.id} value={String(b.id)}>
-                          {b.name} {b.code ? `(${b.code})` : ''}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {savingBranch && (
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground px-2">
-                    <Loader2 className="size-3.5 animate-spin text-primary" />
-                    <span>Menyimpan cabang...</span>
-                  </div>
-                )}
+              <div className="flex items-center h-10 px-3.5 bg-muted rounded-xl border border-border text-sm font-semibold text-foreground">
+                {user?.branch?.name ?? (user?.branch_id ? `Cabang #${user.branch_id}` : 'Belum ditetapkan')}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Pilih cabang Arkanin terdekat tempat Anda mengikuti kelas tatap muka atau pembinaan tryout.
+                Perubahan cabang hanya dapat dilakukan oleh administrator.
               </p>
             </div>
 

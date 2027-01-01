@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Store\StoreController;
+use App\Domain\Sales\OrderController;
 use App\Enums\WalletType;
 use App\Models\PointWallet;
 use App\Models\Order;
@@ -124,6 +125,27 @@ it('debits a wallet once for concurrent attempts to pay the same order', functio
             ->where('reference_type', Order::class)
             ->where('reference_id', (string) $order->id)
             ->count())->toBe(1);
+});
+
+it('allows only one concurrent refund of a paid program order', function (): void {
+    $user = User::factory()->create(['email' => "{$this->marker}-program-refund@example.test"]);
+    $order = Order::query()->create([
+        'user_id' => $user->id,
+        'status' => 'paid',
+        'total' => '1000.00',
+    ]);
+    $connection = config('database.connections.pgsql');
+
+    $results = Concurrency::driver('process')->run([
+        StoreFinanceConcurrencyProbe::refundProgramOrder($user->id, $order->id, $connection),
+        StoreFinanceConcurrencyProbe::refundProgramOrder($user->id, $order->id, $connection),
+    ]);
+
+    expect(collect($results)->where('status', 200))->toHaveCount(1)
+        ->and(collect($results)->where('status', 409))->toHaveCount(1)
+        ->and($order->fresh()->status)->toBe('refund_requested')
+        ->and($order->fresh()->meta['refund_requested_at'])->not->toBeNull()
+        ->and($order->fresh()->meta['refund_reason'])->toBe('Concurrent refund test');
 });
 
 it('restocks a refunded store order only once under concurrent requests', function (): void {

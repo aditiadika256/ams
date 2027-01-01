@@ -8,12 +8,16 @@ use App\Models\ExamRoomParticipant;
 use App\Models\ExamRoomSession;
 use App\Models\PhysicalRoom;
 use App\Models\ProgramAccess;
+use App\Models\ProgramBatch;
 use App\Models\SessionProctorAssignment;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -55,15 +59,22 @@ class AssessmentSessionController extends Controller
                 'batch:id,name',
                 'branch:id,name,code',
                 'physicalRoom:id,room_name,room_number,capacity',
-                'proctorAssignments.user:id,name,email',
+                'proctorAssignments.user:id,name,email,branch_id',
             ])
-            ->withCount('participants');
+            ->withCount(['participants' => fn (Builder $participants) => $participants
+                ->active()
+                ->whereHas('user', fn (Builder $user) => $user->where(function (Builder $branch) {
+                    $branch->whereColumn('users.branch_id', 'exam_room_sessions.branch_id')
+                        ->orWhere(fn (Builder $unassigned) => $unassigned
+                            ->whereNull('users.branch_id')
+                            ->whereNull('exam_room_sessions.branch_id'));
+                }))]);
 
         if ($request->filled('search')) {
             $search = $request->query('search');
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'ilike', "%{$search}%")
-                  ->orWhere('session_token', 'ilike', "%{$search}%");
+                    ->orWhere('session_token', 'ilike', "%{$search}%");
             });
         }
 
@@ -85,6 +96,7 @@ class AssessmentSessionController extends Controller
 
         $perPage = (int) $request->query('per_page', 15);
         $sessions = $query->orderByDesc('session_date')->orderByDesc('start_time')->paginate($perPage);
+        $sessions->getCollection()->each(fn (ExamRoomSession $session) => $this->filterSessionProctors($session));
 
         return response()->json([
             'success' => true,
@@ -153,6 +165,9 @@ class AssessmentSessionController extends Controller
             'late_entry_limit_minutes' => 'nullable|integer|min:0|max:120',
         ]);
 
+        $package = ExamPackage::query()->findOrFail($validated['exam_package_id']);
+        $validated['branch_id'] = $this->resolveSessionBranch($validated, $request->user(), $package->branch_id);
+
         if (! empty($validated['physical_room_id'])) {
             $room = PhysicalRoom::find($validated['physical_room_id']);
             if ($room && isset($validated['max_capacity']) && $validated['max_capacity'] > $room->capacity) {
@@ -175,6 +190,45 @@ class AssessmentSessionController extends Controller
             'message' => 'Assessment session created successfully',
             'data' => $session->load(['package', 'branch', 'physicalRoom']),
         ], 201);
+    }
+
+    private function resolveSessionBranch(array $validated, User $user, ?int $packageBranchId): ?int
+    {
+        $branchIds = [$packageBranchId];
+        if (array_key_exists('branch_id', $validated)) {
+            $branchIds[] = $validated['branch_id'];
+        }
+        if (isset($validated['batch_id'])) {
+            $batch = ProgramBatch::withoutGlobalScopes()->findOrFail($validated['batch_id']);
+            $branchIds[] = $batch->branch_id;
+            if (isset($validated['program_id']) && (int) $validated['program_id'] !== (int) $batch->program_id) {
+                throw ValidationException::withMessages([
+                    'batch_id' => 'The selected batch does not belong to the selected program.',
+                ]);
+            }
+        }
+        if (isset($validated['physical_room_id'])) {
+            $branchIds[] = PhysicalRoom::query()->findOrFail($validated['physical_room_id'])->branch_id;
+        }
+        $branchIds = array_values(array_unique($branchIds, SORT_REGULAR));
+        $userBranchId = $user->branch_id === null ? null : (int) $user->branch_id;
+
+        if (
+            ! $user->hasRole(['superadmin', 'super_admin', 'direktur'])
+            && collect($branchIds)->contains(fn ($branchId) => ! $this->sameBranch($branchId, $userBranchId))
+        ) {
+            throw new AuthorizationException('You may only create sessions for your own branch.');
+        }
+
+        if (count($branchIds) > 1) {
+            throw ValidationException::withMessages([
+                'branch_id' => 'Cabang sesi, batch, dan ruangan harus sama.',
+            ]);
+        }
+
+        $branchId = $branchIds[0] ?? $userBranchId;
+
+        return $branchId === null ? null : (int) $branchId;
     }
 
     /**
@@ -203,10 +257,18 @@ class AssessmentSessionController extends Controller
                 'batch',
                 'branch',
                 'physicalRoom',
-                'proctorAssignments.user:id,name,email',
+                'proctorAssignments.user:id,name,email,branch_id',
             ])
-            ->withCount('participants')
+            ->withCount(['participants' => fn (Builder $participants) => $participants
+                ->active()
+                ->whereHas('user', fn (Builder $user) => $user->where(function (Builder $branch) {
+                    $branch->whereColumn('users.branch_id', 'exam_room_sessions.branch_id')
+                        ->orWhere(fn (Builder $unassigned) => $unassigned
+                            ->whereNull('users.branch_id')
+                            ->whereNull('exam_room_sessions.branch_id'));
+                }))])
             ->findOrFail($id);
+        $this->filterSessionProctors($session);
 
         return response()->json([
             'success' => true,
@@ -326,6 +388,12 @@ class AssessmentSessionController extends Controller
             'role' => 'nullable|string|in:chief_proctor,assistant_proctor,technical_support',
             'assigned_notes' => 'nullable|string',
         ]);
+        $proctor = User::query()->findOrFail($validated['user_id']);
+        if (! $this->sameBranch($proctor->branch_id, $session->branch_id)) {
+            throw ValidationException::withMessages([
+                'user_id' => 'The proctor must belong to the assessment session branch.',
+            ]);
+        }
 
         $assignment = SessionProctorAssignment::updateOrCreate(
             ['exam_room_session_id' => $session->id, 'user_id' => $validated['user_id']],
@@ -357,8 +425,8 @@ class AssessmentSessionController extends Controller
     )]
     public function removeProctor(int $id, int $assignmentId): JsonResponse
     {
-        $assignment = SessionProctorAssignment::where('exam_room_session_id', $id)
-            ->findOrFail($assignmentId);
+        $session = ExamRoomSession::query()->active()->findOrFail($id);
+        $assignment = $session->proctorAssignments()->findOrFail($assignmentId);
 
         $assignment->delete();
 
@@ -404,44 +472,98 @@ class AssessmentSessionController extends Controller
             'user_ids.*' => 'integer|exists:users,id',
         ]);
 
-        $enrolledUserIds = collect();
+        $programId = $validated['program_id'] ?? $session->program_id;
+        $batchId = $validated['batch_id'] ?? $session->batch_id;
 
-        if (! empty($validated['user_ids'])) {
-            $enrolledUserIds = collect($validated['user_ids']);
-        } elseif (! empty($validated['program_id']) || ! empty($session->program_id)) {
-            $progId = $validated['program_id'] ?? $session->program_id;
-            $enrolledUserIds = ProgramAccess::where('program_id', $progId)
-                ->where('status', 'ACTIVE')
-                ->pluck('user_id');
+        if ($session->program_id && $programId !== $session->program_id) {
+            throw ValidationException::withMessages([
+                'program_id' => 'The roster program must match the assessment session program.',
+            ]);
+        }
+        if ($session->batch_id && $batchId !== $session->batch_id) {
+            throw ValidationException::withMessages([
+                'batch_id' => 'The roster batch must match the assessment session batch.',
+            ]);
         }
 
-        $enrolledUserIds = $enrolledUserIds->unique();
+        if ($batchId) {
+            $batch = ProgramBatch::withoutGlobalScopes()->findOrFail($batchId);
+            if (! $this->sameBranch($batch->branch_id, $session->branch_id)) {
+                throw ValidationException::withMessages([
+                    'batch_id' => 'The selected batch must belong to the assessment session branch.',
+                ]);
+            }
+            if ($programId && (int) $batch->program_id !== (int) $programId) {
+                throw ValidationException::withMessages([
+                    'batch_id' => 'The selected batch does not belong to the selected program.',
+                ]);
+            }
+            $programId ??= (int) $batch->program_id;
+        }
+
+        $accesses = $programId
+            ? $this->activeProgramAccesses($session, (int) $programId, $batchId)->get()
+            : collect();
+        $enrolledUserIds = collect($validated['user_ids'] ?? []);
+
+        if ($enrolledUserIds->isEmpty() && $programId) {
+            $enrolledUserIds = $accesses->pluck('user_id');
+        }
+
+        $enrolledUserIds = $enrolledUserIds->map(fn ($id) => (int) $id)->unique()->values();
+        if ($programId) {
+            $eligibleUserIds = $accesses->pluck('user_id')->map(fn ($id) => (int) $id);
+            if ($enrolledUserIds->diff($eligibleUserIds)->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'user_ids' => 'All participants must have active access to the same branch, program, and batch.',
+                ]);
+            }
+        } elseif ($enrolledUserIds->isNotEmpty()) {
+            $participantBranches = User::query()
+                ->whereIn('id', $enrolledUserIds)
+                ->pluck('branch_id', 'id');
+            foreach ($enrolledUserIds as $userId) {
+                if (! $this->sameBranch($participantBranches->get($userId), $session->branch_id)) {
+                    throw ValidationException::withMessages([
+                        'user_ids' => 'All participants must belong to the assessment session branch.',
+                    ]);
+                }
+            }
+        }
+
+        if ($programId && ! $session->program_id) {
+            $session->program_id = $programId;
+        }
+        if ($batchId && ! $session->batch_id) {
+            $session->batch_id = $batchId;
+        }
+        if ($session->isDirty(['program_id', 'batch_id'])) {
+            $session->save();
+        }
+
+        $accessesByUserId = $accesses->keyBy('user_id');
         $rosteredCount = 0;
 
-        DB::transaction(function () use ($session, $enrolledUserIds, &$rosteredCount) {
+        DB::transaction(function () use ($session, $enrolledUserIds, $accessesByUserId, &$rosteredCount) {
             foreach ($enrolledUserIds as $index => $userId) {
                 // Check capacity
                 if ($session->participants()->count() >= $session->max_capacity) {
                     break;
                 }
 
-                $access = ProgramAccess::where('user_id', $userId)
-                    ->where('program_id', $session->program_id)
-                    ->first();
-
-                ExamRoomParticipant::firstOrCreate(
+                $participant = ExamRoomParticipant::firstOrCreate(
                     [
                         'exam_room_session_id' => $session->id,
                         'user_id' => $userId,
                     ],
                     [
-                        'program_access_id' => $access?->id,
+                        'program_access_id' => $accessesByUserId->get($userId)?->id,
                         'seat_number' => $session->delivery_type !== 'online' ? sprintf('MEJA-%03d', $index + 1) : null,
                         'attendance_status' => 'registered',
                         'row_status' => 1,
                     ]
                 );
-                $rosteredCount++;
+                $rosteredCount += (int) $participant->wasRecentlyCreated;
             }
 
             $session->update([
@@ -454,6 +576,44 @@ class AssessmentSessionController extends Controller
             'message' => "Successfully rostered {$rosteredCount} participants to session",
             'total_participants' => $session->fresh()->current_participants_count,
         ]);
+    }
+
+    private function activeProgramAccesses(ExamRoomSession $session, int $programId, ?int $batchId): Builder
+    {
+        return ProgramAccess::query()
+            ->where('program_id', $programId)
+            ->where('status', 'ACTIVE')
+            ->when($batchId, fn (Builder $query) => $query
+                ->where('program_batch_id', $batchId)
+                ->whereHas('batch', fn (Builder $batch) => $session->branch_id === null
+                    ? $batch->whereNull('branch_id')
+                    : $batch->where('branch_id', $session->branch_id)))
+            ->when(! $batchId && $session->branch_id !== null, fn (Builder $query) => $query->whereHas(
+                'batch',
+                fn (Builder $batch) => $batch->where('branch_id', $session->branch_id)
+            ))
+            ->when(! $batchId && $session->branch_id === null, fn (Builder $query) => $query->where(
+                fn (Builder $unassigned) => $unassigned
+                    ->whereNull('program_batch_id')
+                    ->orWhereHas('batch', fn (Builder $batch) => $batch->whereNull('branch_id'))
+            ));
+    }
+
+    private function sameBranch(mixed $firstBranchId, mixed $secondBranchId): bool
+    {
+        if ($firstBranchId === null || $secondBranchId === null) {
+            return $firstBranchId === null && $secondBranchId === null;
+        }
+
+        return (int) $firstBranchId === (int) $secondBranchId;
+    }
+
+    private function filterSessionProctors(ExamRoomSession $session): void
+    {
+        $session->setRelation('proctorAssignments', $session->proctorAssignments
+            ->filter(fn (SessionProctorAssignment $assignment) => $assignment->row_status === 1
+                && $this->sameBranch($assignment->user?->branch_id, $session->branch_id))
+            ->values());
     }
 
     /**
@@ -479,6 +639,8 @@ class AssessmentSessionController extends Controller
         $session = ExamRoomSession::query()->active()->findOrFail($id);
 
         $query = ExamRoomParticipant::where('exam_room_session_id', $session->id)
+            ->active()
+            ->forSessionBranch($session->branch_id)
             ->with(['user:id,name,email', 'programAccess:id,status']);
 
         if ($request->filled('attendance_status') && $request->query('attendance_status') !== 'all') {
@@ -571,6 +733,12 @@ class AssessmentSessionController extends Controller
     {
         $session = ExamRoomSession::query()->active()->findOrFail($id);
         $user = $request->user();
+        if (! $this->sameBranch($user->branch_id, $session->branch_id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You may only check in to a session in your own branch.',
+            ], 403);
+        }
 
         $validated = $request->validate([
             'token' => 'required|string',
@@ -590,9 +758,8 @@ class AssessmentSessionController extends Controller
         if (! $participant) {
             // Auto roster if user has active program access
             if ($session->program_id) {
-                $access = ProgramAccess::where('user_id', $user->id)
-                    ->where('program_id', $session->program_id)
-                    ->where('status', 'ACTIVE')
+                $access = $this->activeProgramAccesses($session, (int) $session->program_id, $session->batch_id)
+                    ->where('user_id', $user->id)
                     ->first();
 
                 if (! $access) {

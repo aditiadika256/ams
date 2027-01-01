@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\WalletType;
+use App\Models\Branch;
 use App\Models\ComponentDefinition;
 use App\Models\EnrollmentInstallmentTracker;
 use App\Models\Mentor;
@@ -301,7 +302,8 @@ it('returns per-program quotas and creates a wallet-backed booking from the work
 
 it('unlocks installment session quotas only after payment and lets authorized admins configure them', function (): void {
     $program = Program::factory()->published()->create();
-    $batch = ProgramBatch::factory()->for($program)->create();
+    $branch = Branch::create(['name' => 'Cabang Installment', 'code' => 'CINS', 'is_active' => true]);
+    $batch = ProgramBatch::factory()->for($program)->create(['branch_id' => $branch->id]);
     $access = ProgramAccess::factory()->active()->create([
         'user_id' => $this->student->id,
         'program_id' => $program->id,
@@ -350,7 +352,7 @@ it('unlocks installment session quotas only after payment and lets authorized ad
         'paid_at' => now(),
         'session_quota_unlock' => 2,
     ]);
-    $admin = User::factory()->create();
+    $admin = User::factory()->create(['branch_id' => $branch->id]);
     $admin->assignRole('admin_keuangan');
 
     Sanctum::actingAs($this->student);

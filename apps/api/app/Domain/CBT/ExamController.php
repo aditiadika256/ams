@@ -11,6 +11,7 @@ use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamPackage;
 use App\Models\ExamSession;
+use App\Models\ProgramBatch;
 use App\Models\ProgramAccess;
 use App\Models\Question;
 use App\Models\User;
@@ -188,7 +189,16 @@ class ExamController extends Controller
         $access = ProgramAccess::query()
             ->forUser($user->id)
             ->findOrFail($validated['program_access_id']);
+        $package = ExamPackage::query()->findOrFail($packageId);
         $this->assessmentAccess->authorize($user, $access, $packageId);
+        $accessBranchId = $access->program_batch_id
+            ? ProgramBatch::withoutGlobalScopes()->findOrFail($access->program_batch_id)->branch_id
+            : $user->branch_id;
+        abort_unless(
+            $user->hasRole(['superadmin', 'super_admin', 'direktur'])
+                || $this->sameBranch($package->branch_id, $accessBranchId),
+            403
+        );
 
         // Check for existing session
         $session = ExamSession::where('user_id', $user->id)
@@ -200,6 +210,7 @@ class ExamController extends Controller
         // If no session or last session is finished, create new one
         if (! $session || $session->status === 'finished' || $session->status === 'expired') {
             $session = ExamSession::create([
+                'branch_id' => $package->branch_id,
                 'user_id' => $user->id,
                 'package_id' => $packageId,
                 'program_access_id' => $access->id,
@@ -231,6 +242,7 @@ class ExamController extends Controller
 
         // Create new attempt
         $attempt = $session->attempts()->create([
+            'branch_id' => $session->branch_id,
             'started_at' => now(),
             'score_total' => 0,
         ]);
@@ -678,5 +690,14 @@ class ExamController extends Controller
             $attempt->session->package_id,
             $readOnly,
         );
+    }
+
+    private function sameBranch(mixed $firstBranchId, mixed $secondBranchId): bool
+    {
+        if ($firstBranchId === null || $secondBranchId === null) {
+            return $firstBranchId === null && $secondBranchId === null;
+        }
+
+        return (int) $firstBranchId === (int) $secondBranchId;
     }
 }

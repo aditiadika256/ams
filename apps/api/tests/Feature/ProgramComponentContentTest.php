@@ -9,12 +9,15 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 uses(LazilyRefreshDatabase::class);
 
 beforeEach(function (): void {
     $this->program = Program::factory()->create();
     $this->user = User::factory()->create();
+    $this->user->assignRole(Role::findOrCreate('superadmin', 'web'));
+    $this->user->assignRole(Role::findOrCreate('superadmin', 'sanctum'));
     foreach (['program-content.view', 'program-content.manage', 'program-content.publish', 'program-component.manage'] as $permission) {
         $this->user->givePermissionTo(Permission::findOrCreate($permission, 'web'));
     }

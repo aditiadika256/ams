@@ -1,7 +1,9 @@
 <?php
 
+use App\Models\Branch;
 use App\Models\ExamAttempt;
 use App\Models\ExamPackage;
+use App\Models\ExamRoomSession;
 use App\Models\ExamSession;
 use App\Models\Program;
 use App\Models\ProgramAccess;
@@ -200,4 +202,57 @@ it('denies cross-user access to exam attempts before answering or submitting', f
     ])->assertUnauthorized();
     $this->postJson("/api/v1/exams/{$attempt->id}/submit")->assertUnauthorized();
     $this->getJson("/api/v1/exams/{$attempt->id}/result")->assertUnauthorized();
+});
+
+it('isolates assessment room sessions by branch and prevents cross-branch assignment', function (): void {
+    $branchA = Branch::create(['name' => 'Cabang Assessment A', 'code' => 'CAA', 'is_active' => true]);
+    $branchB = Branch::create(['name' => 'Cabang Assessment B', 'code' => 'CAB', 'is_active' => true]);
+    $package = ExamPackage::query()->create([
+        'name' => 'Paket Branch Isolation',
+        'level' => 'umum',
+        'duration_minutes' => 60,
+        'branch_id' => $branchA->id,
+        'row_status' => 1,
+    ]);
+
+    $foreignSession = ExamRoomSession::withoutGlobalScopes()->create([
+        'exam_package_id' => $package->id,
+        'branch_id' => $branchB->id,
+        'title' => 'Sesi Cabang B',
+        'delivery_type' => 'online',
+        'session_date' => today(),
+        'start_time' => '09:00:00',
+        'end_time' => '10:00:00',
+        'duration_minutes' => 60,
+        'max_capacity' => 20,
+        'status' => 'scheduled',
+        'row_status' => 1,
+    ]);
+
+    $operator = User::factory()->create(['branch_id' => $branchA->id]);
+    $operator->givePermissionTo(Permission::findByName('monitor-session.view', 'web'));
+    $operator->givePermissionTo(Permission::findByName('monitor-session.manage', 'web'));
+    Sanctum::actingAs($operator);
+
+    $this->getJson('/api/v1/assessment/sessions')
+        ->assertOk()
+        ->assertJsonPath('meta.total', 0);
+
+    $this->getJson("/api/v1/assessment/sessions/{$foreignSession->id}")->assertNotFound();
+    $this->putJson("/api/v1/assessment/sessions/{$foreignSession->id}", [
+        'title' => 'Ubah Sesi Cabang Lain',
+    ])->assertNotFound();
+    $this->deleteJson("/api/v1/assessment/sessions/{$foreignSession->id}")->assertNotFound();
+    $this->getJson("/api/v1/assessment/sessions/{$foreignSession->id}/roster")->assertNotFound();
+    $this->postJson("/api/v1/assessment/sessions/{$foreignSession->id}/token/generate")->assertNotFound();
+
+    $this->postJson('/api/v1/assessment/sessions', [
+        'exam_package_id' => $package->id,
+        'branch_id' => $branchB->id,
+        'title' => 'Sesi Spoof Cabang',
+        'session_date' => today()->toDateString(),
+        'start_time' => '09:00:00',
+        'end_time' => '10:00:00',
+        'duration_minutes' => 60,
+    ])->assertForbidden();
 });

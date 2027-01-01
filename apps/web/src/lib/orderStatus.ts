@@ -1,4 +1,4 @@
-export type ProgramStatusKey = 'pending' | 'paid' | 'refunded' | 'cancelled';
+export type ProgramStatusKey = 'pending' | 'paid' | 'refund_requested' | 'refunded' | 'cancelled';
 export type StoreStatusKey =
   | 'pending'
   | 'packed'
@@ -41,10 +41,21 @@ export const PROGRAM_STATUS_OPTIONS: StatusOption<ProgramStatusKey>[] = [
       'border-emerald-500/30 bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300',
   },
   {
+    id: 'refund_requested',
+    label: 'Pengajuan Refund',
+    shortLabel: 'Pengajuan',
+    description: 'Pengajuan refund sedang ditinjau; akses program tetap aktif selama proses ini.',
+    activeClass:
+      'border-amber-600 bg-amber-600 text-white dark:border-amber-500 dark:bg-amber-500 dark:text-zinc-950',
+    dotClass: 'bg-amber-500',
+    badgeClass:
+      'border-amber-500/30 bg-amber-500/12 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300',
+  },
+  {
     id: 'refunded',
-    label: 'Pengembalian',
-    shortLabel: 'Pengembalian',
-    description: 'Pengajuan pengembalian dana sedang diproses atau telah diselesaikan.',
+    label: 'Refund Tercatat',
+    shortLabel: 'Refund Tercatat',
+    description: 'Status refund tercatat; konfirmasi penyelesaian dana ke tim keuangan.',
     activeClass:
       'border-violet-600 bg-violet-600 text-white dark:border-violet-500 dark:bg-violet-500 dark:text-zinc-950',
     dotClass: 'bg-violet-500',
@@ -127,6 +138,7 @@ export const STORE_STATUS_OPTIONS: StatusOption<StoreStatusKey>[] = [
 
 export function normalizeProgramStatus(rawStatus: string): ProgramStatusKey {
   if (rawStatus === 'paid') return 'paid';
+  if (rawStatus === 'refund_requested') return 'refund_requested';
   if (rawStatus === 'refunded') return 'refunded';
   if (rawStatus === 'cancelled' || rawStatus === 'failed' || rawStatus === 'expired') {
     return 'cancelled';

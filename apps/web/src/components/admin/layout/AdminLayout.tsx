@@ -177,7 +177,7 @@ const ViewPermissions: Record<string, string[]> = {
   'materials-topic-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-educational': ['manage_learning_content', 'manage_global_settings'],
   'finance-vouchers': ['view_finance_analytics', 'manage_global_settings'],
-  'store-points': ['store-catalog.view', 'manage_global_settings'],
+  'store-points': ['store-points.view', 'store-points.manage', 'manage_global_settings'],
   'documentation': ['manage_global_settings'],
   'telescope-monitoring': ['manage_global_settings'],
   'database-backup': ['manage_global_settings'],

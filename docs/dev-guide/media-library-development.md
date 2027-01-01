@@ -70,7 +70,7 @@ Tabel `media_assets` dimigrasikan untuk mendukung Media Library pusat dengan fie
 
 ## 3. Penampil Pratinjau Format-Spesifik (`MediaContentViewer`)
 
-Deteksi dan resolusi format dilakukan melalui helper `resolveMediaViewerData()` pada [`apps/web/src/lib/media.ts`](file:///d:/project/ams/apps/web/src/lib/media.ts) yang mengembalikan tipe `MediaViewerData`:
+Deteksi dan resolusi format dilakukan melalui helper `resolveMediaViewerData()` pada [`apps/web/src/lib/media.ts`](../../apps/web/src/lib/media.ts) yang mengembalikan tipe `MediaViewerData`:
 
 ```typescript
 export type MediaViewKind =

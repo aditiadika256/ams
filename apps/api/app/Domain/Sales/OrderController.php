@@ -11,6 +11,7 @@ use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -25,7 +26,7 @@ class OrderController extends Controller
         tags: ['Orders'],
         security: [['bearerAuth' => []]],
         parameters: [
-            new OA\QueryParameter(name: 'status', description: 'Filter status (pending|paid|expired|failed)', required: false, schema: new OA\Schema(type: 'string')),
+            new OA\QueryParameter(name: 'status', description: 'Filter status (pending|paid|refund_requested|refunded|expired|failed)', required: false, schema: new OA\Schema(type: 'string')),
             new OA\QueryParameter(name: 'page', required: false, schema: new OA\Schema(type: 'integer', format: 'int32')),
             new OA\QueryParameter(name: 'per_page', required: false, schema: new OA\Schema(type: 'integer', format: 'int32')),
         ],
@@ -135,29 +136,39 @@ class OrderController extends Controller
 
     public function cancel(Request $request, Order $order): JsonResponse
     {
-        if ($order->user_id !== $request->user()->id) {
-            return $this->forbiddenResponse('You are not allowed to change this order');
+        $failure = DB::transaction(function () use ($request, $order): ?JsonResponse {
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($lockedOrder->user_id !== $request->user()->id) {
+                return $this->forbiddenResponse('You are not allowed to change this order');
+            }
+
+            if ($lockedOrder->status !== 'pending') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pesanan tidak dapat dibatalkan pada status ini.',
+                    'data' => null,
+                ], 409);
+            }
+
+            $validated = $request->validate([
+                'reason' => 'nullable|string|max:255',
+            ]);
+
+            $lockedOrder->update([
+                'status' => 'cancelled',
+                'meta' => array_merge($lockedOrder->meta ?? [], [
+                    'cancelled_at' => now()->toIso8601String(),
+                    'cancel_reason' => $validated['reason'] ?? null,
+                ]),
+            ]);
+
+            return null;
+        });
+
+        if ($failure !== null) {
+            return $failure;
         }
-
-        if ($order->status !== 'pending') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pesanan tidak dapat dibatalkan pada status ini.',
-                'data' => null,
-            ], 409);
-        }
-
-        $validated = $request->validate([
-            'reason' => 'nullable|string|max:255',
-        ]);
-
-        $order->update([
-            'status' => 'cancelled',
-            'meta' => array_merge($order->meta ?? [], [
-                'cancelled_at' => now()->toIso8601String(),
-                'cancel_reason' => $validated['reason'] ?? null,
-            ]),
-        ]);
 
         return $this->successResponse(
             new OrderResource($order->fresh('items')),
@@ -167,33 +178,47 @@ class OrderController extends Controller
 
     public function refund(Request $request, Order $order): JsonResponse
     {
-        if ($order->user_id !== $request->user()->id) {
-            return $this->forbiddenResponse('You are not allowed to change this order');
+        $failure = DB::transaction(function () use ($request, $order): ?JsonResponse {
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            if ($lockedOrder->user_id !== $request->user()->id) {
+                return $this->forbiddenResponse('You are not allowed to change this order');
+            }
+
+            if (
+                $lockedOrder->status !== 'paid'
+                || ($lockedOrder->meta['refund_requested_at'] ?? null)
+                || ($lockedOrder->meta['refunded_at'] ?? null)
+            ) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pesanan tidak memenuhi syarat refund.',
+                    'data' => null,
+                ], 409);
+            }
+
+            $validated = $request->validate([
+                'reason' => 'required|string|max:255',
+            ]);
+
+            $lockedOrder->update([
+                'status' => 'refund_requested',
+                'meta' => array_merge($lockedOrder->meta ?? [], [
+                    'refund_requested_at' => now()->toIso8601String(),
+                    'refund_reason' => $validated['reason'],
+                ]),
+            ]);
+
+            return null;
+        });
+
+        if ($failure !== null) {
+            return $failure;
         }
-
-        if ($order->status !== 'paid' || ($order->meta['refunded_at'] ?? null)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pesanan tidak memenuhi syarat refund.',
-                'data' => null,
-            ], 409);
-        }
-
-        $validated = $request->validate([
-            'reason' => 'required|string|max:255',
-        ]);
-
-        $order->update([
-            'status' => 'refunded',
-            'meta' => array_merge($order->meta ?? [], [
-                'refunded_at' => now()->toIso8601String(),
-                'refund_reason' => $validated['reason'],
-            ]),
-        ]);
 
         return $this->successResponse(
             new OrderResource($order->fresh('items')),
-            'Order refunded successfully'
+            'Refund request submitted successfully'
         );
     }
 
@@ -203,7 +228,7 @@ class OrderController extends Controller
         tags: ['Orders'],
         security: [['bearerAuth' => []]],
         parameters: [
-            new OA\QueryParameter(name: 'status', required: false, schema: new OA\Schema(type: 'string', enum: ['pending', 'paid', 'failed', 'expired'])),
+            new OA\QueryParameter(name: 'status', required: false, schema: new OA\Schema(type: 'string', enum: ['pending', 'paid', 'refund_requested', 'refunded', 'failed', 'expired'])),
             new OA\QueryParameter(name: 'search', required: false, schema: new OA\Schema(type: 'string')),
             new OA\QueryParameter(name: 'page', required: false, schema: new OA\Schema(type: 'integer')),
             new OA\QueryParameter(name: 'per_page', required: false, schema: new OA\Schema(type: 'integer')),
@@ -260,20 +285,28 @@ class OrderController extends Controller
         responses: [
             new OA\Response(response: 200, description: 'Order confirmed and access granted'),
             new OA\Response(response: 422, description: 'Order already paid or invalid state'),
+            new OA\Response(response: 409, description: 'Order state changed before confirmation'),
         ]
     )]
     public function adminConfirmPaid(int $id, ConfirmPaidOrder $action): JsonResponse
     {
         $order = Order::query()->findOrFail($id);
 
-        if ($order->status === 'paid') {
+        if (in_array($order->status, ['paid', 'refund_requested', 'refunded'], true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Order sudah berstatus paid.',
+                'message' => 'Order lunas atau sedang dalam proses refund tidak dapat dikonfirmasi ulang.',
             ], 422);
         }
 
         $confirmed = $action->handle($order, (string) $order->total);
+
+        if ($confirmed->status !== 'paid') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Status order berubah sebelum konfirmasi dapat diselesaikan.',
+            ], 409);
+        }
 
         return $this->successResponse(
             new OrderResource($confirmed->load(['user:id,name,email', 'items'])),
@@ -298,17 +331,18 @@ class OrderController extends Controller
         ),
         responses: [
             new OA\Response(response: 200, description: 'Order status updated'),
-            new OA\Response(response: 422, description: 'Paid orders cannot be reverted'),
+            new OA\Response(response: 422, description: 'Paid or refund requests cannot be reverted'),
+            new OA\Response(response: 409, description: 'Order state changed before update'),
         ]
     )]
     public function adminUpdateStatus(Request $request, int $id, ConfirmPaidOrder $action): JsonResponse
     {
         $order = Order::query()->findOrFail($id);
 
-        if ($order->status === 'paid') {
+        if (in_array($order->status, ['paid', 'refund_requested', 'refunded'], true)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Status order yang sudah lunas (paid) tidak dapat diubah.',
+                'message' => 'Status order lunas atau dalam proses refund tidak dapat diubah.',
             ], 422);
         }
 
@@ -317,6 +351,13 @@ class OrderController extends Controller
         ]);
 
         $updated = $action->mark($order, $validated['status']);
+
+        if ($updated->status !== $validated['status']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Status order berubah sebelum pembaruan dapat diselesaikan.',
+            ], 409);
+        }
 
         return $this->successResponse(
             new OrderResource($updated->load(['user:id,name,email', 'items'])),

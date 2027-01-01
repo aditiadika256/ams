@@ -48,4 +48,22 @@ class ExamRoomParticipant extends Model
     {
         return $query->where('row_status', 1);
     }
+
+    public function scopeForSessionBranch(Builder $query, ?int $branchId): Builder
+    {
+        return $query
+            ->whereHas('user', fn (Builder $user) => $branchId === null
+                ? $user->whereNull('branch_id')
+                : $user->where('branch_id', $branchId))
+            ->where(function (Builder $participants) use ($branchId) {
+                $participants->whereNull('program_access_id')
+                    ->orWhereHas('programAccess.batch', fn (Builder $batch) => $branchId === null
+                        ? $batch->whereNull('branch_id')
+                        : $batch->where('branch_id', $branchId));
+
+                if ($branchId === null) {
+                    $participants->orWhereHas('programAccess', fn (Builder $access) => $access->whereNull('program_batch_id'));
+                }
+            });
+    }
 }

@@ -23,7 +23,6 @@ export interface UserProfile {
 
 export interface UpdateProfilePayload extends Partial<UserProfile> {
   name?: string;
-  branch_id?: number | null;
 }
 
 export interface BranchItem {

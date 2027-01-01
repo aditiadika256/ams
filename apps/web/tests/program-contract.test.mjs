@@ -82,6 +82,50 @@ test('admin withdrawal details use a finance-authorized API contract', async () 
   assert.match(api, /\/admin\/mentors\/\$\{mentorId\}\/withdrawal-channels/);
 });
 
+test('Store Points navigation allows roles authorized to view the policy API', async () => {
+  const [layout, apiRoutes] = await Promise.all([
+    readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8'),
+    readFile('../api/routes/api.php', 'utf8'),
+  ]);
+
+  assert.match(
+    layout,
+    /'store-points': \['store-points\.view', 'store-points\.manage', 'manage_global_settings'\]/,
+  );
+  assert.match(
+    apiRoutes,
+    /Route::get\('point-policy'[\s\S]*?permission:store-points\.view\|store-points\.manage\|manage_global_settings/,
+  );
+});
+
+test('database manager exposes only implemented actions and treats API failure as failure', async () => {
+  const [view, controller] = await Promise.all([
+    readFile('src/components/admin/views/DatabaseManager/view.tsx', 'utf8'),
+    readFile('../api/app/Domain/System/DatabaseManagerController.php', 'utf8'),
+  ]);
+
+  assert.doesNotMatch(
+    view,
+    /handleAction\('(reindex_transactions|vacuum_analyze|backup_snapshot)'/,
+  );
+  assert.match(view, /if \(!res\?\.success\)/);
+  assert.match(controller, /'action' => 'required\|string\|in:clear_cache'/);
+  assert.match(controller, /\$succeeded = \$status === 'success'/);
+  assert.match(controller, /\$succeeded \? 200 : 500/);
+});
+
+test('database manager reports the configured engine without claiming a fixed cloud provider', async () => {
+  const [view, controller] = await Promise.all([
+    readFile('src/components/admin/views/DatabaseManager/view.tsx', 'utf8'),
+    readFile('../api/app/Domain/System/DatabaseManagerController.php', 'utf8'),
+  ]);
+
+  assert.match(controller, /config\('database\.default'\)/);
+  assert.match(controller, /'engine' => \$engine/);
+  assert.match(view, />\s*\{engine\}\s*<\/Badge>/);
+  assert.doesNotMatch(`${view}\n${controller}`, /PostgreSQL Cloud Aiven|PostgreSQL Cloud/);
+});
+
 test('frontend uses only the modular Program contract', async () => {
   const sources = await Promise.all(files.map((file) => readFile(file, 'utf8')));
   const contract = sources.join('\n');

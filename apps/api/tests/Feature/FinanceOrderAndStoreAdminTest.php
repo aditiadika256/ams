@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Branch;
+use App\Actions\Access\ConfirmPaidOrder;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Program;
@@ -77,6 +78,64 @@ it('blocks students and allows admin to list, confirm paid, and update status of
     // Paid order cannot be reverted
     $this->patchJson("/api/v1/finance/orders/{$order->id}/status", ['status' => 'expired'])
         ->assertStatus(422);
+});
+
+it('does not overwrite a pending refund request from finance order actions', function (): void {
+    $order = Order::create([
+        'branch_id' => $this->pusat->id,
+        'user_id' => $this->student->id,
+        'status' => 'refund_requested',
+        'total' => '250000.00',
+        'currency' => 'IDR',
+        'payment_provider' => 'manual_transfer',
+        'payment_reference' => 'ORD-REFUND-REQUEST-001',
+    ]);
+    Sanctum::actingAs($this->admin);
+
+    $this->postJson("/api/v1/finance/orders/{$order->id}/confirm")->assertUnprocessable();
+    $this->patchJson("/api/v1/finance/orders/{$order->id}/status", ['status' => 'expired'])
+        ->assertUnprocessable();
+
+    expect($order->fresh()->status)->toBe('refund_requested');
+});
+
+it('reports a conflict when finance confirmation races a refund request', function (): void {
+    $order = Order::create([
+        'branch_id' => $this->pusat->id,
+        'user_id' => $this->student->id,
+        'status' => 'pending',
+        'total' => '250000.00',
+        'currency' => 'IDR',
+        'payment_reference' => 'ORD-REFUND-CONFIRM-RACE',
+    ]);
+    $this->mock(ConfirmPaidOrder::class, function ($mock): void {
+        $mock->shouldReceive('handle')->once()->andReturnUsing(
+            fn (Order $order): Order => $order->forceFill(['status' => 'refund_requested']),
+        );
+    });
+    Sanctum::actingAs($this->admin);
+
+    $this->postJson("/api/v1/finance/orders/{$order->id}/confirm")->assertConflict();
+});
+
+it('reports a conflict when finance status update races a refund request', function (): void {
+    $order = Order::create([
+        'branch_id' => $this->pusat->id,
+        'user_id' => $this->student->id,
+        'status' => 'pending',
+        'total' => '250000.00',
+        'currency' => 'IDR',
+        'payment_reference' => 'ORD-REFUND-STATUS-RACE',
+    ]);
+    $this->mock(ConfirmPaidOrder::class, function ($mock): void {
+        $mock->shouldReceive('mark')->once()->andReturnUsing(
+            fn (Order $order): Order => $order->forceFill(['status' => 'refund_requested']),
+        );
+    });
+    Sanctum::actingAs($this->admin);
+
+    $this->patchJson("/api/v1/finance/orders/{$order->id}/status", ['status' => 'expired'])
+        ->assertConflict();
 });
 
 it('manages store products and shipment orders with permission enforcement', function () {

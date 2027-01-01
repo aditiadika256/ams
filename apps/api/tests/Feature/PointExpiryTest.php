@@ -32,6 +32,24 @@ it('expires earned points 180 days after earning them', function (): void {
         ->and($transaction->created_at->diffInDays($transaction->expires_at))->toBe(180.0);
 });
 
+it('does not award the same keyed point source twice', function (): void {
+    $user = User::factory()->create();
+    $wallet = app(PointService::class)->getOrCreateWallet($user);
+    $service = app(PointService::class);
+
+    $first = $service->earn($wallet, 20, 'mission_claim', 'mission-1');
+    $retry = $service->earn($wallet, 20, 'mission_claim', 'mission-1');
+    $service->earn($wallet, 5, 'manual_award');
+    $service->earn($wallet, 5, 'manual_award');
+
+    expect($retry->id)->toBe($first->id)
+        ->and($wallet->refresh()->balance)->toBe(30)
+        ->and(PointTransaction::query()
+            ->where('point_wallet_id', $wallet->id)
+            ->where('type', 'earn')
+            ->count())->toBe(3);
+});
+
 it('spends points FIFO and expires only the unspent portion of an expired earn', function (): void {
     $this->travelTo(Carbon::parse('2026-01-01 10:00:00'));
 

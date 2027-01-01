@@ -3,6 +3,7 @@
 Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
 
 - status historis dan area produk dari [Master To-Do List](./to-do-list.md);
+- roadmap, arsitektur 4-layer CBT, dan katalog menu dari [PRD AMS Admin Menus](./plans/PRD-ams-admin-menus.md);
 - prioritas keamanan, integritas data, kontrak API, dan kesiapan rilis dari backlog sebelumnya;
 - rangkuman analisis flow bisnis, gap Admin, dan usulan flow final yang sebelumnya dipisah dalam tiga dokumen;
 - hasil verifikasi yang dicatat pada [Frontend Sync Inventory](./frontend-sync-inventory.md) dan [Frontend-to-Laravel Migration Plan](./plans/2026-12-29-frontend-laravel-migration.md).
@@ -20,9 +21,22 @@ Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
 | Sumber | Yang dipertahankan | Koreksi pada backlog ini |
 | --- | --- | --- |
 | `to-do-list.md` (21 September) | Peta domain dan klaim implementasi tahap 1–6 sebagai catatan historis. | Status 100% pada checklist lama bukan sign-off produksi; pemeriksaan runtime, route, ownership, dan race masih perlu dibuktikan. |
+| `PRD-ams-admin-menus.md` (26 Oktober) | Target arsitektur CBT 4-layer, 13 kategori menu Admin, kebutuhan cicilan, jadwal fisik, keuangan, dan roadmap fase 2027. | Roadmap PRD menjadi urutan target, bukan bukti implementasi atau tanggal rilis; checklist aktif di bawah menentukan status berdasarkan verifikasi aktual. |
 | Backlog perbaikan sebelumnya | Prioritas P0 keamanan/data, P1 integritas alur, lalu P2 fitur dan maintainability. | Klaim teknis yang sudah berubah tidak diulang sebagai fakta terkini; itemnya ditandai sesuai bukti terbaru. |
 | Rencana migrasi 29 Desember dan inventory | Migration lokal, test PostgreSQL, suite backend, booking, admin payload, browser smoke. | Memisahkan pekerjaan yang sudah diverifikasi lokal dari yang masih terbuka atau hanya menunggu deployment. |
 | TODO menu admin | Menu `Ready`, `Partial`, dan `Planned`, termasuk participant rules dan database manager. | Menu `Ready` tetap perlu dinilai berdasarkan route/permission dan kontrak aktif; fitur backup/restore nyata tetap ditunda. |
+
+## Integrasi roadmap PRD AMS Admin Menus
+
+PRD menjadi acuan kebutuhan produk/arsitektur; status pelaksanaan dan urutan kerja mengikuti checklist backlog ini serta bukti test/runtime. Tanggal pada roadmap PRD (Januari–Maret 2027) adalah target fase, bukan komitmen rilis.
+
+| Fase target PRD | Cakupan | Integrasi ke backlog aktif |
+| --- | --- | --- |
+| Fase 1 — CBT 4-layer (Nov–Des 2026) | Master bank/stimulus, blueprint dan scoring, delivery, live proctoring, item analysis/IRT. | P1 #7; lengkapi verifikasi end-to-end, validasi status soal/blueprint, hasil resmi, dan syarat sertifikat. |
+| Fase 2 — Dynamic entitlement & jadwal fisik (Jan 2027) | Cicilan/drip lock, enrollment, Physical Room/smart matcher, PWA offline sync. | P1 #5, #6, dan #8; P0 #1 tetap menjadi gate permission dan branch scope. |
+| Fase 3 — Keuangan & Store (Feb–Mar 2027) | Hold balance, split kas, point expiry/burn, seeder dan E2E validation. | P0 #3; P2 #10–#11; release gate serta P1 #9. |
+
+Non-goals PRD tetap berlaku: jangan membangun video conference sendiri, payment gateway sendiri, atau koreksi esai generatif tanpa verifikasi manusia. Menu berstatus `Ready` di PRD juga belum otomatis dianggap terverifikasi di monorepo.
 
 ## Hasil penggabungan tiga dokumen flow
 
@@ -60,6 +74,7 @@ Referensi: [inventory verifikasi](./frontend-sync-inventory.md#verification-run-
 - [ ] Tambahkan feature test untuk user tanpa izin, role yang berwenang, serta akses lintas cabang/ownership.
 - [x] Batasi daftar, pembuatan, perubahan, dan penghapusan physical room ke cabang pengguna; role global yang disepakati tetap dapat mengakses lintas cabang.
 - [ ] Pastikan branch scope konsisten untuk program, batch, room, order, access, finance, mentor, dan laporan; branch role/menu tidak cukup sebagai bukti isolasi.
+- [x] Terapkan scope baca Program, konten komponen, dan media berbasis batch cabang; Program tanpa batch dan media tanpa Program hanya tersedia untuk operator global.
 - [ ] Hapus atau lindungi route duplikat; cocokkan path, middleware, dan perilaku dengan kontrak API.
 - [ ] Sinkronkan dokumentasi API dan matriks menu admin dengan hasil aktual.
 
@@ -69,18 +84,38 @@ Area utama: `apps/api/routes/api.php`, controller Finance/Learning/Admin, `Roles
 
 **Progress lanjutan:** controller physical room kini membatasi list dan CRUD ke branch pengguna, serta menolak pindah branch melalui create/update bagi role non-global; director tetap dapat melihat semua branch. Feature test mencakup filter branch asing, create branch sendiri, upaya create ke branch lain, update/delete lintas cabang, dan akses director. Audit branch scope di domain lain serta kebijakan perubahan `branch_id` lewat profil masih terbuka.
 
+- [x] Terapkan scope dan assignment guard lintas cabang pada sesi assessment, jadwal mentor, dan kelas terjadwal; tolak pembuatan sesi assessment di cabang lain.
+- [x] Tolak perubahan `branch_id` melalui update profil; field cabang pada profil pengguna kini read-only.
+- [x] Batasi withdrawal dan wallet hold mengikuti scope cabang wallet terkait.
+- [x] Batasi administrasi enrollment dan installment berdasarkan cabang batch, tanpa membatasi akses siswa ke enrollment miliknya; grant tanpa batch hanya tersedia untuk operator global.
+- [x] Otorisasi pencatatan kehadiran mentor berdasarkan penugasan sesi aktif dan pastikan enrollment siswa cocok dengan batch sesi.
+
+**Progress regression P0 (31 Desember):** tes juga mengungkapkan laporan pendapatan memakai kolom `total_amount` yang tidak ada; query kini memakai `orders.total` dan ekspresi grouping bulanan khusus PostgreSQL/SQLite/MySQL. CRUD transaksi umum menolak update/delete transaksi terkait Order (409) agar perubahan tetap melalui workflow approval/rejection. Enam file test P0 terpilih lulus lokal pada SQLite: 19 test, 115 assertion. PostgreSQL belum diverifikasi. Audit seluruh route Admin, kebijakan `ProgramAccess`, kontrak endpoint lainnya, dan validasi state/race finansial masih terbuka.
+
+**Progress lanjutan:** admin cabang enrollment kini ditentukan dari cabang batch, sedangkan siswa tetap dapat mengakses enrollment sendiri lintas cabang. Endpoint attendance memeriksa mentor aktif yang ditugaskan atau admin berizin serta memverifikasi pasangan enrollment/batch/siswa. Mutasi installment kini menolak transisi dari status `paid`/`bypassed` dengan 409 setelah row lock; regression suite ProgramAccess, attendance, dan booking lulus lokal pada SQLite (18 test, 130 assertions). PostgreSQL dan audit menyeluruh route Admin/financial state tetap belum diverifikasi.
+
+**Audit route Admin lanjutan:** inventory tanpa route cache lama (`route:list --path=admin -v`) memuat 131 route dan tidak menemukan method/path duplikat; 78 memiliki permission middleware dan 53 mengandalkan pemeriksaan controller, Gate/Policy, atau Form Request. Route-route yang diuji menolak akses tidak berizin. Ditemukan pula `program.view` dapat membaca Program, konten komponen, serta daftar URL media lintas cabang; kini list dan detail dibatasi pada Program yang memiliki batch di cabang pengguna. Media Library cabang hanya berisi aset Program pada batch cabangnya; media Program-less dibatasi ke operator global. Regression test memastikan cabang tidak membaca Program/konten/media cabang lain atau Program tanpa batch. Suite gabungan otorisasi Admin, lifecycle Program/Batch/Session, komposisi, media, participant rules, mentor workspace, P0 branch/finance/assessment/enrollment, sertifikat, user, menu, settings, store, dan booking lulus lokal SQLite (128 test, 798 assertions). Route di luar prefix Admin, pengujian PostgreSQL, serta audit menyeluruh state/race finansial masih terbuka.
+
+**Progress izin dan scope rekrutmen mentor:** route daftar, detail, dan perubahan status lamaran tidak lagi menerima `manage_learning_content`; akses dibatasi ke `manage_mentors` atau `manage_mentor_applications` karena endpoint ini memuat data pribadi pelamar dan dapat mengangkat role. Test juga memastikan recruiter Cabang A tidak dapat melihat, membaca detail, atau mengubah lamaran Cabang B. Dua file test terkait lulus lokal SQLite (**6 test / 24 assertions**). Izin menu Mentor tidak diubah karena menu tersebut juga mencakup pengelolaan mentor aktif; batas izin dan branch scope tetap ditegakkan backend.
+
+**Verifikasi scope laporan keuangan:** endpoint summary, daily revenue, dan custom report kini tercakup dalam feature test cabang; operator Cabang A hanya melihat total order Cabang A. Test lulus SQLite (**1 test / 7 assertions**). Cakupan ini belum menyelesaikan audit branch scope seluruh domain.
+
 #### 2. Selesaikan audit permission assessment dan batas data siswa
 
 - [x] `Question` menyembunyikan `answer_key` secara default; endpoint admin dapat menampilkannya secara eksplisit.
 - [x] Uji respons siswa pada jalur exam untuk memastikan tidak ada `answer_key`, explanation, atau metadata bank soal yang tidak semestinya; attempt lintas user ditolak sebelum autosave, submit, atau result.
 - [x] Audit permission per route untuk assessment contexts, questions, blueprints, assessment sessions, roster, proctor assignment, token, reports, analysis, dan results.
 - [x] Tambahkan test 401/403 dan role positif/negatif untuk siswa, mentor, operator, admin akademik, dan proctor pada session, roster, token, serta live proctor routes.
-- [ ] Verifikasi akses lintas cabang untuk assessment dan tetapkan scope yang sesuai keputusan branch authority.
+- [x] Verifikasi akses lintas cabang untuk assessment dan tetapkan scope yang sesuai keputusan branch authority.
 - [x] Pastikan route assessment session/roster/token dan live proctor memiliki permission route-level; endpoint exam attempt memvalidasi kepemilikan sebelum autosave.
 
 Area utama: `apps/api/routes/api.php`, `QuestionController`, `AssessmentSessionController`, `AssessmentReportController`, `LiveProctorController`, `ItemAnalysisController`, dan `QuestionAnswerKeySecurityTest`.
 
 **Progress 31 Desember:** permission CRUD Assessment Context kini dibedakan per aksi; sesi assessment, roster, penugasan proctor, token, dan live proctor kini memiliki permission route-level. Regression tests memastikan siswa tanpa izin tertolak, payload soal ujian tidak menyertakan `answer_key`, explanation, atau metadata bank/context, dan siswa lain tidak dapat membaca/autosave/submit/result attempt milik orang lain. Matrix role API yang memakai role guard `web` dan `sanctum` kini menguji 401 untuk guest; 403 untuk student, mentor, dan admin akademik pada operasi monitoring; serta akses read/manage yang sesuai untuk admin operasional dan proctor. Autosave juga tidak lagi memvalidasi keberadaan question sebelum memastikan kepemilikan attempt. Audit branch scope/ownership serta verifikasi seluruh endpoint dan role pada PostgreSQL masih terbuka.
+
+**Progress branch assessment:** test operator cabang kini memastikan sesi cabang lain tidak muncul pada daftar dan tidak dapat dibaca, diubah, dihapus, dipakai untuk roster/token, atau dipilih saat create; test terpilih lulus SQLite (**1 test / 8 assertions**). Proctor assignment/analysis dan validasi role assessment di PostgreSQL belum diaudit menyeluruh.
+
+**Progress isolasi assessment:** master assessment dan turunan sesi/attempt/token memakai branch ownership sesuai branch authority. Roster, jumlah peserta, berita acara, kartu peserta, dan daftar pengawas kini mengecualikan relasi lama lintas cabang; kartu peserta hanya tersedia bagi peserta aktif yang benar-benar terdaftar. Regression test juga menolak roster/report untuk peserta dan pengawas cabang lain. Suite `AssessmentBranchIsolationTest`, `AssessmentAuthorizationTest`, dan `AssessmentBlueprintTest` diverifikasi pada SQLite; PostgreSQL serta verifikasi end-to-end masih terbuka.
 
 #### 3. Lengkapi guard state dan race pada keuangan
 
@@ -89,6 +124,7 @@ Area utama: `apps/api/routes/api.php`, `QuestionController`, `AssessmentSessionC
 - [x] Uji bahwa pembayaran order menggunakan wallet tidak dapat mendebit dua kali pada request bersamaan atau retry.
 - [x] Wajibkan verifikasi kredensial lama sebelum mengganti PIN yang sudah disetel; uji lockout counter secara concurrent.
 - [x] Pastikan approval/rejection transaksi memvalidasi `related_type` sebelum mengubah order.
+- [x] Tolak bypass installment yang sudah `paid` dan mark-paid installment yang sudah `bypassed`, dengan pemeriksaan status di dalam transaksi setelah row lock.
 - [ ] Periksa ulang status dan ownership di dalam transaksi/row lock untuk semua state transition sensitif.
 - [ ] Pertahankan error domain 409/422 yang konsisten dan dokumentasikan idempotency.
 
@@ -96,9 +132,20 @@ Area utama: `WalletService`, `WalletController`, `TransactionController`, order/
 
 **Progress batch keuangan:** pembayaran wallet kini hanya dapat mendebit order milik pengguna yang masih `pending`; penguncian order mencegah debit ganda saat retry/permintaan bersamaan. PIN yang sudah terpasang hanya dapat diganti dengan PIN lama yang benar, dan pencatatan percobaan salah memakai row lock. Approval/rejection hanya mengubah order jika `related_type` benar-benar `Order`, serta mengunci order terkait sebelum perubahan. Kontrak API diperbarui di [Wallet PIN & Payments](./api/wallet-transactions.md). Feature tests dan suite concurrency PostgreSQL terisolasi lulus; audit transisi state/ownership finansial yang lebih luas tetap terbuka.
 
+**Progress state-order lanjutan:** pembatalan dan refund order kini membaca ulang record dengan `lockForUpdate()` di dalam transaksi sebelum mengecek status dan ownership; permintaan berbasis model route yang sudah stale ditolak `409` tanpa menimpa status/refund sebelumnya. Regression mencakup stale state di SQLite dan request refund bersamaan di PostgreSQL. Suite PostgreSQL terbaru: **12 test / 59 assertions lulus**; suite `ProgramAcquisitionTest`: **11 test / 60 assertions lulus**. Kebijakan settlement webhook yang datang setelah pembatalan tetap mengikuti perilaku lama (callback settlement dapat mengesahkan pembayaran); konsekuensi bisnis/refund untuk kasus terlambat perlu diputuskan, tidak diubah di sini.
+
+**Progress pengajuan refund Program:** endpoint kini mencatat `refund_requested`, bukan menandai order telah `refunded`. Pengajuan tidak mengkredit wallet atau mencabut entitlement; UI menyatakan akses tetap aktif sampai keputusan admin. Settlement webhook duplikat dan aksi finance tidak boleh menghapus state permintaan. Alur persetujuan/penolakan serta pengembalian dana aktual/provider tetap belum dibuat dan perlu ditangani sebagai transisi terpisah. Data historis dengan status `refunded` berasal dari alur lama yang hanya mencatat status; status tersebut tidak membuktikan dana sudah kembali dan perlu rekonsiliasi sebelum dinyatakan selesai.
+
+Verifikasi perubahan refund: `ProgramAcquisitionTest` **13 test / 76 assertions**, `FinanceOrderAndStoreAdminTest` **6 / 29**, `FinanceTransactionRelationshipTest` **5 / 18**, dan race refund PostgreSQL **1 / 5** lulus; TypeScript `--noEmit` lulus. ESLint belum dapat memuat konfigurasi repo karena circular reference pada plugin React.
+
+**Progress honor sesi mentor:** endpoint `complete-and-log` kini hanya menerima mentor aktif dengan assignment aktif ke sesi terkait. Session row dikunci selama log/honor dibuat; retry mengembalikan log yang sudah ada tanpa kredit wallet atau poin kedua. Feature test mencakup mentor tak ter-assign dan retry, lulus SQLite (**5 test / 17 assertions**); race test completion bersamaan lulus PostgreSQL (**1 test / 4 assertions**). Masih perlu audit lengkap transisi finansial dan efek perubahan presensi setelah sesi selesai.
+
+**Catatan koneksi lokal:** perintah Artisan migrasi wajib menyetel `DB_CONNECTION=pgsql DB_DATABASE=edutech_test` secara eksplisit; `.env` lokal menunjuk ke `edutech`. Dalam sesi ini dua migration `2026_12_31_033133_add_account_status_to_users_table` dan `2026_12_31_033134_add_user_status_marker_to_program_accesses_table` sempat diterapkan ke `edutech` sebelum target dikoreksi. Tidak dilakukan rollback karena migration mempertahankan nilai kolom dan penghapusan dapat menghilangkan data; periksa schema lokal sebelum tindak lanjut. Tidak ada migration deployment yang dijalankan.
+
 #### 4. Tutup regresi query dan kontrak response finansial
 
 - [x] Perbaikan query Dashboard yang diketahui memakai kolom `orders.total` dan status Program `PUBLISHED` tercatat pada perubahan sebelumnya.
+- [x] Pakai ekspresi grouping bulanan sesuai driver database pada dashboard konsolidasi Admin; regression test menangkap kegagalan `TO_CHAR` di SQLite.
 - [ ] Uji Dashboard dan Report pada PostgreSQL dengan schema yang sama seperti migration; pastikan fungsi tanggal dan agregasi bekerja pada SQLite test bila masih digunakan.
 - [ ] Verifikasi response/error checkout config/voucher, order cancel/refund, store transitions, dan wallet transaction detail terhadap pemanggil frontend.
 - [x] Pertahankan `batch_id` saat redirect dari halaman checkout generik ke checkout program dan teruskan ke payload order; checkout memakai `price_override` batch untuk subtotal, ringkasan, dan harga yang ditampilkan, dengan fallback ke `base_price`; regression test frontend lulus.
@@ -120,7 +167,7 @@ Area utama: `DashboardController`, `ReportController`, domain Sales/Finance/Stor
 - [x] Lindungi endpoint admin booking dengan permission yang sesuai, bukan hanya autentikasi; verifikasi akses list dan review untuk user biasa.
 - [x] Gunakan transaksi dan row lock untuk create/cancel/respond/review/complete agar tindakan bersamaan tidak menimpa state atau mengubah saldo ganda.
 - [x] Tambahkan PostgreSQL race test untuk keputusan Admin ganda, booking slot, dan overlap; kapasitas slot mengikuti reservasi satu booking per slot.
-- [ ] Verifikasi apakah endpoint `/workspace/schedules` dan mentor available-time CRUD diperlukan oleh UI aktif; tandai deferred bila belum menjadi requirement.
+- [x] Verifikasi endpoint jadwal terhadap UI aktif: `ScheduleCalendarView` memanggil `/workspace/schedules` dan mengharapkan payload sesi/program/preferensi, tetapi route tersebut tidak terdaftar; `TeachingAvailableTimeDialog` memakai CRUD `/mentor/available-times`, yang juga belum memiliki route. Keduanya bukan kandidat deferred; gap backend tetap harus ditutup.
 
 Area utama: `WorkspaceScheduleBookingController`, `WorkspaceBookingService`, `routes/api.php`, `P1BookingContractsTest`, PostgreSQL test, `BookingRequestUI.tsx`, API client, dan [dokumentasi booking](./api/workspace-bookings.md).
 
@@ -138,16 +185,29 @@ Area utama: `WorkspaceScheduleBookingController`, `WorkspaceBookingService`, `ro
 
 Jangan mulai membangun branch CRUD, Program Lifecycle Cockpit, atau mengganti role flow hanya berdasarkan usulan di dokumen; keputusan di atas mengubah hak akses dan lifecycle bisnis.
 
-#### 6. Validasi alur assessment 4-layer
+#### 6. Selesaikan cicilan dan dynamic entitlement
+
+- [ ] Tetapkan dan uji lifecycle installment: nominal/termin, jatuh tempo, grace period, bypass manual berizin, retry pembayaran, dan state saat gagal/refund.
+- [ ] Pastikan pembayaran termin membuka section/sesi yang sesuai, tunggakan mengunci materi dan tautan sesi yang ditentukan, dan status lock konsisten pada API serta UI.
+- [ ] Pastikan sertifikat tetap diblokir sampai enrollment `Fully Paid`, selain memenuhi syarat attendance, assessment, progres materi, dan evaluasi yang disahkan.
+- [ ] Verifikasi preview silabus/paywall di katalog dan matriks checklist kelulusan Enrollment; tentukan perilaku untuk program tanpa cicilan.
+- [ ] Tambahkan feature tests untuk akses sebelum/sesudah bayar, keterlambatan, bypass, refund, konflik state, dan akses lintas enrollment.
+- [ ] Pastikan perubahan skema/entitlement aman untuk data historis dan migration target tetap menunggu prosedur rilis resmi.
+
+Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section, certificate, API/UI checkout dan Workspace.
+
+#### 7. Validasi alur assessment 4-layer
 
 - [ ] Uji alur terhubung dari context/question bank, review soal, blueprint/package, program/enrollment, attempt, proctoring, submit, hasil/IRT, sampai certificate.
 - [ ] Pastikan hanya soal yang berstatus approved dapat dipakai pada blueprint aktif.
-- [ ] Pastikan update blueprint atomik dan tidak menghapus referensi/riwayat sesi.
+- [ ] Pastikan blueprint menyimpan daftar/urutan soal yang dipilih, scoring mode yang didukung, dan perubahan atomik tanpa menghapus referensi/riwayat sesi.
+- [ ] Verifikasi multi-section/intermission, timer, randomisasi, serta mode scoring yang benar-benar didukung; tandai fitur PRD yang belum diimplementasikan sebagai deferred, bukan Ready.
+- [ ] Pastikan penghitungan IRT/classical, drop/recalculate, audit trail, dan publish nilai resmi tidak mengubah hasil historis secara diam-diam; proses berat harus diuji untuk kebutuhan queue.
 - [ ] Verifikasi enrollment, cicilan/drip lock, passing grade, dan syarat certificate sebelum nilai/sertifikat dipublikasikan.
 - [ ] Tambahkan feature tests yang membuktikan alur utama dan state invalid; jangan menganggap semua milestone selesai berdasarkan checklist lama.
 - [ ] Cocokkan spesifikasi CBT 15 November dengan implementasi saat ini; perbarui checklist lama hanya setelah bukti kode/test tersedia.
 
-#### 7. Lengkapi ketahanan CBT offline dengan backend sebagai sumber kebenaran
+#### 8. Lengkapi ketahanan CBT offline dengan backend sebagai sumber kebenaran
 
 - [x] Service worker dan IndexedDB answer queue sudah tercatat tersedia.
 - [ ] Tetapkan aturan server untuk attempt aktif/expired/submitted, revisi jawaban, replay, dan submit final.
@@ -156,7 +216,7 @@ Jangan mulai membangun branch CRUD, Program Lifecycle Cockpit, atau mengganti ro
 - [ ] Ukur target reconnect `<= 2 detik` dengan P95/P99 pada environment dan dataset yang dicatat.
 - [ ] Jangan mengandalkan timestamp/HMAC sisi browser sebagai satu-satunya kontrol integritas.
 
-#### 8. Selesaikan browser dan responsive smoke
+#### 9. Selesaikan browser dan responsive smoke
 
 - [ ] Jalankan aplikasi lokal dengan API/config test yang aman; gunakan browser Playwright yang tersedia pada environment.
 - [ ] Periksa halaman publik, login, Workspace, dan jalur UI yang bergantung pada API.
@@ -166,35 +226,60 @@ Jangan mulai membangun branch CRUD, Program Lifecycle Cockpit, atau mengganti ro
 
 ### P2 — Siklus fitur, operasi, dan maintainability
 
-#### 9. Poin, Store Points, expiry, dan burn
+#### 10. Poin, Store Points, expiry, dan burn
 
-- [ ] Audit sumber reward (CBT, mission, referral, Store) dan saldo tersedia/tertahan/terpakai.
-- [ ] Sahkan aturan expiry, timezone, urutan konsumsi ledger, dan perlakuan poin reserved/spent/expired.
+- [x] Audit sumber reward (CBT, mission, referral, Store) dan saldo tersedia/tertahan/terpakai.
+- [x] Sahkan aturan expiry, timezone, urutan konsumsi ledger, dan perlakuan poin reserved/spent/expired.
 - [ ] Pastikan redemption, stok, order, dan burn berjalan atomik serta tidak membuat saldo negatif.
 - [ ] Tambahkan expiry boundary test dan concurrency test; setiap expiry harus tercatat pada ledger/audit, bukan menghapus saldo diam-diam.
 - [ ] Selaraskan UI Store Points, API, scheduler, dan kebijakan flash sale; fitur yang belum punya definisi bisnis tetap ditunda.
 
-#### 10. Admin menus berstatus Partial/Planned
+**Temuan audit poin:** reward aktif ditemukan untuk kelulusan CBT (50), kehadiran sesi (10), cashback order (5%), klaim mission, dan approval soal (nominal admin); hook reward referral tidak ditemukan. Wallet hanya menyimpan balance/total earned/total spent, tanpa saldo held; order Store berbayar poin/mixed langsung mendebit poin saat dibuat dan mengembalikannya saat refund dengan expiry lot asal. Pemeriksaan duplikasi lama berada sebelum lock wallet dan ledger tidak punya unique key.
+
+**Keputusan expiry (2027-01-01):** kebijakan baru hanya berlaku untuk poin yang diperoleh setelah perubahan; pemakaian tetap FIFO; refund mempertahankan expiry asal; zona waktu expiry tetap UTC. Poin pesanan Store tetap didebit saat checkout dan direfund saat pembatalan/refund.
+
+**Mitigasi duplikasi:** `PointService::earn()` kini memeriksa source key di dalam transaksi setelah wallet terkunci; regression test ditambahkan tetapi belum dijalankan. Klaim mission masih perlu diuji untuk memastikan EXP/progress tidak terduplikasi saat request paralel.
+
+**Sinkronisasi UI/API:** menu Store Points sebelumnya mengizinkan `store-catalog.view`, sementara endpoint kebijakan memerlukan `store-points.view` atau izin manage. Gate menu disamakan dan kontrak test ditambahkan; audit scheduler/flash sale masih terbuka.
+
+**Temuan checkout Store:** UI mengirim `manual` atau `duitku`, sedangkan API hanya menerima `points`, `cash`, atau `mixed`; tidak ditemukan integrasi pembayaran/callback Store di backend. Penyelarasan metode non-poin memerlukan keputusan scope pembayaran.
+
+**Audit atomisitas:** create/cancel/refund Store memakai transaksi database dan lock order/produk/wallet; spend memvalidasi saldo di bawah lock wallet. Test yang ada mencakup FIFO/expiry dan refund/cancel, tetapi belum dijalankan; insufficient-balance rollback dan concurrency tetap perlu diverifikasi setelah database test terisolasi tersedia.
+
+#### 11. Hold balance dan split kas
+
+- [ ] Sahkan model ledger dan aturan settlement untuk saldo `available`, `hold`, dan `disbursed`; withdrawal baru dianggap terdebit saat approval sesuai kontrak yang dipilih.
+- [ ] Tentukan formula, pemilik konfigurasi, pembulatan, waktu pengakuan, refund/reversal, serta branch/pusat untuk alokasi Honor Mentor, Operasional Cabang, dan Kas Pusat.
+- [ ] Terapkan transisi hold/approve/reject/cancel secara atomik dan idempotent; uji retry, request bersamaan, saldo tidak cukup, serta settlement/reversal di PostgreSQL terisolasi.
+- [ ] Cocokkan Finance UI, response/error API, laporan, invoice/slip, dan audit trail dengan ledger; tidak boleh ada pesan sukses tanpa operasi yang benar-benar tersimpan.
+
+#### 12. Admin menus berstatus Partial/Planned
 
 - [ ] Perbarui matriks menu berdasarkan route, permission, controller, UI, dan test aktual.
-- [ ] Buat mini-PRD sebelum membangun Landing Layout, Forum Link, learning taxonomy/content, Voucher Discount, atau menu Planned lainnya.
+- [ ] Buat mini-PRD dan acceptance criteria sebelum membangun Landing Layout, Forum Link, Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, atau menu Planned lainnya.
 - [ ] Pertahankan Participant Rules sebagai implemented lokal; migration deployment dan verifikasi operasional tetap gate rilis.
 - [ ] Pertahankan fitur monorepo-only yang masih digunakan; jangan menimpa dengan export UI/mock.
 
-#### 11. Database Manager dan backup/restore
+#### 13. Database Manager dan backup/restore
 
 - [ ] Verifikasi dengan route/test bahwa Database Manager dilindungi permission dan aksi stub tidak lagi memberi pesan sukses palsu; catatan backlog 29 Desember menyebut rute dipindahkan/dibatasi, tetapi perlu dibuktikan ulang.
 - [ ] Jangan menyatakan backup/restore siap sebelum ada storage, enkripsi, retensi, approval, audit, checksum, dan test restore di environment terisolasi.
 - [ ] Tentukan tooling dan prosedur recovery serta larangan restore ke production tanpa approval.
 
-#### 12. CI, pemeliharaan, dokumentasi, dan metrik
+**Progress P2 Database Manager:** route dilindungi `manage_global_settings`; UI/API kini hanya mengiklankan `clear_cache`, kegagalan aksi tidak lagi dikirim sebagai HTTP 200, dan label engine mengikuti driver konfigurasi tanpa membuka koneksi. Test belum dijalankan.
+
+#### 14. CI, pemeliharaan, dokumentasi, dan metrik
 
 - [ ] Pastikan CI menjalankan suite Laravel, TypeScript, dan frontend contract test pada setiap perubahan yang relevan.
+- [ ] Untuk fitur baru, sertakan migration/model dan audit trail sesuai standar database proyek, permission/ownership test, spesifikasi API/OpenAPI, serta panduan pengguna dan pengembang yang terkait.
+- [ ] Refactor master seeder hanya setelah baseline data dan regression/E2E test tersedia; seed harus idempotent dan tidak merusak data lokal yang dipakai.
 - [ ] Modularisasi `apps/web/src/lib/api.ts` hanya setelah baseline contract test tersedia; pertahankan ekspor API yang kompatibel.
 - [ ] Tinjau cleanup file/dependency satu per satu sebelum menghapus; jangan hapus file lokal atau konfigurasi tanpa memastikan pemakaiannya.
-- [ ] Ukur KPI PRD (admin navigation, dataset 10.000 entitas, IRT 1.000×100, proctoring latency, dashboard PostgreSQL) dengan environment/dataset/warm-up yang terdokumentasi.
+- [ ] Ukur KPI PRD (admin navigation, dataset 10.000 entitas, IRT 1.000×100, proctoring latency, sync offline, dashboard PostgreSQL) dengan environment/dataset/warm-up yang terdokumentasi; catat hasil aktual dan batas yang belum tercapai.
 - [ ] Perbarui API, developer/user guides, inventory, dan PRD status sesudah perilaku benar-benar diverifikasi.
-- [ ] Gunakan relative links dalam dokumentasi; hapus path lokal Windows/drive yang tidak bisa dibuka anggota tim lain.
+- [x] Gunakan relative links dalam dokumentasi; hapus path lokal Windows/drive yang tidak bisa dibuka anggota tim lain.
+
+**Progress P2 dokumentasi:** 155 tautan dengan target yang tersedia sudah diubah menjadi path relatif dan divalidasi. Referensi UI Wireframe yang targetnya tidak ada di repo diubah menjadi label teks, bukan tautan mati.
 
 ## Gate sebelum menyatakan siap rilis
 
@@ -207,8 +292,9 @@ Jangan mulai membangun branch CRUD, Program Lifecycle Cockpit, atau mengganti ro
 
 ## Rencana eksekusi berikutnya
 
-1. **Berikutnya: P0 permission dan ownership audit** untuk route Admin/assessment, termasuk endpoint session/roster/token serta akses lintas cabang; tambahkan test role negatif/positif. Jangan menganggap `ProtectedRoute` atau menu sidebar sebagai kontrol keamanan.
-2. **Lalu: P1 booking contract**—samakan payload create dan response quota dengan UI, uji student/mentor/admin ownership, lalu amankan state transition dengan transaction/row lock dan PostgreSQL race tests.
+1. **Lanjutkan P0 permission dan ownership audit** untuk route Admin yang tersisa serta verifikasi assessment di PostgreSQL; jangan menganggap `ProtectedRoute` atau menu sidebar sebagai kontrol keamanan.
+2. **Setelah gate P0: P1 installment/dynamic entitlement dan booking/jadwal**—sahkan transisi akses/cicilan/sertifikat, audit physical-room branch scope, lalu buktikan kontrak booking, ownership, dan race pada PostgreSQL.
 3. [x] **Pertahankan kontrak batch checkout** dari redirect sampai payload order, serta gunakan harga batch yang dipilih pada checkout.
 4. **Tutup keputusan produk** tentang canonical participant/role, branch authority, lifecycle program/access, dampak refund/archive, dan source of truth jadwal sebelum membuat branch CRUD/cockpit.
-5. Jalankan browser/responsive smoke; sesudah P0 stabil, lanjutkan alur CBT end-to-end dan item P2 yang sudah punya acceptance criteria.
+5. Jalankan browser/responsive smoke; sesudah P0 stabil, lanjutkan validasi CBT 4-layer end-to-end, termasuk scoring/IRT dan sertifikat.
+6. Berikutnya, kerjakan fase PRD secara terukur: PWA offline, hold/split kas, expiry/burn poin, lalu menu Planned setelah acceptance criteria, test, dan kapasitas rilis tersedia.

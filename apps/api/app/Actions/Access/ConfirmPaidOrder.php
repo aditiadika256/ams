@@ -6,6 +6,7 @@ use App\Data\AccessGrantData;
 use App\Enums\AccessSource;
 use App\Exceptions\DomainConflictException;
 use App\Models\Order;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -21,12 +22,16 @@ class ConfirmPaidOrder
         return DB::transaction(function () use ($order, $grossAmount): Order {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
 
-            if ($this->normalizeMoney($order->total) !== $this->normalizeMoney($grossAmount)) {
+            if (Money::normalize($order->total) !== Money::normalize($grossAmount)) {
                 throw new DomainConflictException(
                     'PAYMENT_AMOUNT_MISMATCH',
                     'Nominal callback tidak sama dengan total Order.',
                     ['order_id' => $order->id],
                 );
+            }
+
+            if (in_array($order->status, ['refund_requested', 'refunded'], true)) {
+                return $order->load(['items.program', 'items.batch']);
             }
 
             $order->load(['items.program.outgoingRelations']);
@@ -71,7 +76,7 @@ class ConfirmPaidOrder
         return DB::transaction(function () use ($order, $status): Order {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
 
-            if ($order->status !== 'paid') {
+            if (! in_array($order->status, ['paid', 'refund_requested', 'refunded'], true)) {
                 $order->update(['status' => $status]);
             }
 
@@ -79,10 +84,4 @@ class ConfirmPaidOrder
         });
     }
 
-    private function normalizeMoney(string $amount): string
-    {
-        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '0');
-
-        return ltrim($whole, '0').'.'.substr(str_pad($fraction, 2, '0'), 0, 2);
-    }
 }

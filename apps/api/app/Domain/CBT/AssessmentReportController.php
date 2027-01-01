@@ -7,8 +7,6 @@ use App\Models\ExamAttempt;
 use App\Models\ExamPackage;
 use App\Models\ExamRoomParticipant;
 use App\Models\ExamRoomSession;
-use App\Models\User;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use OpenApi\Attributes as OA;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -136,9 +134,18 @@ class AssessmentReportController extends Controller
             'program',
             'branch',
             'physicalRoom',
-            'proctorAssignments.user',
-            'participants.user',
         ])->findOrFail($sessionId);
+
+        $session->setRelation('participants', $session->participants()
+            ->active()
+            ->forSessionBranch($session->branch_id)
+            ->with('user')
+            ->get());
+        $session->setRelation('proctorAssignments', $session->proctorAssignments()
+            ->active()
+            ->forSessionBranch($session->branch_id)
+            ->with('user')
+            ->get());
 
         $totalRostered = $session->participants->count();
         $totalPresent = $session->participants->whereIn('attendance_status', ['checked_in', 'in_progress', 'completed'])->count();
@@ -175,13 +182,15 @@ class AssessmentReportController extends Controller
     public function kartuPeserta(int $sessionId, int $userId): Response
     {
         $session = ExamRoomSession::with(['package', 'program', 'branch', 'physicalRoom'])->findOrFail($sessionId);
-        $user = User::findOrFail($userId);
-        $participant = ExamRoomParticipant::where('exam_room_session_id', $sessionId)
+        $participant = ExamRoomParticipant::query()
+            ->active()
+            ->forSessionBranch($session->branch_id)
+            ->with('user')
+            ->where('exam_room_session_id', $sessionId)
             ->where('user_id', $userId)
-            ->first();
+            ->firstOrFail();
 
-        $seatNumber = $participant?->seat_number ?? 'DARING-ONLINE';
-        $html = $this->renderKartuPesertaHtml($session, $user, $seatNumber);
+        $html = $this->renderKartuPesertaHtml($session, $participant->user, $participant->seat_number ?? 'DARING-ONLINE');
 
         return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }

@@ -8,7 +8,7 @@
 | **Status** | Disetujui (Approved / Living Specification) |
 | **Tanggal Terbit** | 2026-10-26 |
 | **Penulis / Reviewer** | Lead Product Architect & System Engineering Arkanin |
-| **Rujukan Konsep** | [Arkanin Management System 1e0117c3d984802e9312c53770fbf041.md](file:///d:/Project/Arkanin_v1/docs/Arkanin%20Management%20System%201e0117c3d984802e9312c53770fbf041.md) & [2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md](file:///d:/Project/Arkanin_v1/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
+| **Rujukan Konsep** | [Arkanin Management System 1e0117c3d984802e9312c53770fbf041.md](../Arkanin%20Management%20System%201e0117c3d984802e9312c53770fbf041.md) & [2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md](2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
 | **Target Host** | `lms.arkanin.my.id` (Aplikasi Admin & Workspace), `arkanin.my.id` (Landing Page & Publik) |
 
 ---
@@ -300,7 +300,7 @@ sequenceDiagram
 ```
 
 ### 4.2 Standard Kolom Tabel & Audit Trail (Mandatory Database Standard)
-Sesuai dengan standardisasi kode dan aturan arsitektur platform Arkanin ([standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md) & [database-standard.md](file:///d:/Project/Arkanin_v1/docs/database-standard.md)), **seluruh tabel data bisnis** wajib menyertakan kolom identitas, status, dan 4 kolom audit trail berikut:
+Sesuai dengan standardisasi kode dan aturan arsitektur platform Arkanin ([standard-code.md](../../.agent/rules/standard-code.md) & [database-standard.md](../database-standard.md)), **seluruh tabel data bisnis** wajib menyertakan kolom identitas, status, dan 4 kolom audit trail berikut:
 
 1. **Struktur Kolom Wajib**:
    - `id`: `BIGSERIAL PRIMARY KEY` (Identity auto-increment).
@@ -694,7 +694,7 @@ gantt
 ## 6. Standard Operating Procedure (SOP) & Maintenance
 
 1. **Pembuatan Endpoint Baru**:
-   Setiap penambahan controller/service baru pada sub-menu bertanda 🔴 atau 🟡 wajib menyertakan anotasi OpenApi / Swagger lengkap dan dokumen manual spesifikasi di folder `docs/api/` sesuai [aturan sistem](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md).
+   Setiap penambahan controller/service baru pada sub-menu bertanda 🔴 atau 🟡 wajib menyertakan anotasi OpenApi / Swagger lengkap dan dokumen manual spesifikasi di folder `docs/api/` sesuai [aturan sistem](../../.agent/rules/standard-code.md).
 2. **Panduan Pengguna & Pengembang**:
    Setiap fitur yang dirilis wajib dilengkapi dokumen panduan di `docs/user-guide/` dan `docs/dev-guide/`.
 3. **Pembaruan Status Matriks**:

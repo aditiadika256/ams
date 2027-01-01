@@ -11,9 +11,12 @@ use App\Models\ProgramAccess;
 use App\Models\ProgramSession;
 use App\Models\SessionAttendance;
 use App\Models\SessionMentorAssignment;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -32,6 +35,7 @@ class SessionAttendanceController extends Controller
     public function index(Request $request, int $sessionId): JsonResponse
     {
         $session = ProgramSession::with('batch.program')->findOrFail($sessionId);
+        abort_unless($this->canManageSessionAttendance($request->user(), $session), 403);
 
         // Get all active program accesses enrolled in this session's batch
         $enrolledAccesses = ProgramAccess::with('user:id,name,email,avatar_url')
@@ -84,6 +88,7 @@ class SessionAttendanceController extends Controller
     {
         $session = ProgramSession::findOrFail($sessionId);
         $user = $request->user();
+        abort_unless($this->canManageSessionAttendance($user, $session), 403);
 
         $validated = $request->validate([
             'attendances' => 'required|array|min:1',
@@ -92,6 +97,22 @@ class SessionAttendanceController extends Controller
             'attendances.*.status' => 'required|in:present,absent,late,excused',
             'attendances.*.notes' => 'nullable|string|max:255',
         ]);
+
+        $accesses = ProgramAccess::query()
+            ->whereIn('id', collect($validated['attendances'])->pluck('program_access_id'))
+            ->where('program_batch_id', $session->program_batch_id)
+            ->whereIn('status', ['ACTIVE', 'WAITING'])
+            ->get(['id', 'user_id'])
+            ->keyBy('id');
+
+        foreach ($validated['attendances'] as $index => $attendance) {
+            $access = $accesses->get($attendance['program_access_id']);
+            if (! $access || (int) $access->user_id !== (int) $attendance['user_id']) {
+                throw ValidationException::withMessages([
+                    "attendances.{$index}.program_access_id" => 'The enrollment must belong to this session and user.',
+                ]);
+            }
+        }
 
         DB::transaction(function () use ($sessionId, $validated, $user) {
             foreach ($validated['attendances'] as $item) {
@@ -117,15 +138,33 @@ class SessionAttendanceController extends Controller
         ]);
     }
 
+    private function canManageSessionAttendance(User $user, ProgramSession $session): bool
+    {
+        if ($user->checkPermissionTo('schedule-evaluation.manage', 'web')
+            || $user->checkPermissionTo('program-session.manage', 'web')) {
+            return true;
+        }
+
+        return SessionMentorAssignment::query()
+            ->where('program_session_id', $session->id)
+            ->where('status', 'ACTIVE')
+            ->whereHas('mentor', fn (Builder $query) => $query
+                ->where('user_id', $user->id)
+                ->where('is_active', true))
+            ->exists();
+    }
+
     /**
      * Mentor completes session, locks attendance, and auto-credits honor to mentor wallet.
      */
     public function completeAndLog(Request $request, int $sessionId): JsonResponse
     {
-        $session = ProgramSession::findOrFail($sessionId);
         $user = $request->user();
 
-        $mentor = Mentor::where('user_id', $user->id)->first();
+        $mentor = Mentor::query()
+            ->where('user_id', $user->id)
+            ->where('is_active', true)
+            ->first();
         if (! $mentor) {
             return response()->json(['message' => 'Hanya mentor yang dapat mencatatkan sesi mengajar.'], 403);
         }
@@ -139,30 +178,47 @@ class SessionAttendanceController extends Controller
 
         $duration = $validated['duration_minutes'] ?? 90;
         $hourlyRate = $validated['hourly_rate'] ?? 75000.00; // default standard honor
-        $presentCount = SessionAttendance::where('program_session_id', $sessionId)
-            ->where('status', 'present')
-            ->count();
-
         $totalHonor = round(($duration / 60) * (float) $hourlyRate, 2);
 
-        $log = DB::transaction(function () use ($session, $mentor, $user, $validated, $duration, $hourlyRate, $presentCount, $totalHonor) {
-            $log = MentorSessionLog::updateOrCreate(
-                [
-                    'program_session_id' => $session->id,
-                    'mentor_id' => $mentor->id,
-                ],
-                [
-                    'user_id' => $user->id,
-                    'topic' => $validated['topic'],
-                    'notes' => $validated['notes'] ?? null,
-                    'student_count' => $presentCount,
-                    'duration_minutes' => $duration,
-                    'hourly_rate' => $hourlyRate,
-                    'total_honor' => $totalHonor,
-                    'status' => 'locked',
-                    'locked_at' => now(),
-                ]
-            );
+        $log = DB::transaction(function () use ($sessionId, $mentor, $user, $validated, $duration, $hourlyRate, $totalHonor) {
+            $session = ProgramSession::query()->lockForUpdate()->findOrFail($sessionId);
+            $lockedMentor = Mentor::query()->lockForUpdate()->findOrFail($mentor->id);
+            abort_unless($lockedMentor->is_active, 403);
+
+            $assignment = SessionMentorAssignment::query()
+                ->where('program_session_id', $session->id)
+                ->where('mentor_id', $lockedMentor->id)
+                ->where('status', 'ACTIVE')
+                ->lockForUpdate()
+                ->first();
+            abort_unless($assignment, 403);
+
+            $existingLog = MentorSessionLog::query()
+                ->where('program_session_id', $session->id)
+                ->where('mentor_id', $lockedMentor->id)
+                ->lockForUpdate()
+                ->first();
+            if ($existingLog !== null) {
+                return $existingLog;
+            }
+
+            $presentCount = SessionAttendance::query()
+                ->where('program_session_id', $session->id)
+                ->where('status', 'present')
+                ->count();
+            $log = MentorSessionLog::query()->create([
+                'program_session_id' => $session->id,
+                'mentor_id' => $lockedMentor->id,
+                'user_id' => $user->id,
+                'topic' => $validated['topic'],
+                'notes' => $validated['notes'] ?? null,
+                'student_count' => $presentCount,
+                'duration_minutes' => $duration,
+                'hourly_rate' => $hourlyRate,
+                'total_honor' => $totalHonor,
+                'status' => 'locked',
+                'locked_at' => now(),
+            ]);
 
             // Auto-credit honor to Mentor Wallet
             if ($totalHonor > 0) {

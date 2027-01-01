@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\UserStamps;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,11 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class WalletHold extends Model
 {
     use HasFactory, UserStamps;
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('wallet_branch', fn (Builder $query) => $query->whereHas('wallet'));
+    }
 
     protected $fillable = [
         'user_id',

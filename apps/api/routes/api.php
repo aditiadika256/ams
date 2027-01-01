@@ -408,7 +408,7 @@ Route::prefix('v1')->group(function () {
 
         // Mentor Recruitment & Attendance Management
         Route::prefix('mentor-applications')
-            ->middleware('permission:manage_mentors|manage_learning_content|manage_mentor_applications')
+            ->middleware('permission:manage_mentors|manage_mentor_applications')
             ->group(function () {
                 Route::get('/', [\App\Domain\Learning\MentorApplicationController::class, 'index']);
                 Route::get('/{id}', [\App\Domain\Learning\MentorApplicationController::class, 'show']);

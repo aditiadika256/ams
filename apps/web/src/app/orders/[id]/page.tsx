@@ -12,7 +12,6 @@ import {
   PlayCircle,
   RotateCcw,
   ShieldAlert,
-  Wallet,
   XCircle,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -81,10 +80,15 @@ function getHeaderCopy(status: ProgramStatusKey, rawStatus: string): {
         title: 'Pembayaran Lunas',
         subtitle: 'Terima kasih! Akses program belajar Anda sudah aktif dan siap digunakan.',
       };
+    case 'refund_requested':
+      return {
+        title: 'Pengajuan Refund',
+        subtitle: 'Pengajuan Anda sedang ditinjau. Akses program tetap aktif sampai ada keputusan.',
+      };
     case 'refunded':
       return {
-        title: 'Pengembalian Dana',
-        subtitle: 'Pengajuan pengembalian dana untuk pesanan ini sedang diproses atau telah selesai.',
+        title: 'Status Refund',
+        subtitle: 'Status refund tercatat. Hubungi tim keuangan untuk konfirmasi penyelesaian dana.',
       };
     case 'cancelled':
       if (rawStatus === 'expired') {
@@ -120,6 +124,12 @@ function renderStatusIcon(status: ProgramStatusKey) {
           <Clock className="size-8" />
         </div>
       );
+    case 'refund_requested':
+      return (
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
+          <Clock className="size-8" />
+        </div>
+      );
     case 'refunded':
       return (
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-violet-500/12 text-violet-600 dark:text-violet-400">
@@ -140,6 +150,8 @@ function renderStatusBadgeIcon(status: ProgramStatusKey) {
     case 'paid':
       return <CheckCircle2 className="mr-1.5 size-3.5" />;
     case 'pending':
+      return <Clock className="mr-1.5 size-3.5" />;
+    case 'refund_requested':
       return <Clock className="mr-1.5 size-3.5" />;
     case 'refunded':
       return <RotateCcw className="mr-1.5 size-3.5" />;
@@ -442,17 +454,32 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           </CardHeader>
 
           <CardContent className="space-y-6 px-6 py-7 md:px-10">
-            {/* Dedicated Callout for Refunded / Cancelled */}
-            {normalizedStatus === 'refunded' && (
-              <div className="rounded-xl border border-violet-500/30 bg-violet-500/8 p-4 text-sm">
+            {(normalizedStatus === 'refund_requested' || normalizedStatus === 'refunded') && (
+              <div
+                className={`rounded-xl p-4 text-sm ${
+                  normalizedStatus === 'refund_requested'
+                    ? 'border border-amber-500/30 bg-amber-500/8'
+                    : 'border border-violet-500/30 bg-violet-500/8'
+                }`}
+              >
                 <div className="flex items-start gap-3">
-                  <RotateCcw className="mt-0.5 size-5 shrink-0 text-violet-600 dark:text-violet-400" />
+                  {normalizedStatus === 'refund_requested' ? (
+                    <Clock className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  ) : (
+                    <RotateCcw className="mt-0.5 size-5 shrink-0 text-violet-600 dark:text-violet-400" />
+                  )}
                   <div className="space-y-1">
-                    <p className="font-semibold text-foreground">Status Pengembalian Dana</p>
+                    <p className="font-semibold text-foreground">
+                      {normalizedStatus === 'refund_requested'
+                        ? 'Status Pengajuan Refund'
+                        : 'Status Refund'}
+                    </p>
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {typeof metaObj.refund_status === 'string'
                         ? metaObj.refund_status
-                        : 'Pengajuan pengembalian dana Anda telah tercatat dan sedang ditinjau tim keuangan Arkanin.'}
+                        : normalizedStatus === 'refund_requested'
+                          ? 'Pengajuan Anda tercatat dan sedang ditinjau tim keuangan Arkanin. Akses program tetap aktif selama proses ini.'
+                          : 'Status refund tercatat. Hubungi tim keuangan bila pengembalian dana belum diterima.'}
                     </p>
                     {refundReason && (
                       <p className="pt-1 text-xs text-foreground">
@@ -515,14 +542,20 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <p className="text-muted-foreground">
                   {normalizedStatus === 'paid'
                     ? 'Tanggal Lunas'
-                    : normalizedStatus === 'refunded'
-                      ? 'Terakhir Diperbarui'
-                      : 'Status Pembayaran'}
+                    : normalizedStatus === 'refund_requested'
+                      ? 'Tanggal Pengajuan'
+                      : normalizedStatus === 'refunded'
+                        ? 'Status Diperbarui'
+                        : 'Status Pembayaran'}
                 </p>
                 <p className="mt-0.5 font-medium text-foreground">
                   {normalizedStatus === 'paid'
                     ? formatDate(currentOrder.paid_at || currentOrder.updated_at)
-                    : statusMeta.label}
+                    : normalizedStatus === 'refund_requested'
+                      ? formatDate(metaObj.refund_requested_at || currentOrder.updated_at)
+                      : normalizedStatus === 'refunded'
+                        ? formatDate(currentOrder.updated_at)
+                        : statusMeta.label}
                 </p>
               </div>
             </div>
@@ -575,7 +608,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <p className="text-xs text-muted-foreground">
                   {activeAction === 'cancel'
                     ? 'Tulis alasan pembatalan (opsional). Setelah dibatalkan, Anda perlu membuat pesanan baru bila ingin mendaftar kembali.'
-                    : 'Jelaskan alasan pengajuan pengembalian dana Anda agar tim kami dapat segera memverifikasi.'}
+                    : 'Jelaskan alasan pengajuan pengembalian dana Anda (wajib) agar tim kami dapat segera memverifikasi.'}
                 </p>
                 <Textarea
                   value={reason}
@@ -605,7 +638,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     type="button"
                     size="sm"
                     variant={activeAction === 'cancel' ? 'destructive' : 'default'}
-                    disabled={submitting}
+                    disabled={submitting || (activeAction === 'refund' && !reason.trim())}
                     onClick={activeAction === 'cancel' ? handleCancelOrder : handleRequestRefund}
                   >
                     {submitting && <Spinner size="sm" variant="white" className="mr-2" />}
@@ -697,13 +730,30 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
 
+            {normalizedStatus === 'refund_requested' && (
+              <div className="grid w-full gap-2.5 sm:grid-cols-2">
+                <Button className="h-11 rounded-xl" asChild>
+                  <Link href="/dashboard">
+                    <PlayCircle className="mr-2 size-4" />
+                    Lanjutkan Belajar
+                  </Link>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-11 rounded-xl"
+                  type="button"
+                  onClick={() => window.print()}
+                >
+                  <Download className="mr-2 size-4" />
+                  Unduh Invoice
+                </Button>
+              </div>
+            )}
+
             {normalizedStatus === 'refunded' && (
               <div className="grid w-full gap-2.5 sm:grid-cols-2">
                 <Button variant="outline" className="h-11 rounded-xl" asChild>
-                  <Link href="/wallet">
-                    <Wallet className="mr-2 size-4" />
-                    Lihat Saldo Wallet
-                  </Link>
+                  <Link href="/orders">Kembali ke Riwayat Order</Link>
                 </Button>
                 <Button className="h-11 rounded-xl" asChild>
                   <Link href="/programs">Cari Program Lain</Link>

@@ -4,11 +4,14 @@ use App\Enums\WalletType;
 use App\Models\ComponentDefinition;
 use App\Models\Mentor;
 use App\Models\MentorSchedule;
+use App\Models\MentorSessionLog;
 use App\Models\Program;
 use App\Models\ProgramAccess;
 use App\Models\ProgramBatch;
 use App\Models\ProgramComponent;
 use App\Models\ProgramSession;
+use App\Models\SessionAttendance;
+use App\Models\SessionMentorAssignment;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WorkspaceBookingRequest;
@@ -46,11 +49,15 @@ afterEach(function (): void {
 
     $mentorIds = Mentor::query()->whereIn('user_id', $userIds)->pluck('id');
     MentorSchedule::query()->whereIn('mentor_id', $mentorIds)->delete();
-    Mentor::query()->whereIn('id', $mentorIds)->delete();
 
     $programIds = Program::query()->where('slug', 'like', "{$this->marker}%")->pluck('id');
     $batchIds = ProgramBatch::query()->whereIn('program_id', $programIds)->pluck('id');
-    ProgramSession::query()->whereIn('program_batch_id', $batchIds)->delete();
+    $sessionIds = ProgramSession::query()->whereIn('program_batch_id', $batchIds)->pluck('id');
+    SessionAttendance::query()->whereIn('program_session_id', $sessionIds)->delete();
+    MentorSessionLog::query()->whereIn('program_session_id', $sessionIds)->delete();
+    SessionMentorAssignment::query()->whereIn('program_session_id', $sessionIds)->delete();
+    Mentor::query()->whereIn('id', $mentorIds)->delete();
+    ProgramSession::query()->whereIn('id', $sessionIds)->delete();
     ProgramComponent::query()->whereIn('program_id', $programIds)->forceDelete();
     ProgramBatch::query()->whereIn('id', $batchIds)->delete();
     Program::query()->whereIn('id', $programIds)->delete();
@@ -59,6 +66,39 @@ afterEach(function (): void {
     \App\Models\WalletTransaction::query()->whereIn('wallet_id', $walletIds)->delete();
     Wallet::query()->whereIn('id', $walletIds)->delete();
     User::query()->whereIn('id', $userIds)->delete();
+});
+
+it('credits mentor honor once for concurrent session completion retries', function (): void {
+    $mentorUser = User::factory()->create(['email' => "{$this->marker}-completion@example.test"]);
+    $mentor = Mentor::query()->create([
+        'user_id' => $mentorUser->id,
+        'specialization' => 'Matematika',
+        'is_active' => true,
+    ]);
+    $program = Program::factory()->published()->create(['slug' => "{$this->marker}-completion-program"]);
+    $batch = ProgramBatch::factory()->for($program)->create();
+    $session = ProgramSession::factory()->for($batch, 'batch')->create();
+    SessionMentorAssignment::query()->create([
+        'program_session_id' => $session->id,
+        'mentor_id' => $mentor->id,
+        'status' => 'ACTIVE',
+        'assigned_at' => now(),
+    ]);
+
+    $connection = config('database.connections.pgsql');
+    $results = Concurrency::driver('process')->run([
+        WorkspaceBookingConcurrencyProbe::completeMentorSession($mentorUser->id, $session->id, $connection),
+        WorkspaceBookingConcurrencyProbe::completeMentorSession($mentorUser->id, $session->id, $connection),
+    ]);
+    $wallet = Wallet::query()->where('user_id', $mentorUser->id)->where('type', WalletType::Mentor->value)->firstOrFail();
+
+    expect(collect($results)->where('status', 200))->toHaveCount(2)
+        ->and((float) $wallet->balance)->toBe(112500.0)
+        ->and(MentorSessionLog::query()->where('program_session_id', $session->id)->count())->toBe(1)
+        ->and(\App\Models\WalletTransaction::query()
+            ->where('wallet_id', $wallet->id)
+            ->where('reference_type', MentorSessionLog::class)
+            ->count())->toBe(1);
 });
 
 it('serializes competing slot reservations and overlapping booking requests', function (): void {

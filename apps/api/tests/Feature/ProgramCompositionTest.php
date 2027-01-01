@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
 uses(LazilyRefreshDatabase::class);
@@ -19,6 +20,8 @@ beforeEach(function (): void {
 
     $this->authenticateWith = function (array $permissions): User {
         $user = User::factory()->create();
+        $user->assignRole(Role::findOrCreate('superadmin', 'web'));
+        $user->assignRole(Role::findOrCreate('superadmin', 'sanctum'));
 
         foreach ($permissions as $permission) {
             $user->givePermissionTo(Permission::findOrCreate($permission, 'web'));

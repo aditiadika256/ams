@@ -16,7 +16,9 @@ class ProgramComponentContentStoreRequest extends BaseFormRequest
         $canPublish = $this->input('status') !== ComponentContentStatus::Published->value
             || ($user?->checkPermissionTo('program-content.publish', 'web') ?? false);
 
-        return $canManage && $canPublish;
+        return $canManage
+            && $canPublish
+            && ($user?->can('branchAccess', $this->route('program')) ?? false);
     }
 
     public function rules(): array

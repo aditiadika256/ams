@@ -1,8 +1,8 @@
 > [!NOTE]
 > **STATUS DOKUMEN: SUDAH DIFORMALISASIKAN KE PRD RESMI**
 > Catatan draf konsep dan mekanisme baru pada dokumen ini telah diformalisasikan secara lengkap ke dalam:
-> - 📄 **[2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)**
-> - 📋 **[Master To-Do List](file:///d:/project/ams/docs/to-do-list.md)**
+> - 📄 **[2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md](plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)**
+> - 📋 **[Master To-Do List](to-do-list.md)**
 > 
 > Silakan gunakan PRD resmi tersebut sebagai sumber kebenaran (*single source of truth*) implementasi teknis.
 

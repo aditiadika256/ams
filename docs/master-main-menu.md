@@ -2,14 +2,14 @@
 
 > [!WARNING]
 > **DOKUMEN INI SUDAH TIDAK RELEVAN / OBSOLETE**
-> Sesuai dengan **[PRD Refactor Program & Workspace](file:///d:/project/ams/docs/plans/2026-08-20-PRD-refactor-programs-workspace.md)** dan **[PRD Ekosistem Baru 2026-09-21](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)**, konsep `ProgramLevel` dan `ProgramType` telah **dihapus** dari sistem Arkanin.
+> Sesuai dengan **[PRD Refactor Program & Workspace](plans/2026-08-20-PRD-refactor-programs-workspace.md)** dan **[PRD Ekosistem Baru 2026-09-21](plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)**, konsep `ProgramLevel` dan `ProgramType` telah **dihapus** dari sistem Arkanin.
 >
 > Pengkategorian program kini menggunakan **Tags** fleksibel, sedangkan kapabilitas dan fasilitas program diatur melalui **Program Components** modular.
 >
 > **Rujukan aktif:**
-> - [PRD Ekosistem dan Mekanisme Baru](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)
-> - [Program Workspace API](file:///d:/project/ams/docs/program-workspace-api.md)
-> - [Master To-Do List](file:///d:/project/ams/docs/to-do-list.md)
+> - [PRD Ekosistem dan Mekanisme Baru](plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)
+> - [Program Workspace API](program-workspace-api.md)
+> - [Master To-Do List](to-do-list.md)
 
 ---
 

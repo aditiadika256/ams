@@ -3,7 +3,9 @@
 use App\Enums\AccessStatus;
 use App\Enums\CodeType;
 use App\Enums\ProgramStatus;
+use App\Domain\Sales\OrderController;
 use App\Models\AccessCode;
+use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Program;
 use App\Models\ProgramAccess;
@@ -11,6 +13,7 @@ use App\Models\ProgramBatch;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
@@ -51,6 +54,73 @@ beforeEach(function (): void {
             ),
         ];
     };
+});
+
+it('rejects cancellation when a pending route-bound order was paid before handling', function (): void {
+    $user = User::factory()->create();
+    $order = Order::query()->create([
+        'user_id' => $user->id,
+        'status' => 'pending',
+        'total' => '100000.00',
+        'payment_reference' => 'PAYMENT-CANCEL-RACE',
+    ]);
+    Order::query()->whereKey($order->id)->update(['status' => 'paid']);
+
+    $request = Request::create("/api/v1/orders/{$order->id}/cancel", 'POST');
+    $request->setUserResolver(fn () => $user);
+    $response = app(OrderController::class)->cancel($request, $order);
+
+    expect($response->getStatusCode())->toBe(409)
+        ->and($order->fresh()->status)->toBe('paid');
+});
+
+it('rejects a refund when a paid route-bound order was already refunded', function (): void {
+    $user = User::factory()->create();
+    $order = Order::query()->create([
+        'user_id' => $user->id,
+        'status' => 'paid',
+        'total' => '100000.00',
+        'payment_reference' => 'PAYMENT-REFUND-RACE',
+    ]);
+    Order::query()->whereKey($order->id)->update([
+        'status' => 'refunded',
+        'meta' => json_encode([
+            'refunded_at' => now()->toIso8601String(),
+            'refund_reason' => 'Refund pertama',
+        ]),
+    ]);
+
+    $request = Request::create("/api/v1/orders/{$order->id}/refund", 'POST', [
+        'reason' => 'Refund duplikat',
+    ]);
+    $request->setUserResolver(fn () => $user);
+    $response = app(OrderController::class)->refund($request, $order);
+
+    expect($response->getStatusCode())->toBe(409)
+        ->and($order->fresh()->meta['refund_reason'])->toBe('Refund pertama');
+});
+
+it('records a refund request without returning funds or revoking program access', function (): void {
+    $user = User::factory()->create();
+    $program = Program::factory()->published()->create();
+    $access = ProgramAccess::factory()->active()->for($user)->for($program)->create();
+    $order = Order::query()->create([
+        'user_id' => $user->id,
+        'status' => 'paid',
+        'total' => '100000.00',
+        'payment_reference' => 'PAYMENT-REFUND-REQUEST',
+    ]);
+    Sanctum::actingAs($user);
+
+    $this->postJson("/api/v1/orders/{$order->id}/refund", ['reason' => 'Tidak jadi'])
+        ->assertOk()
+        ->assertJsonPath('data.status', 'refund_requested');
+
+    expect($order->fresh()->meta['refund_requested_at'])->not->toBeNull()
+        ->and($order->fresh()->meta['refund_reason'])->toBe('Tidak jadi')
+        ->and($order->fresh()->meta)->not->toHaveKey('refunded_at')
+        ->and($access->fresh()->status)->toBe(AccessStatus::Active);
+    $this->assertDatabaseCount('wallet_transactions', 0);
 });
 
 it('creates an order from published programs with immutable program and batch snapshots', function () {
@@ -199,6 +269,39 @@ it('confirms a paid order once and grants each item idempotently on webhook retr
     $this->assertDatabaseCount('access_events', 1);
 });
 
+it('keeps a refund request pending when duplicate settlement or failure webhooks arrive', function (): void {
+    $user = User::factory()->create();
+    $program = Program::factory()->published()->create();
+    $order = Order::query()->create([
+        'user_id' => $user->id,
+        'status' => 'pending',
+        'total' => '100000.00',
+        'payment_reference' => 'PAYMENT-REFUND-WEBHOOK-RETRY',
+    ]);
+    $order->items()->create([
+        'program_id' => $program->id,
+        'program_name' => $program->name,
+        'program_slug' => $program->slug,
+        'unit_price' => '100000.00',
+        'currency' => 'IDR',
+        'quantity' => 1,
+    ]);
+    $payload = ($this->paymentPayload)($order);
+
+    $this->postJson('/api/v1/payments/webhook', $payload)->assertOk();
+    Sanctum::actingAs($user);
+    $this->postJson("/api/v1/orders/{$order->id}/refund", ['reason' => 'Tidak jadi'])
+        ->assertOk()
+        ->assertJsonPath('data.status', 'refund_requested');
+    $this->postJson('/api/v1/payments/webhook', $payload)->assertOk();
+    $this->postJson('/api/v1/payments/webhook', ($this->paymentPayload)($order, 'deny'))->assertOk();
+
+    expect($order->fresh()->status)->toBe('refund_requested');
+    $this->assertDatabaseCount('program_accesses', 1);
+    $this->assertDatabaseCount('access_events', 1);
+    $this->assertDatabaseCount('point_transactions', 1);
+});
+
 it('marks a denied payment failed without creating entitlement', function () {
     $order = Order::query()->create([
         'user_id' => User::factory()->create()->id,
@@ -316,6 +419,12 @@ it('replays an existing code redemption after expiry and rejects new acquisition
 it('requires granular permission and reason for admin grant and lifecycle actions', function () {
     $member = User::factory()->create();
     $program = Program::factory()->create();
+    $branch = Branch::create(['name' => 'Cabang Enrollment Grant', 'code' => 'CEG', 'is_active' => true]);
+    $batch = ProgramBatch::factory()->for($program)->create([
+        'branch_id' => $branch->id,
+        'starts_at' => now()->subDay(),
+        'ends_at' => now()->addMonths(2),
+    ]);
 
     $this->postJson('/api/v1/admin/program-accesses/grant', [])->assertUnauthorized();
 
@@ -327,15 +436,18 @@ it('requires granular permission and reason for admin grant and lifecycle action
         'idempotency_key' => 'admin-grant-no-permission',
     ])->assertForbidden();
 
-    ($this->authenticate)(['program-access.grant']);
+    $grantOperator = ($this->authenticate)(['program-access.grant']);
+    $grantOperator->update(['branch_id' => $branch->id]);
     $accessId = $this->postJson('/api/v1/admin/program-accesses/grant', [
         'user_id' => $member->id,
         'program_id' => $program->id,
+        'program_batch_id' => $batch->id,
         'reason' => 'Memberikan akses dari admin.',
         'idempotency_key' => 'admin-grant-member-one',
     ])->assertCreated()->json('data.id');
 
-    ($this->authenticate)(['program-access.suspend']);
+    $suspendOperator = ($this->authenticate)(['program-access.suspend']);
+    $suspendOperator->update(['branch_id' => $branch->id]);
     $this->postJson("/api/v1/admin/program-accesses/{$accessId}/suspend", [
         'reason' => 'Menangguhkan akses sementara.',
     ])->assertOk()->assertJsonPath('data.status', 'SUSPENDED');

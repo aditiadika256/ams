@@ -8,7 +8,8 @@ class ProgramComponentContentRestoreRequest extends BaseFormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('restore', $this->route('content')) ?? false;
+        return ($this->user()?->can('restore', $this->route('content')) ?? false)
+            && ($this->user()?->can('branchAccess', $this->route('program')) ?? false);
     }
 
     public function rules(): array
