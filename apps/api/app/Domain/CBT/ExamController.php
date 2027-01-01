@@ -11,13 +11,14 @@ use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamPackage;
 use App\Models\ExamSession;
-use App\Models\ProgramBatch;
 use App\Models\ProgramAccess;
+use App\Models\ProgramBatch;
 use App\Models\Question;
 use App\Models\User;
 use App\Support\Access\AssessmentAccessAuthorizer;
 use App\Support\CBT\QuestionScorer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use OpenApi\Attributes as OA;
@@ -292,8 +293,46 @@ class ExamController extends Controller
                                     new OA\Property(property: 'options', type: 'object', example: ['A' => '3', 'B' => '4']),
                                     new OA\Property(property: 'user_answer', type: 'string', example: null, nullable: true),
                                     new OA\Property(property: 'flagged', type: 'boolean', example: false),
+                                    new OA\Property(property: 'revision', type: 'integer', example: 0),
+                                    new OA\Property(property: 'section_id', type: 'integer', example: 2, nullable: true),
+                                    new OA\Property(property: 'section_title', type: 'string', example: 'Matematika', nullable: true),
+                                    new OA\Property(property: 'section_timer_minutes', type: 'integer', example: 10, nullable: true),
+                                    new OA\Property(property: 'transition_mode', type: 'string', example: 'intermission_break', nullable: true),
+                                    new OA\Property(property: 'break_duration_seconds', type: 'integer', example: 30, nullable: true),
                                 ]
                             )
+                        ),
+                        new OA\Property(
+                            property: 'meta',
+                            type: 'object',
+                            properties: [
+                                new OA\Property(property: 'package_id', type: 'integer', example: 1),
+                                new OA\Property(property: 'package_name', type: 'string', example: 'Tryout Offline'),
+                                new OA\Property(property: 'duration_minutes', type: 'integer', example: 60),
+                                new OA\Property(property: 'visual_mode', type: 'string', example: 'utbk'),
+                                new OA\Property(property: 'scoring_mode', type: 'string', example: 'same_weight'),
+                                new OA\Property(property: 'randomize', type: 'boolean', example: true),
+                                new OA\Property(property: 'negative_marking', type: 'boolean', example: false),
+                                new OA\Property(property: 'show_result_mode', type: 'string', example: 'after'),
+                                new OA\Property(property: 'proctor_status', type: 'string', example: 'active'),
+                                new OA\Property(property: 'started_at', type: 'string', format: 'date-time'),
+                                new OA\Property(property: 'expires_at', type: 'string', format: 'date-time'),
+                                new OA\Property(property: 'server_now', type: 'string', format: 'date-time'),
+                                new OA\Property(
+                                    property: 'sections',
+                                    type: 'array',
+                                    items: new OA\Items(
+                                        properties: [
+                                            new OA\Property(property: 'id', type: 'integer', example: 2),
+                                            new OA\Property(property: 'subject', type: 'string', example: 'Matematika'),
+                                            new OA\Property(property: 'section_timer_minutes', type: 'integer', example: 10, nullable: true),
+                                            new OA\Property(property: 'transition_mode', type: 'string', example: 'intermission_break'),
+                                            new OA\Property(property: 'break_duration_seconds', type: 'integer', example: 30),
+                                            new OA\Property(property: 'question_count', type: 'integer', example: 20),
+                                        ],
+                                    ),
+                                ),
+                            ],
                         ),
                     ]
                 )
@@ -306,7 +345,10 @@ class ExamController extends Controller
     {
         $user = $request->user();
 
-        $attempt = ExamAttempt::with(['session.package.sections', 'session.programAccess'])
+        $attempt = ExamAttempt::with([
+            'session.package.sections' => fn ($query) => $query->active()->with('questions:id'),
+            'session.programAccess',
+        ])
             ->where('id', $attemptId)
             ->first();
 
@@ -321,6 +363,10 @@ class ExamController extends Controller
 
         $this->authorizeAttempt($user, $attempt, true);
 
+        if ($this->isAttemptExpired($attempt)) {
+            return $this->errorResponse('Exam attempt has expired', 410);
+        }
+
         // Check if answers already generated
         $answers = $attempt->answers()->with('question')->orderBy('id')->get();
 
@@ -329,8 +375,16 @@ class ExamController extends Controller
             $answers = $this->generateQuestions($attempt);
         }
 
+        $sections = $attempt->session->package->sections;
+        $sectionByQuestionId = [];
+        foreach ($sections as $section) {
+            foreach ($section->questions as $question) {
+                $sectionByQuestionId[$question->id] = $section;
+            }
+        }
+
         // Transform response (hide answer keys)
-        $data = $answers->map(function ($ans) {
+        $data = $answers->map(function ($ans) use ($sectionByQuestionId) {
             $q = $ans->question;
 
             $item = [
@@ -340,13 +394,54 @@ class ExamController extends Controller
                 'stem' => $q->stem,
                 'options' => $q->options,
                 'user_answer' => $ans->answer,
-                'flagged' => false,
+                'flagged' => $ans->flagged,
+                'revision' => $ans->sync_revision,
             ];
+            $section = $sectionByQuestionId[$q->id] ?? null;
+            if ($section) {
+                $item += [
+                    'section_id' => $section->id,
+                    'section_title' => $section->subject,
+                    'section_timer_minutes' => $section->section_timer_minutes,
+                    'transition_mode' => $section->transition_mode,
+                    'break_duration_seconds' => $section->break_duration_seconds,
+                ];
+            }
 
             return $item;
         });
 
-        return $this->successResponse($data, 'Questions retrieved successfully');
+        $package = $attempt->session->package;
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Questions retrieved successfully',
+            'data' => $data,
+            'meta' => [
+                'package_id' => $package->id,
+                'package_name' => $package->name,
+                'duration_minutes' => $attempt->session->package->duration_minutes,
+                'visual_mode' => $package->visual_mode,
+                'scoring_mode' => $package->scoring_mode,
+                'randomize' => $package->randomize,
+                'negative_marking' => $package->negative_marking,
+                'show_result_mode' => $package->show_result_mode,
+                'proctor_status' => $attempt->proctor_status ?? 'active',
+                'started_at' => $attempt->started_at->toIso8601String(),
+                'expires_at' => $this->attemptDeadline($attempt)->toIso8601String(),
+                'server_now' => now()->toIso8601String(),
+                'sections' => $sections->map(fn ($section) => [
+                    'id' => $section->id,
+                    'subject' => $section->subject,
+                    'section_timer_minutes' => $section->section_timer_minutes,
+                    'transition_mode' => $section->transition_mode,
+                    'break_duration_seconds' => $section->break_duration_seconds,
+                    'question_count' => $section->questions->isNotEmpty()
+                        ? $section->questions->count()
+                        : (int) $section->num_questions,
+                ])->values(),
+            ],
+        ]);
     }
 
     /**
@@ -370,10 +465,13 @@ class ExamController extends Controller
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['question_id'],
+                required: ['question_id', 'expected_revision', 'idempotency_key'],
                 properties: [
                     new OA\Property(property: 'question_id', type: 'integer', example: 50),
                     new OA\Property(property: 'answer', type: 'string', example: 'B', nullable: true),
+                    new OA\Property(property: 'flagged', type: 'boolean', example: false),
+                    new OA\Property(property: 'expected_revision', type: 'integer', example: 2),
+                    new OA\Property(property: 'idempotency_key', type: 'string', format: 'uuid'),
                 ]
             )
         ),
@@ -385,52 +483,108 @@ class ExamController extends Controller
                     properties: [
                         new OA\Property(property: 'success', type: 'boolean', example: true),
                         new OA\Property(property: 'message', type: 'string', example: 'Answer saved'),
-                        new OA\Property(property: 'data', example: null),
+                        new OA\Property(
+                            property: 'data',
+                            type: 'object',
+                            properties: [
+                                new OA\Property(property: 'revision', type: 'integer', example: 3),
+                                new OA\Property(property: 'idempotent', type: 'boolean', example: false),
+                            ],
+                        ),
                     ]
                 )
             ),
             new OA\Response(response: 404, description: 'Question not found in this attempt'),
             new OA\Response(response: 400, description: 'Exam already submitted'),
+            new OA\Response(response: 409, description: 'Answer revision conflict'),
+            new OA\Response(response: 410, description: 'Exam attempt has expired'),
         ]
     )]
     public function saveAnswer(Request $request, $attemptId)
     {
-        $request->validate([
+        $validated = $request->validate([
             'question_id' => 'required|integer',
-            'answer' => 'nullable', // Can be string, array, etc.
+            'answer' => 'sometimes|nullable',
+            'flagged' => 'sometimes|boolean',
+            'expected_revision' => 'required|integer|min:0',
+            'idempotency_key' => 'required|uuid',
         ]);
+
+        if (! array_key_exists('answer', $validated) && ! array_key_exists('flagged', $validated)) {
+            return $this->validationErrorResponse([
+                'answer' => ['An answer or flagged value is required.'],
+            ]);
+        }
 
         $user = $request->user();
 
-        $attempt = ExamAttempt::with('session.programAccess')->where('id', $attemptId)->first();
+        return DB::transaction(function () use ($attemptId, $user, $validated) {
+            $attempt = ExamAttempt::with(['session.programAccess', 'session.package'])
+                ->whereKey($attemptId)
+                ->lockForUpdate()
+                ->first();
 
-        if (! $attempt) {
-            return $this->notFoundResponse('Exam attempt not found');
-        }
+            if (! $attempt) {
+                return $this->notFoundResponse('Exam attempt not found');
+            }
 
-        if ($attempt->session->user_id !== $user->id) {
-            return $this->unauthorizedResponse();
-        }
+            if ($attempt->session->user_id !== $user->id) {
+                return $this->unauthorizedResponse();
+            }
 
-        $this->authorizeAttempt($user, $attempt);
+            $this->authorizeAttempt($user, $attempt);
 
-        if ($attempt->submitted_at) {
-            return $this->errorResponse('Exam already submitted', 400);
-        }
+            if ($attempt->submitted_at) {
+                return $this->errorResponse('Exam already submitted', 400);
+            }
 
-        $answer = ExamAnswer::where('attempt_id', $attempt->id)
-            ->where('question_id', $request->question_id)
-            ->first();
+            if ($this->isAttemptExpired($attempt)) {
+                return $this->errorResponse('Exam attempt has expired', 410);
+            }
 
-        if (! $answer) {
-            return $this->errorResponse('Question not found in this attempt', 404);
-        }
+            $answer = ExamAnswer::query()
+                ->where('attempt_id', $attempt->id)
+                ->where('question_id', $validated['question_id'])
+                ->lockForUpdate()
+                ->first();
 
-        $answer->update([
-            'answer' => $request->answer,
-        ]);
+            if (! $answer) {
+                return $this->errorResponse('Question not found in this attempt', 404);
+            }
 
-        return $this->successResponse(null, 'Answer saved');
+            if ($answer->last_sync_key === $validated['idempotency_key']) {
+                return $this->successResponse([
+                    'revision' => $answer->sync_revision,
+                    'idempotent' => true,
+                ], 'Answer already synchronized');
+            }
+
+            if ($answer->sync_revision !== $validated['expected_revision']) {
+                return $this->errorResponse(
+                    'Answer changed on the server; reload or resolve the local draft before retrying.',
+                    409,
+                    ['current_revision' => $answer->sync_revision],
+                );
+            }
+
+            $updates = [
+                'sync_revision' => $answer->sync_revision + 1,
+                'last_sync_key' => $validated['idempotency_key'],
+            ];
+            if (array_key_exists('answer', $validated)) {
+                $updates['answer'] = $validated['answer'];
+            }
+            if (array_key_exists('flagged', $validated)) {
+                $updates['flagged'] = $validated['flagged'];
+            }
+
+            $answer->update($updates);
+
+            return $this->successResponse([
+                'revision' => $answer->sync_revision,
+                'idempotent' => false,
+            ], 'Answer saved');
+        });
     }
 
     /**
@@ -471,13 +625,14 @@ class ExamController extends Controller
                 )
             ),
             new OA\Response(response: 400, description: 'Exam already submitted'),
+            new OA\Response(response: 410, description: 'Exam attempt has expired'),
         ]
     )]
     public function submit(Request $request, $attemptId)
     {
         $user = $request->user();
 
-        $attempt = ExamAttempt::with(['answers.question', 'session.programAccess'])
+        $attempt = ExamAttempt::with(['answers.question', 'session.programAccess', 'session.package'])
             ->where('id', $attemptId)
             ->first();
 
@@ -495,15 +650,27 @@ class ExamController extends Controller
             return $this->errorResponse('Exam already submitted', 400);
         }
 
+        if ($this->isAttemptExpired($attempt)) {
+            return $this->errorResponse('Exam attempt has expired', 410);
+        }
+
         // Calculate Score
         $totalScore = 0;
 
-        DB::transaction(function () use ($attempt, $user, &$totalScore) {
+        $transactionResponse = DB::transaction(function () use ($attempt, $user, &$totalScore) {
             $access = ProgramAccess::query()->lockForUpdate()->findOrFail($attempt->session->program_access_id);
             $attempt = ExamAttempt::query()
-                ->with(['answers.question', 'session'])
+                ->with(['answers.question', 'session.package'])
                 ->lockForUpdate()
                 ->findOrFail($attempt->id);
+
+            if ($attempt->submitted_at) {
+                return $this->errorResponse('Exam already submitted', 400);
+            }
+
+            if ($this->isAttemptExpired($attempt)) {
+                return $this->errorResponse('Exam attempt has expired', 410);
+            }
 
             foreach ($attempt->answers as $ans) {
                 $result = $this->scorer->score($ans->question, $ans->answer);
@@ -540,7 +707,12 @@ class ExamController extends Controller
                     'score' => $totalScore,
                 ],
             );
+
+            return null;
         });
+        if ($transactionResponse !== null) {
+            return $transactionResponse;
+        }
 
         $attempt->refresh();
 
@@ -699,5 +871,15 @@ class ExamController extends Controller
         }
 
         return (int) $firstBranchId === (int) $secondBranchId;
+    }
+
+    private function attemptDeadline(ExamAttempt $attempt): Carbon
+    {
+        return $attempt->started_at->copy()->addMinutes($attempt->session->package->duration_minutes);
+    }
+
+    private function isAttemptExpired(ExamAttempt $attempt): bool
+    {
+        return now()->greaterThan($this->attemptDeadline($attempt));
     }
 }

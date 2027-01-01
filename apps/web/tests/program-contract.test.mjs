@@ -197,6 +197,30 @@ test('exam session includes offline answer queue and service worker registration
   assert.match(offlineStore, /indexedDB|openDB|idb/i);
 });
 
+test('offline resume restores a user-scoped attempt and syncs with revisions', async () => {
+  const [session, offlineStore, api, worker, auth] = await Promise.all([
+    readFile('src/app/exams/session/[attemptId]/page.tsx', 'utf8'),
+    readFile('src/lib/exam-offline.ts', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+    readFile('public/sw.js', 'utf8'),
+    readFile('src/store/useAuthStore.ts', 'utf8'),
+  ]);
+
+  assert.match(offlineStore, /attemptSnapshots/);
+  assert.match(offlineStore, /ownerAttempt/);
+  assert.match(session, /loadExamAttemptSnapshot/);
+  assert.match(session, /getPendingExamAnswerCount/);
+  assert.match(api, /expected_revision/);
+  assert.match(api, /idempotency_key/);
+  assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
+  assert.match(auth, /clearUserExamData/);
+  assert.match(offlineStore, /requiresReview/);
+  assert.match(offlineStore, /ExamAnswersNeedReviewError/);
+  assert.match(session, /resolveExamAnswerConflict/);
+  assert.match(session, /Versi lokal/);
+  assert.match(session, /Versi server/);
+});
+
 test('global alerts render informational feedback as a distinct state', async () => {
   const [alert, provider, store] = await Promise.all([
     readFile('src/components/ui/alert.tsx', 'utf8'),

@@ -4123,10 +4123,125 @@
                                                     "flagged": {
                                                         "type": "boolean",
                                                         "example": false
+                                                    },
+                                                    "revision": {
+                                                        "type": "integer",
+                                                        "example": 0
+                                                    },
+                                                    "section_id": {
+                                                        "type": "integer",
+                                                        "example": 2,
+                                                        "nullable": true
+                                                    },
+                                                    "section_title": {
+                                                        "type": "string",
+                                                        "example": "Matematika",
+                                                        "nullable": true
+                                                    },
+                                                    "section_timer_minutes": {
+                                                        "type": "integer",
+                                                        "example": 10,
+                                                        "nullable": true
+                                                    },
+                                                    "transition_mode": {
+                                                        "type": "string",
+                                                        "example": "intermission_break",
+                                                        "nullable": true
+                                                    },
+                                                    "break_duration_seconds": {
+                                                        "type": "integer",
+                                                        "example": 30,
+                                                        "nullable": true
                                                     }
                                                 },
                                                 "type": "object"
                                             }
+                                        },
+                                        "meta": {
+                                            "properties": {
+                                                "package_id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "package_name": {
+                                                    "type": "string",
+                                                    "example": "Tryout Offline"
+                                                },
+                                                "duration_minutes": {
+                                                    "type": "integer",
+                                                    "example": 60
+                                                },
+                                                "visual_mode": {
+                                                    "type": "string",
+                                                    "example": "utbk"
+                                                },
+                                                "scoring_mode": {
+                                                    "type": "string",
+                                                    "example": "same_weight"
+                                                },
+                                                "randomize": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                },
+                                                "negative_marking": {
+                                                    "type": "boolean",
+                                                    "example": false
+                                                },
+                                                "show_result_mode": {
+                                                    "type": "string",
+                                                    "example": "after"
+                                                },
+                                                "proctor_status": {
+                                                    "type": "string",
+                                                    "example": "active"
+                                                },
+                                                "started_at": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "expires_at": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "server_now": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "sections": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer",
+                                                                "example": 2
+                                                            },
+                                                            "subject": {
+                                                                "type": "string",
+                                                                "example": "Matematika"
+                                                            },
+                                                            "section_timer_minutes": {
+                                                                "type": "integer",
+                                                                "example": 10,
+                                                                "nullable": true
+                                                            },
+                                                            "transition_mode": {
+                                                                "type": "string",
+                                                                "example": "intermission_break"
+                                                            },
+                                                            "break_duration_seconds": {
+                                                                "type": "integer",
+                                                                "example": 30
+                                                            },
+                                                            "question_count": {
+                                                                "type": "integer",
+                                                                "example": 20
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
                                         }
                                     },
                                     "type": "object"
@@ -4173,7 +4288,9 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "question_id"
+                                    "question_id",
+                                    "expected_revision",
+                                    "idempotency_key"
                                 ],
                                 "properties": {
                                     "question_id": {
@@ -4184,6 +4301,18 @@
                                         "type": "string",
                                         "example": "B",
                                         "nullable": true
+                                    },
+                                    "flagged": {
+                                        "type": "boolean",
+                                        "example": false
+                                    },
+                                    "expected_revision": {
+                                        "type": "integer",
+                                        "example": 2
+                                    },
+                                    "idempotency_key": {
+                                        "type": "string",
+                                        "format": "uuid"
                                     }
                                 },
                                 "type": "object"
@@ -4207,7 +4336,17 @@
                                             "example": "Answer saved"
                                         },
                                         "data": {
-                                            "example": null
+                                            "properties": {
+                                                "revision": {
+                                                    "type": "integer",
+                                                    "example": 3
+                                                },
+                                                "idempotent": {
+                                                    "type": "boolean",
+                                                    "example": false
+                                                }
+                                            },
+                                            "type": "object"
                                         }
                                     },
                                     "type": "object"
@@ -4220,6 +4359,12 @@
                     },
                     "400": {
                         "description": "Exam already submitted"
+                    },
+                    "409": {
+                        "description": "Answer revision conflict"
+                    },
+                    "410": {
+                        "description": "Exam attempt has expired"
                     }
                 },
                 "security": [
@@ -4284,6 +4429,9 @@
                     },
                     "400": {
                         "description": "Exam already submitted"
+                    },
+                    "410": {
+                        "description": "Exam attempt has expired"
                     }
                 },
                 "security": [

@@ -199,6 +199,9 @@ it('denies cross-user access to exam attempts before answering or submitting', f
     $this->getJson("/api/v1/exams/{$attempt->id}/questions")->assertUnauthorized();
     $this->postJson("/api/v1/exams/{$attempt->id}/answers", [
         'question_id' => 999999,
+        'answer' => ['A'],
+        'expected_revision' => 0,
+        'idempotency_key' => '123e4567-e89b-12d3-a456-426614174000',
     ])->assertUnauthorized();
     $this->postJson("/api/v1/exams/{$attempt->id}/submit")->assertUnauthorized();
     $this->getJson("/api/v1/exams/{$attempt->id}/result")->assertUnauthorized();

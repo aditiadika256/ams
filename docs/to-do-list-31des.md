@@ -210,8 +210,9 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 #### 8. Lengkapi ketahanan CBT offline dengan backend sebagai sumber kebenaran
 
 - [x] Service worker dan IndexedDB answer queue sudah tercatat tersedia.
-- [ ] Tetapkan aturan server untuk attempt aktif/expired/submitted, revisi jawaban, replay, dan submit final.
-- [ ] Buktikan duplicate sync idempotent dan attempt user lain/expired tidak dapat menerima jawaban.
+- [x] Server memvalidasi state attempt aktif/expired/submitted, revisi jawaban, replay, dan submit final.
+- [x] Duplicate sync bersifat idempotent; user lain dan attempt expired ditolak saat baca/simpan/submit (feature tests).
+- [ ] Buktikan pemulihan setelah browser restart saat offline dan ukur target sync dengan metrik nyata.
 - [ ] Uji putus-sambung, tab duplikat, browser restart, stale cache, serta partial sync.
 - [ ] Ukur target reconnect `<= 2 detik` dengan P95/P99 pada environment dan dataset yang dicatat.
 - [ ] Jangan mengandalkan timestamp/HMAC sisi browser sebagai satu-satunya kontrol integritas.

@@ -228,15 +228,17 @@ Sesuai aturan [standard-code.md](../../.agent/rules/standard-code.md), pengerjaa
 ---
 
 #### Client CBT Interface & Ketahanan Luring (PWA Resilience)
-- [ ] **Task 7.1: Client IndexedDB Caching & HMAC Signature**
+- [ ] **Task 7.1: IndexedDB Cache & Server-Authoritative Revisions**
   > **Skills yang Diperlukan**: [vercel-react-best-practices](../../skills/vercel-react-best-practices/SKILL.md), [backend-patterns](../../skills/backend-patterns/SKILL.md)
-  - [ ] Implementasi caching paket soal di IndexedDB lokal browser saat ujian dimulai.
-  - [ ] Penandatanganan payload jawaban lokal dengan token sesi HMAC untuk mencegah kecurangan offline.
+  - [x] Cache snapshot soal dan draft di IndexedDB dengan scope user/attempt; resume hanya untuk attempt yang sudah dibuka online.
+  - [x] Revision dan idempotency key divalidasi server; attempt expired ditolak dan submit tetap online.
+  - [ ] Uji pemulihan setelah browser ditutup/dibuka kembali saat offline.
 
 - [ ] **Task 7.2: Background Auto-Sync**
   > **Skills yang Diperlukan**: [vercel-react-best-practices](../../skills/vercel-react-best-practices/SKILL.md), [webapp-testing](../../skills/webapp-testing/SKILL.md)
-  - [ ] Sinkronisasi otomatis dari IndexedDB ke API dalam waktu $\le 2$ detik saat koneksi internet pulih.
-  - [ ] Pengujian skenario putus koneksi mendadak tanpa kehilangan satu butir pun jawaban peserta.
+  - [x] Sinkronisasi berjalan saat koneksi pulih; konflik revision meminta pilihan eksplisit versi lokal/server.
+  - [ ] Buktikan pemulihan tanpa kehilangan jawaban pada browser restart dan putus koneksi mendadak.
+  - [ ] Ukur target sync $\le 2$ detik serta laporkan P95/P99.
 
 ---
 

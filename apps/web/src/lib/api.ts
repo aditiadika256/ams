@@ -742,11 +742,27 @@ export const apiClient = {
       return response.data;
     },
 
-    saveAnswer: async (attemptId: number, questionId: number, answer?: any, flagged?: boolean) => {
-      const payload: Record<string, any> = { question_id: questionId };
-      if (answer !== undefined) payload.answer = answer;
-      if (flagged !== undefined) payload.flagged = flagged;
-      const response = await api.post<ApiResponse<null>>(`/exams/${attemptId}/answers`, payload);
+    saveAnswer: async (
+      attemptId: number,
+      questionId: number,
+      change: {
+        answer?: unknown;
+        flagged?: boolean;
+        expectedRevision: number;
+        idempotencyKey: string;
+      },
+    ) => {
+      const payload: Record<string, unknown> = {
+        question_id: questionId,
+        expected_revision: change.expectedRevision,
+        idempotency_key: change.idempotencyKey,
+      };
+      if (Object.prototype.hasOwnProperty.call(change, 'answer')) payload.answer = change.answer;
+      if (Object.prototype.hasOwnProperty.call(change, 'flagged')) payload.flagged = change.flagged;
+      const response = await api.post<ApiResponse<{ revision: number; idempotent: boolean }>>(
+        `/exams/${attemptId}/answers`,
+        payload,
+      );
       return response.data;
     },
 
