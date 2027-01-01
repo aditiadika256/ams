@@ -487,6 +487,10 @@ Lakukan refactoring modularisasi API client frontend dan setup CI minimal:
 
 **Tujuan:** menjaga jawaban peserta tidak hilang saat koneksi putus dan tetap sinkron atomik saat koneksi pulih.
 
+**Status:** Implementasi awal tersedia di branch `feat/cbt-offline-resilience`: snapshot/draft terscope per user-attempt, resume untuk attempt yang sudah dibuka online, sync revision/idempotent di server, dan pilihan eksplisit saat draft konflik. Start dan submit tetap membutuhkan koneksi; backend tetap menentukan deadline dan hasil.
+
+**Belum selesai:** browser restart/offline end-to-end, simulasi putus koneksi tanpa kehilangan jawaban, pengukuran sync P95/P99, dan validasi alur pada Next.js 16.3+.
+
 **Langkah Perbaikan:**
 1. Definisikan sumber kebenaran untuk paket soal, attempt, jawaban, submit, dan replay offline; larang IndexedDB menjadi database penilaian resmi.
 2. Implementasikan cache paket soal/media dengan versioning dan invalidasi attempt yang sudah berakhir.
