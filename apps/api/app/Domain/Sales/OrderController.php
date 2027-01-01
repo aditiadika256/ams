@@ -175,7 +175,15 @@ class OrderController extends Controller
 
     public function cancel(Request $request, Order $order): JsonResponse
     {
+        if ($order->user_id !== $request->user()->id) {
+            return $this->forbiddenResponse('You are not allowed to change this order');
+        }
+
         $failure = DB::transaction(function () use ($request, $order): ?JsonResponse {
+            $pendingAttempts = $order->paymentAttempts()
+                ->whereIn('status', ['pending', 'creating'])
+                ->lockForUpdate()
+                ->get();
             $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
 
             if ($lockedOrder->user_id !== $request->user()->id) {
@@ -201,6 +209,9 @@ class OrderController extends Controller
                     'cancel_reason' => $validated['reason'] ?? null,
                 ]),
             ]);
+            foreach ($pendingAttempts as $attempt) {
+                $attempt->update(['status' => 'cancelled']);
+            }
 
             return null;
         });

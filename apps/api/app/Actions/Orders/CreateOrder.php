@@ -20,40 +20,42 @@ class CreateOrder
     public function handle(array $data, User $user): Order
     {
         $inputs = collect($data['programs']);
-        $programs = Program::query()
-            ->whereIn('id', $inputs->pluck('id'))
-            ->where('status', ProgramStatus::Published->value)
-            ->whereIn('visibility', [ProgramVisibility::Public->value, ProgramVisibility::Unlisted->value])
-            ->whereNull('archived_at')
-            ->get()
-            ->keyBy('id');
 
-        if ($programs->count() !== $inputs->pluck('id')->unique()->count()) {
-            throw new DomainValidationException(
-                'PROGRAM_NOT_ACQUIRABLE',
-                'Satu atau lebih Program tidak tersedia untuk checkout.',
-                ['field' => 'programs'],
-            );
-        }
+        return DB::transaction(function () use ($data, $inputs, $user): Order {
+            $programs = Program::query()
+                ->whereIn('id', $inputs->pluck('id'))
+                ->where('status', ProgramStatus::Published->value)
+                ->whereIn('visibility', [ProgramVisibility::Public->value, ProgramVisibility::Unlisted->value])
+                ->whereNull('archived_at')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-        $batchIds = $inputs->pluck('batch_id')->filter()->unique()->values();
-        $batches = ProgramBatch::query()
-            ->whereIn('id', $batchIds)
-            ->where('status', BatchStatus::Open->value)
-            ->get()
-            ->keyBy('id');
+            if ($programs->count() !== $inputs->pluck('id')->unique()->count()) {
+                throw new DomainValidationException(
+                    'PROGRAM_NOT_ACQUIRABLE',
+                    'Satu atau lebih Program tidak tersedia untuk checkout.',
+                    ['field' => 'programs'],
+                );
+            }
 
-        if ($batches->count() !== $batchIds->count()) {
-            throw new DomainValidationException(
-                'BATCH_NOT_ACQUIRABLE',
-                'Satu atau lebih Batch tidak tersedia untuk checkout.',
-                ['field' => 'programs'],
-            );
-        }
+            $batchIds = $inputs->pluck('batch_id')->filter()->unique()->values();
+            $batches = ProgramBatch::query()
+                ->whereIn('id', $batchIds)
+                ->where('status', BatchStatus::Open->value)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
 
-        $payload = $this->itemsPayload($inputs, $programs, $batches);
+            if ($batches->count() !== $batchIds->count()) {
+                throw new DomainValidationException(
+                    'BATCH_NOT_ACQUIRABLE',
+                    'Satu atau lebih Batch tidak tersedia untuk checkout.',
+                    ['field' => 'programs'],
+                );
+            }
 
-        return DB::transaction(function () use ($data, $user, $payload): Order {
+            $payload = $this->itemsPayload($inputs, $programs, $batches);
             $paymentAccount = null;
             if (($data['payment_provider'] ?? null) === 'manual_transfer') {
                 $paymentAccount = PaymentAccount::query()

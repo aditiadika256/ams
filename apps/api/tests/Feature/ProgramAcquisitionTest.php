@@ -1,7 +1,9 @@
 <?php
 
+use App\Actions\Orders\CreateOrder;
 use App\Domain\Sales\OrderController;
 use App\Enums\AccessStatus;
+use App\Enums\BatchStatus;
 use App\Enums\CodeType;
 use App\Enums\ProgramStatus;
 use App\Models\AccessCode;
@@ -59,6 +61,43 @@ beforeEach(function (): void {
     };
 });
 
+it('reads program and batch pricing inside the order transaction', function (): void {
+    $user = User::factory()->create();
+    $program = Program::factory()->published()->create(['base_price' => '150000.00']);
+    $batch = ProgramBatch::factory()->for($program)->create([
+        'status' => BatchStatus::Open,
+        'price_override' => '125000.00',
+    ]);
+    $initialTransactionLevel = DB::transactionLevel();
+    $readTransactionLevels = [];
+
+    DB::listen(function ($query) use (&$readTransactionLevels): void {
+        if (! str_starts_with(strtolower(ltrim($query->sql)), 'select')) {
+            return;
+        }
+
+        if (str_contains($query->sql, 'programs') && str_contains($query->sql, 'archived_at')) {
+            $readTransactionLevels['programs'] = DB::transactionLevel();
+        }
+        if (
+            str_contains($query->sql, 'program_batches')
+            && str_contains($query->sql, 'status')
+        ) {
+            $readTransactionLevels['batches'] = DB::transactionLevel();
+        }
+    });
+
+    $order = app(CreateOrder::class)->handle([
+        'programs' => [['id' => $program->id, 'batch_id' => $batch->id, 'quantity' => 1]],
+        'payment_provider' => 'cash_at_counter',
+    ], $user);
+
+    expect(array_keys($readTransactionLevels))->toContain('programs', 'batches')
+        ->and($readTransactionLevels['programs'])->toBeGreaterThan($initialTransactionLevel)
+        ->and($readTransactionLevels['batches'])->toBeGreaterThan($initialTransactionLevel)
+        ->and($order->total)->toBe('125000.00');
+});
+
 it('rejects cancellation when a pending route-bound order was paid before handling', function (): void {
     $user = User::factory()->create();
     $order = Order::query()->create([
@@ -75,6 +114,32 @@ it('rejects cancellation when a pending route-bound order was paid before handli
 
     expect($response->getStatusCode())->toBe(409)
         ->and($order->fresh()->status)->toBe('paid');
+});
+
+it('cancels pending provider attempts when a Program order is cancelled', function (): void {
+    $user = ($this->authenticate)();
+    $order = Order::query()->create([
+        'user_id' => $user->id,
+        'status' => 'pending',
+        'total' => '100000.00',
+        'payment_provider' => 'midtrans',
+        'payment_reference' => 'PAYMENT-CANCEL-PENDING',
+    ]);
+    $attempt = $order->paymentAttempts()->create([
+        'provider' => 'midtrans',
+        'amount' => '100000.00',
+        'local_reference' => 'PAYMENT-CANCEL-PENDING',
+    ]);
+
+    $this->postJson("/api/v1/orders/{$order->id}/cancel")->assertSuccessful();
+    config()->set('services.midtrans.server_key', 'test-server-key');
+    app(\App\Domain\Sales\Payments\PaymentAttemptService::class)->handleNotification(
+        'midtrans',
+        ($this->paymentPayload)($order, 'expire'),
+    );
+
+    expect($order->fresh()->status)->toBe('cancelled')
+        ->and($attempt->fresh()->status)->toBe('cancelled');
 });
 
 it('rejects a refund when a paid route-bound order was already refunded', function (): void {

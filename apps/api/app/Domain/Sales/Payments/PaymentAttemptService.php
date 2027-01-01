@@ -100,6 +100,10 @@ class PaymentAttemptService
                 throw new RuntimeException('Payment attempt is linked to an unsupported order type.');
             }
 
+            if ($attempt->status === 'cancelled' && $notification->status !== 'paid') {
+                return;
+            }
+
             if ($attempt->status === 'reversed') {
                 return;
             }
