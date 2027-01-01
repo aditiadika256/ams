@@ -65,6 +65,17 @@ type PaginatedApiResponse<T> = ApiResponse<T> & {
   };
 };
 
+export interface PaymentAccount {
+  id: number;
+  bank_name: string;
+  account_holder: string;
+  account_number: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export type PaymentAccountPayload = Omit<PaymentAccount, 'id'>;
+
 // Create axios instance
 export const api: AxiosInstance = axios.create({
   baseURL: `${normalizedApiUrl}/api/v1`,
@@ -1292,6 +1303,21 @@ export const apiClient = {
 
   // Admin endpoints
   admin: {
+    paymentAccounts: {
+      list: async () => {
+        const response = await api.get<ApiResponse<PaymentAccount[]>>('/admin/payment-accounts');
+        return response.data;
+      },
+      create: async (payload: Pick<PaymentAccountPayload, 'bank_name' | 'account_holder' | 'account_number'>
+        & Partial<Pick<PaymentAccountPayload, 'is_active' | 'sort_order'>>) => {
+        const response = await api.post<ApiResponse<PaymentAccount>>('/admin/payment-accounts', payload);
+        return response.data;
+      },
+      update: async (id: number, payload: Partial<PaymentAccountPayload>) => {
+        const response = await api.patch<ApiResponse<PaymentAccount>>(`/admin/payment-accounts/${id}`, payload);
+        return response.data;
+      },
+    },
     programs: {
       list: async (params?: Record<string, unknown>) => {
         const response = await deduplicatedGet<ApiResponse<PaginatedResponse<Program>>>(
@@ -2355,9 +2381,11 @@ export const apiClient = {
     },
     checkout: async (data: {
       items: Array<{ product_id: number; quantity: number }>;
-      payment_method: 'points' | 'cash' | 'mixed' | 'manual' | 'duitku';
+      payment_method: 'points' | 'cash';
+      payment_provider?: 'manual_transfer' | 'cash_at_counter' | 'duitku' | 'midtrans';
       payment_channel?: string;
-      shipping_method?: string;
+      payment_account_id?: number;
+      shipping_method: string;
       shipping_name: string;
       shipping_phone: string;
       shipping_address: string;
@@ -2396,17 +2424,28 @@ export const apiClient = {
   checkout: {
     getConfig: async (scope: 'program' | 'store' | 'all' = 'all') => {
       const response = await api.get<ApiResponse<{
-        payment_gateway: { manual_enabled: boolean; duitku_enabled: boolean; duitku_mode: string };
+        payment_gateway: {
+          manual_enabled: boolean;
+          duitku_enabled: boolean;
+          duitku_mode: string;
+          midtrans_enabled: boolean;
+        };
         payment_methods: Array<{
           code: string;
           name: string;
-          group: 'manual' | 'duitku';
-          provider: string;
+          group: 'manual' | 'duitku' | 'midtrans';
+          provider: 'manual_transfer' | 'cash_at_counter' | 'duitku' | 'midtrans';
           category: string;
           description: string;
           fee: number;
           enabled: boolean;
           sort_order: number;
+        }>;
+        payment_accounts: Array<{
+          id: number;
+          bank_name: string;
+          account_holder: string;
+          account_number: string;
         }>;
         public_promo_vouchers: Array<{
           id: number;

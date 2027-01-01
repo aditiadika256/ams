@@ -7,6 +7,7 @@ use App\Enums\ProgramStatus;
 use App\Enums\ProgramVisibility;
 use App\Exceptions\DomainValidationException;
 use App\Models\Order;
+use App\Models\PaymentAccount;
 use App\Models\Program;
 use App\Models\ProgramBatch;
 use App\Models\User;
@@ -53,17 +54,51 @@ class CreateOrder
         $payload = $this->itemsPayload($inputs, $programs, $batches);
 
         return DB::transaction(function () use ($data, $user, $payload): Order {
+            $paymentAccount = null;
+            if (($data['payment_provider'] ?? null) === 'manual_transfer') {
+                $paymentAccount = PaymentAccount::query()
+                    ->active()
+                    ->lockForUpdate()
+                    ->find($data['payment_account_id']);
+
+                if (! $paymentAccount) {
+                    throw new DomainValidationException(
+                        'PAYMENT_ACCOUNT_UNAVAILABLE',
+                        'Rekening pembayaran tidak aktif atau tidak tersedia.',
+                        ['field' => 'payment_account_id'],
+                    );
+                }
+            }
+
+            $reference = 'ORD-'.Str::upper((string) Str::ulid());
             $order = Order::query()->create([
                 'user_id' => $user->id,
                 'status' => 'pending',
                 'total' => $payload['total'],
                 'currency' => 'IDR',
-                'payment_provider' => $data['payment_provider'] ?? null,
-                'payment_reference' => 'ORD-'.Str::upper((string) Str::ulid()),
-                'meta' => $data['meta'] ?? null,
+                'payment_provider' => $data['payment_provider'],
+                'payment_reference' => $reference,
+                'payment_account_id' => $paymentAccount?->id,
+                'payment_account_snapshot' => $paymentAccount === null ? null : [
+                    'bank_name' => $paymentAccount->bank_name,
+                    'account_holder' => $paymentAccount->account_holder,
+                    'account_number' => $paymentAccount->account_number,
+                ],
+                'meta' => isset($data['notes'])
+                    ? [...($data['meta'] ?? []), 'notes' => trim($data['notes'])]
+                    : ($data['meta'] ?? null),
             ]);
 
             $order->items()->createMany($payload['items']);
+
+            if (in_array($data['payment_provider'], ['duitku', 'midtrans'], true)) {
+                $order->paymentAttempts()->create([
+                    'provider' => $data['payment_provider'],
+                    'channel' => $data['payment_channel'] ?? null,
+                    'amount' => $payload['total'],
+                    'local_reference' => $reference,
+                ]);
+            }
 
             return $order->load(['items.program', 'items.batch']);
         });

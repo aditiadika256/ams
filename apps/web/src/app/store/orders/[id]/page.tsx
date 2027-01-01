@@ -56,6 +56,20 @@ interface StoreOrderDetail {
   total_points: number;
   total_cash: string | number;
   payment_method: string;
+  payment_status: string | null;
+  payment_provider: string | null;
+  payment_channel: string | null;
+  payment_account_snapshot: {
+    bank_name: string;
+    account_holder: string;
+    account_number: string;
+  } | null;
+  payment_url?: string | null;
+  shipping_method: string | null;
+  subtotal_cash: string | number;
+  shipping_cost: string | number;
+  discount_cash: string | number;
+  shipping_discount_cash: string | number;
   shipping_name: string;
   shipping_phone: string;
   shipping_address: string;
@@ -74,7 +88,7 @@ interface StoreOrderDetail {
 }
 
 const LINEAR_STEPS: { key: StoreStatusKey; label: string }[] = [
-  { key: 'pending', label: 'Belum Bayar' },
+  { key: 'pending', label: 'Menunggu' },
   { key: 'packed', label: 'Dikemas' },
   { key: 'shipped', label: 'Dikirim' },
   { key: 'completed', label: 'Selesai' },
@@ -101,12 +115,14 @@ function formatDate(iso?: string | null): string {
   });
 }
 
-function getHeaderCopy(status: StoreStatusKey): { title: string; subtitle: string } {
+function getHeaderCopy(status: StoreStatusKey, paymentPaid: boolean): { title: string; subtitle: string } {
   switch (status) {
     case 'pending':
       return {
-        title: 'Belum Bayar',
-        subtitle: 'Pesanan Store Anda menunggu pembayaran atau konfirmasi awal sebelum dikemas.',
+        title: paymentPaid ? 'Menunggu Diproses' : 'Belum Bayar',
+        subtitle: paymentPaid
+          ? 'Pembayaran telah lunas. Pesanan Store Anda menunggu diproses oleh tim gudang.'
+          : 'Pesanan Store Anda menunggu pembayaran sebelum dikemas.',
       };
     case 'packed':
       return {
@@ -347,7 +363,7 @@ export default function StoreOrderDetailPage({ params }: { params: Promise<{ id:
 
   const normalizedStatus = normalizeStoreStatus(order.status);
   const statusMeta = getStoreStatusMeta(order.status);
-  const headerCopy = getHeaderCopy(normalizedStatus);
+  const headerCopy = getHeaderCopy(normalizedStatus, order.payment_status === 'paid');
   const currentStepIdx = LINEAR_STEPS.findIndex((s) => s.key === normalizedStatus);
   const isLinearFlow = currentStepIdx >= 0;
 
@@ -485,6 +501,45 @@ export default function StoreOrderDetailPage({ params }: { params: Promise<{ id:
               </div>
             )}
 
+            {order.payment_status !== 'paid' && Number(order.total_cash) > 0 && (
+              <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/8 p-4 text-sm">
+                <p className="font-semibold text-foreground">
+                  {order.payment_provider === 'manual_transfer'
+                    ? 'Instruksi Transfer'
+                    : order.payment_provider === 'cash_at_counter'
+                      ? 'Pembayaran di Kantor Cabang'
+                      : 'Selesaikan Pembayaran'}
+                </p>
+                {order.payment_account_snapshot && (
+                  <div className="text-xs leading-relaxed text-muted-foreground">
+                    <p>
+                      {order.payment_account_snapshot.bank_name} ·{' '}
+                      {order.payment_account_snapshot.account_holder}
+                    </p>
+                    <p className="font-mono text-sm font-semibold text-foreground">
+                      {order.payment_account_snapshot.account_number}
+                    </p>
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Jumlah yang harus dibayar:{' '}
+                  <strong className="text-foreground">{formatRupiah(order.total_cash)}</strong>
+                </p>
+                {order.payment_provider === 'cash_at_counter' && (
+                  <p className="text-xs text-muted-foreground">
+                    Bayar tunai di kantor cabang saat mengambil pesanan.
+                  </p>
+                )}
+                {order.payment_url && (
+                  <Button asChild size="sm">
+                    <a href={order.payment_url} target="_blank" rel="noreferrer">
+                      Lanjutkan Pembayaran
+                    </a>
+                  </Button>
+                )}
+              </div>
+            )}
+
             {/* Tracking Number Banner */}
             {order.tracking_number && (
               <div className="flex flex-col gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/8 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -527,7 +582,35 @@ export default function StoreOrderDetailPage({ params }: { params: Promise<{ id:
               <div>
                 <p className="text-muted-foreground">Metode Pembayaran</p>
                 <p className="mt-0.5 font-semibold uppercase text-foreground">
-                  {order.payment_method === 'points' ? 'Poin Reward' : order.payment_method}
+                  {order.payment_method === 'points'
+                    ? 'Poin Reward'
+                    : order.payment_method === 'cash'
+                      ? 'Tunai'
+                      : order.payment_method}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Status Pembayaran</p>
+                <p
+                  className={`mt-0.5 font-semibold capitalize ${
+                    order.payment_status === 'paid'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  {order.payment_status === 'paid'
+                    ? 'Lunas'
+                    : order.payment_status === 'pending'
+                      ? 'Menunggu Pembayaran'
+                      : order.payment_status || 'Belum tercatat'}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Pengiriman</p>
+                <p className="mt-0.5 font-semibold text-foreground">
+                  {order.shipping_method === 'pickup_branch'
+                    ? 'Ambil di cabang'
+                    : order.shipping_method || '-'}
                 </p>
               </div>
               <div className="sm:col-span-2">
@@ -562,14 +645,14 @@ export default function StoreOrderDetailPage({ params }: { params: Promise<{ id:
                         <p className="font-semibold text-foreground">{item.product_name}</p>
                         <p className="text-xs text-muted-foreground">
                           Qty: {item.quantity} ×{' '}
-                          {item.points_each > 0
+                          {order.payment_method === 'points'
                             ? `${item.points_each.toLocaleString('id-ID')} Poin`
                             : formatRupiah(item.cash_each)}
                         </p>
                       </div>
                     </div>
                     <p className="font-semibold tabular-nums text-foreground">
-                      {item.points_each > 0
+                      {order.payment_method === 'points'
                         ? `${(item.points_each * item.quantity).toLocaleString('id-ID')} Poin`
                         : formatRupiah(Number(item.cash_each) * item.quantity)}
                     </p>
@@ -579,6 +662,35 @@ export default function StoreOrderDetailPage({ params }: { params: Promise<{ id:
             </div>
 
             <Separator />
+
+            <div className="space-y-2 text-sm tabular-nums">
+              {order.payment_method === 'cash' && (
+                <>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>Subtotal produk</span>
+                    <span>{formatRupiah(order.subtotal_cash)}</span>
+                  </div>
+                  {Number(order.discount_cash) > 0 && (
+                    <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                      <span>Diskon produk</span>
+                      <span>-{formatRupiah(order.discount_cash)}</span>
+                    </div>
+                  )}
+                </>
+              )}
+              {Number(order.shipping_cost) > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Ongkos kirim</span>
+                  <span>{formatRupiah(order.shipping_cost)}</span>
+                </div>
+              )}
+              {Number(order.shipping_discount_cash) > 0 && (
+                <div className="flex justify-between text-sky-700 dark:text-sky-400">
+                  <span>Diskon ongkir</span>
+                  <span>-{formatRupiah(order.shipping_discount_cash)}</span>
+                </div>
+              )}
+            </div>
 
             {/* Total */}
             <div className="flex flex-wrap items-center justify-between gap-2">

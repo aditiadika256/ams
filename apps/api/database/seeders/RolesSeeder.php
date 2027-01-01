@@ -153,6 +153,7 @@ class RolesSeeder extends Seeder
             'finance-withdrawal.reject',
             'finance-report.view',
             'finance-report.export',
+            'payment-accounts.manage',
 
             // --- 11. Store & Gamification ---
             'store-catalog.view',
@@ -226,6 +227,7 @@ class RolesSeeder extends Seeder
                 'finance-withdrawal.reject',
                 'finance-report.view',
                 'finance-report.export',
+                'payment-accounts.manage',
                 'enrollment.view',
                 'installment.manage',
                 'installment.bypass',

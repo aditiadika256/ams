@@ -189,7 +189,7 @@ export const useSalesStore = create<SalesState>((set, get) => ({
       return order;
     } catch (error) {
       set({ isLoading: false, error: getErrorMessage(error, 'Pesanan gagal dibuat.') });
-      return null;
+      throw error;
     }
   },
 

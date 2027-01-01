@@ -66,6 +66,7 @@ const ComponentLinksView = lazyView(() => import('../views/ComponentLinks/view')
 const MonitorScheduleEvaluationsView = lazyView(() => import('../views/MonitorScheduleEvaluations/view'));
 const DatabaseManagerView = lazyView(() => import('../views/DatabaseManager/view'));
 const FinanceHoldsView = lazyView(() => import('../views/FinanceHolds/view'));
+const CheckoutPaymentsView = lazyView(() => import('../views/CheckoutPayments/view'));
 const FinanceTransactions = lazyView(() => import('../views/finance/FinanceTransactions'));
 const FinanceInvoices = lazyView(() => import('../views/finance/FinanceInvoices'));
 const FinanceReports = lazyView(() => import('../views/finance/FinanceReports'));
@@ -119,6 +120,7 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'finance-transactions': FinanceTransactions,
   'finance-reports': FinanceReports,
   'finance-holds': FinanceHoldsView,
+  'checkout-payments': CheckoutPaymentsView,
   'store-catalog': StoreCatalogView,
   'store-shipments': StoreShipmentsView,
   'roles': RolesPermissionsView,
@@ -166,6 +168,7 @@ const ViewPermissions: Record<string, string[]> = {
   'finance-transactions': ['finance-transaction.view', 'finance-transaction.approve', 'view_finance_analytics'],
   'finance-reports': ['finance-report.view', 'finance-report.export', 'view_finance_reports'],
   'finance-holds': ['view_finance_analytics', 'manage_global_settings'],
+  'checkout-payments': ['payment-accounts.manage'],
   'store-catalog': ['store-catalog.view', 'store-catalog.manage', 'manage_global_settings'],
   'store-shipments': ['store-shipments.view', 'store-shipments.manage', 'manage_global_settings'],
   'cms-pages': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],

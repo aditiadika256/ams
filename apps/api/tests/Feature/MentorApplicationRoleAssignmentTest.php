@@ -67,10 +67,9 @@ it('denies mentor application management to members without the required permiss
         ->and(Mentor::query()->where('user_id', $member->id)->exists())->toBeFalse();
 });
 
-it('denies learning-content mentors access to recruitment applications', function (): void {
+it('denies learning-content mentors access to recruitment applications', function (string $mentorRole): void {
     $mentor = User::factory()->create();
-    $mentor->assignRole('mentor_harian');
-    $mentor->givePermissionTo(Permission::findByName('manage_learning_content', 'web'));
+    $mentor->assignRole($mentorRole);
     $applicant = User::factory()->create();
     $application = MentorApplication::query()->create([
         'user_id' => $applicant->id,
@@ -81,17 +80,19 @@ it('denies learning-content mentors access to recruitment applications', functio
         'assigned_role' => 'mentor_harian',
         'status' => 'applied',
     ]);
+    expect($mentor->can('manage_learning_content'))->toBeTrue();
     Sanctum::actingAs($mentor);
 
     $this->getJson('/api/v1/admin/mentor-applications')->assertForbidden();
     $this->getJson("/api/v1/admin/mentor-applications/{$application->id}")->assertForbidden();
     $this->patchJson("/api/v1/admin/mentor-applications/{$application->id}/status", [
         'status' => 'hired',
+        'assigned_role' => 'mentor_harian',
     ])->assertForbidden();
 
     expect($application->fresh()->status)->toBe('applied')
         ->and(Mentor::query()->where('user_id', $applicant->id)->exists())->toBeFalse();
-});
+})->with(['mentor_utama', 'mentor_harian']);
 
 it('scopes recruitment application reads and updates to the recruiter branch', function (): void {
     $branchA = Branch::create(['name' => 'Recruitment A', 'code' => 'RA', 'is_active' => true]);

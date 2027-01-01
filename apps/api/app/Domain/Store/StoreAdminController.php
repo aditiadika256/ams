@@ -91,7 +91,7 @@ class StoreAdminController extends Controller
             'category' => 'nullable|string|in:book,merchandise,module',
         ]);
 
-        $validated['slug'] = Str::slug($validated['name']) . '-' . Str::random(4);
+        $validated['slug'] = Str::slug($validated['name']).'-'.Str::random(4);
 
         $product = StoreProduct::create($validated);
 
@@ -179,8 +179,8 @@ class StoreAdminController extends Controller
             $like = "%{$search}%";
             $query->where(function ($q) use ($like) {
                 $q->whereRaw('LOWER(order_number) LIKE ?', [$like])
-                  ->orWhereRaw('LOWER(COALESCE(shipping_name, \'\')) LIKE ?', [$like])
-                  ->orWhereRaw('LOWER(COALESCE(tracking_number, \'\')) LIKE ?', [$like]);
+                    ->orWhereRaw('LOWER(COALESCE(shipping_name, \'\')) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(COALESCE(tracking_number, \'\')) LIKE ?', [$like]);
             });
         }
 
@@ -217,11 +217,18 @@ class StoreAdminController extends Controller
 
         $newStatus = $validated['status'];
 
-        $order = DB::transaction(function () use ($id, $newStatus, $validated): StoreOrder {
+        $order = DB::transaction(function () use ($id, $newStatus, $validated): ?StoreOrder {
             $order = StoreOrder::with('items.product')->lockForUpdate()->findOrFail($id);
+            if (
+                $newStatus !== 'cancelled'
+                && (float) $order->total_cash > 0
+                && $order->payment_status !== 'paid'
+            ) {
+                return null;
+            }
 
             if ($newStatus === 'cancelled' && $order->status !== 'cancelled') {
-                if (in_array($order->payment_method, ['points', 'mixed']) && $order->total_points > 0 && $order->user) {
+                if ($order->payment_method === 'points' && $order->total_points > 0 && $order->user) {
                     $wallet = $this->pointService->getOrCreateWallet($order->user);
                     $this->pointService->refundStorePurchase(
                         $wallet,
@@ -232,17 +239,36 @@ class StoreAdminController extends Controller
                 }
 
                 foreach ($order->items as $item) {
-                    $item->product?->increment('stock', $item->quantity);
+                    StoreProduct::withTrashed()
+                        ->whereKey($item->store_product_id)
+                        ->lockForUpdate()
+                        ->increment('stock', $item->quantity);
                 }
             }
 
             $order->update([
                 'status' => $newStatus,
+                'payment_status' => $newStatus === 'cancelled'
+                    ? 'cancelled'
+                    : $order->payment_status,
+                'cancelled_at' => $newStatus === 'cancelled' ? now() : $order->cancelled_at,
                 'tracking_number' => $validated['tracking_number'] ?? $order->tracking_number,
+                'confirmed_at' => $newStatus === 'confirmed' ? now() : $order->confirmed_at,
             ]);
+            if ($newStatus === 'cancelled') {
+                $order->paymentAttempts()->where('status', 'pending')->update(['status' => 'cancelled']);
+            }
 
             return $order->fresh(['items']);
         });
+
+        if (! $order) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pembayaran harus lunas sebelum pesanan dapat diproses.',
+                'code' => 'STORE_PAYMENT_REQUIRED',
+            ], 409);
+        }
 
         return response()->json([
             'success' => true,
