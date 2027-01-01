@@ -9,11 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   User,
   Mail,
   Phone,
+  Building2,
   Calendar,
   Hash,
   Camera,
@@ -26,6 +28,7 @@ import {
   Clock,
   Sparkles,
 } from 'lucide-react';
+import { BranchChangeRequest, BranchItem } from '@/types/auth';
 import OtpVerificationModal from './OtpVerificationModal';
 
 export default function StudentProfileCard() {
@@ -34,12 +37,45 @@ export default function StudentProfileCard() {
 
   // States
   const [name, setName] = useState(user?.name || '');
+  const [accountBranchTarget, setAccountBranchTarget] = useState('unchanged');
+  const [mentorBranchTarget, setMentorBranchTarget] = useState('unchanged');
+  const [branchReason, setBranchReason] = useState('');
+  const [branches, setBranches] = useState<BranchItem[]>([]);
+  const [branchRequests, setBranchRequests] = useState<BranchChangeRequest[]>([]);
+  const [loadingBranches, setLoadingBranches] = useState(false);
+  const [loadingBranchRequests, setLoadingBranchRequests] = useState(true);
   const [savingName, setSavingName] = useState(false);
+  const [savingBranch, setSavingBranch] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   // OTP Modal states
   const [otpModalOpen, setOtpModalOpen] = useState(false);
   const [otpType, setOtpType] = useState<'email' | 'whatsapp'>('email');
+
+  // Load branches
+  useEffect(() => {
+    async function loadBranches() {
+      setLoadingBranches(true);
+      setLoadingBranchRequests(true);
+      const [branchesResult, requestsResult] = await Promise.allSettled([
+        apiClient.auth.getBranches(),
+        apiClient.auth.branchChangeRequests.list(),
+      ]);
+      if (branchesResult.status === 'fulfilled') {
+        setBranches(branchesResult.value.data ?? []);
+      } else {
+        console.error('Failed to load branches', branchesResult.reason);
+      }
+      if (requestsResult.status === 'fulfilled') {
+        setBranchRequests(requestsResult.value.data ?? []);
+      } else {
+        console.error('Failed to load branch change history', requestsResult.reason);
+      }
+      setLoadingBranches(false);
+      setLoadingBranchRequests(false);
+    }
+    void loadBranches();
+  }, []);
 
   // Sync state with user
   useEffect(() => {
@@ -89,6 +125,43 @@ export default function StudentProfileCard() {
       setSavingName(false);
     }
   };
+
+  const handleBranchRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const toBranchId = accountBranchTarget === 'unchanged' ? undefined : Number(accountBranchTarget);
+    const toMentorBranchId = mentorBranchTarget === 'unchanged' ? undefined : Number(mentorBranchTarget);
+    const accountChanged = toBranchId !== undefined && toBranchId !== user?.branch_id;
+    const mentorChanged = toMentorBranchId !== undefined && toMentorBranchId !== user?.mentor?.branch_id;
+
+    if (!accountChanged && !mentorChanged) {
+      alertActions.error('Pilih Cabang Tujuan', 'Pilih setidaknya satu cabang yang berbeda dari penempatan saat ini.');
+      return;
+    }
+
+    try {
+      setSavingBranch(true);
+      const response = await apiClient.auth.branchChangeRequests.create({
+        ...(accountChanged && toBranchId ? { to_branch_id: toBranchId } : {}),
+        ...(mentorChanged && toMentorBranchId ? { to_mentor_branch_id: toMentorBranchId } : {}),
+        reason: branchReason.trim(),
+      });
+      const createdRequest = response.data;
+      if (!createdRequest) throw new Error('Server did not return the submitted branch request.');
+      setBranchRequests((previous) => [createdRequest, ...previous]);
+      setAccountBranchTarget('unchanged');
+      setMentorBranchTarget('unchanged');
+      setBranchReason('');
+      alertActions.success('Pengajuan Terkirim', 'Pengajuan perubahan cabang menunggu keputusan reviewer.');
+    } catch (err: any) {
+      alertActions.error('Gagal Mengajukan Perubahan', err?.response?.data?.message || 'Pengajuan perubahan cabang gagal.');
+    } finally {
+      setSavingBranch(false);
+    }
+  };
+
+  const pendingBranchRequest = branchRequests.find((request) => request.status === 'pending');
+  const branchName = (id?: number | null) =>
+    id ? branches.find((branch) => branch.id === id)?.name || `Cabang #${id}` : 'Belum diatur';
 
   // Open OTP Modal
   const openOtp = (type: 'email' | 'whatsapp') => {
@@ -294,23 +367,137 @@ export default function StudentProfileCard() {
               </p>
             </div>
 
-            {/* Field 4: Branch (Read-only) */}
+            {/* Field 4: Branch change requests */}
             <div className="space-y-1.5 md:col-span-2">
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold flex items-center gap-1.5">
-                  <Lock className="size-3.5 text-muted-foreground" />
-                  Branch (Cabang Belajar)
+                  <Building2 className="size-3.5 text-primary" />
+                  Penempatan Cabang
                 </Label>
-                <Badge variant="secondary" className="text-[10px] gap-1 py-0.5 rounded-md font-mono bg-muted text-muted-foreground">
-                  Tetap (Read-Only)
-                </Badge>
+                <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                  <Lock className="size-3" /> Perubahan memerlukan persetujuan
+                </span>
               </div>
-              <div className="flex items-center h-10 px-3.5 bg-muted rounded-xl border border-border text-sm font-semibold text-foreground">
-                {user?.branch?.name ?? (user?.branch_id ? `Cabang #${user.branch_id}` : 'Belum ditetapkan')}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5 rounded-xl border border-border bg-muted/40 p-3">
+                  <p className="text-xs font-semibold">Cabang akun saat ini</p>
+                  <p className="text-sm">{branchName(user?.branch_id)}</p>
+                </div>
+                {user?.mentor && (
+                  <div className="space-y-1.5 rounded-xl border border-border bg-muted/40 p-3">
+                    <p className="text-xs font-semibold">Cabang operasional mentor saat ini</p>
+                    <p className="text-sm">{branchName(user.mentor.branch_id)}</p>
+                  </div>
+                )}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Perubahan cabang hanya dapat dilakukan oleh administrator.
+                Jadwal yang telah ada tidak dipindahkan. Jadwal baru mentor mengikuti cabang operasional setelah disetujui.
               </p>
+              <form onSubmit={handleBranchRequest} className="space-y-3 rounded-xl border border-border p-3">
+                {pendingBranchRequest ? (
+                  <p className="text-sm text-muted-foreground">
+                    Ada pengajuan yang sedang menunggu persetujuan. Pengajuan baru dapat dibuat setelah diputuskan.
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-medium">Tujuan cabang akun</Label>
+                        <Select
+                          value={accountBranchTarget}
+                          onValueChange={setAccountBranchTarget}
+                          disabled={loadingBranches || loadingBranchRequests || savingBranch}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder={loadingBranches ? 'Memuat cabang...' : 'Tidak mengubah'} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="unchanged">Tidak mengubah</SelectItem>
+                            {branches.map((branch) => (
+                              <SelectItem key={branch.id} value={String(branch.id)}>
+                                {branch.name} {branch.code ? `(${branch.code})` : ''}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      {user?.mentor && (
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium">Tujuan cabang operasional mentor</Label>
+                          <Select
+                            value={mentorBranchTarget}
+                            onValueChange={setMentorBranchTarget}
+                            disabled={loadingBranches || loadingBranchRequests || savingBranch}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder={loadingBranches ? 'Memuat cabang...' : 'Tidak mengubah'} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="unchanged">Tidak mengubah</SelectItem>
+                              {branches.map((branch) => (
+                                <SelectItem key={branch.id} value={String(branch.id)}>
+                                  {branch.name} {branch.code ? `(${branch.code})` : ''}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="branch-change-reason" className="text-xs font-medium">
+                        Alasan pengajuan <span className="text-destructive">*</span>
+                      </Label>
+                      <textarea
+                        id="branch-change-reason"
+                        value={branchReason}
+                        onChange={(event) => setBranchReason(event.target.value)}
+                        maxLength={2000}
+                        required
+                        rows={3}
+                        placeholder="Jelaskan alasan perubahan cabang"
+                        className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      disabled={savingBranch || loadingBranches || loadingBranchRequests || !branchReason.trim()}
+                      className="rounded-xl text-xs"
+                    >
+                      {savingBranch ? <Loader2 className="mr-2 size-3.5 animate-spin" /> : <Building2 className="mr-2 size-3.5" />}
+                      Ajukan Perubahan Cabang
+                    </Button>
+                  </>
+                )}
+              </form>
+
+              <div className="space-y-2 pt-2">
+                <p className="text-xs font-semibold">Riwayat pengajuan</p>
+                {loadingBranchRequests ? (
+                  <p className="text-xs text-muted-foreground">Memuat riwayat...</p>
+                ) : branchRequests.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Belum ada pengajuan perubahan cabang.</p>
+                ) : (
+                  branchRequests.map((request) => (
+                    <div key={request.id} className="space-y-1 rounded-lg border border-border p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Badge variant="outline" className="capitalize">{request.status}</Badge>
+                        <span className="text-muted-foreground">
+                          {request.created_at ? new Date(request.created_at).toLocaleDateString('id-ID') : ''}
+                        </span>
+                      </div>
+                      <p className="text-foreground">{request.reason}</p>
+                      {request.to_branch && (
+                        <p className="text-muted-foreground">Cabang akun: {request.from_branch?.name || 'Belum diatur'} → {request.to_branch.name}</p>
+                      )}
+                      {request.to_mentor_branch && (
+                        <p className="text-muted-foreground">Cabang operasional: {request.from_mentor_branch?.name || 'Belum diatur'} → {request.to_mentor_branch.name}</p>
+                      )}
+                      {request.decision_note && <p className="text-muted-foreground">Catatan reviewer: {request.decision_note}</p>}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
 
             {/* Field 5: Email (Editable WITH OTP) */}

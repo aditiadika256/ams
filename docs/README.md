@@ -58,6 +58,7 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 | **Installment Session Quotas** | [Installment API](./api/installment-lock.md) |
 | **Wallet Holds & Booking Escrow** | [Wallet holds API](./api/wallet-holds.md) |
 | **Color Palette API** | [docs/api/color-palette-api.md](api/color-palette-api.md) |
+| **Branch Change Requests API** | [api/branch-change-requests.md](api/branch-change-requests.md) |
 
 ---
 

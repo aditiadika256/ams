@@ -31,8 +31,35 @@ export interface BranchItem {
   code?: string;
 }
 
+export interface BranchChangeRequest {
+  id: number;
+  user_id?: number;
+  from_branch_id?: number | null;
+  to_branch_id?: number | null;
+  from_mentor_branch_id?: number | null;
+  to_mentor_branch_id?: number | null;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  decision_note?: string | null;
+  created_at?: string;
+  decided_at?: string | null;
+  user?: Pick<User, 'id' | 'name' | 'email'>;
+  from_branch?: BranchItem | null;
+  to_branch?: BranchItem | null;
+  from_mentor_branch?: BranchItem | null;
+  to_mentor_branch?: BranchItem | null;
+  reviewer?: Pick<User, 'id' | 'name'> | null;
+}
+
+export interface BranchChangeRequestPayload {
+  to_branch_id?: number;
+  to_mentor_branch_id?: number;
+  reason: string;
+}
+
 export interface MentorData {
   id: number;
+  branch_id?: number | null;
   specialization?: string;
   bio?: string;
   experience_years?: number;

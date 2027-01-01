@@ -16,6 +16,8 @@ Route::prefix('v1')->group(function () {
     Route::get('auth/me', [\App\Domain\Auth\AuthController::class, 'me'])->middleware('auth:sanctum');
     Route::get('auth/profile', [\App\Domain\Auth\AuthController::class, 'getProfile'])->middleware('auth:sanctum');
     Route::put('auth/profile', [\App\Domain\Auth\AuthController::class, 'updateProfile'])->middleware('auth:sanctum');
+    Route::get('auth/branch-change-requests', [\App\Domain\Auth\BranchChangeRequestController::class, 'index'])->middleware('auth:sanctum');
+    Route::post('auth/branch-change-requests', [\App\Domain\Auth\BranchChangeRequestController::class, 'store'])->middleware('auth:sanctum');
     Route::post('auth/change-password', [\App\Domain\Auth\AuthController::class, 'changePassword'])->middleware('auth:sanctum');
     Route::post('auth/profile/upload-house-photo', [\App\Domain\Auth\AuthController::class, 'uploadHousePhoto'])->middleware('auth:sanctum');
     Route::post('auth/avatar', [\App\Domain\Auth\AuthController::class, 'uploadAvatar'])->middleware('auth:sanctum');
@@ -93,9 +95,12 @@ Route::prefix('v1')->group(function () {
     // Mentor Operations (A-Teams Workspace)
     Route::prefix('mentor')->middleware('auth:sanctum')->group(function () {
         Route::get('schedules', [\App\Domain\Learning\SessionAttendanceController::class, 'mentorSchedules']);
-        Route::get('booking-requests', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'mentorRequests']);
-        Route::post('booking-requests/{id}/respond', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'respondMentor']);
-        Route::post('booking-requests/{id}/complete', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'completeMentorBooking']);
+        Route::get('booking-requests', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'mentorRequests'])
+            ->middleware('role:mentor_utama');
+        Route::post('booking-requests/{id}/respond', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'respondMentor'])
+            ->middleware('role:mentor_utama');
+        Route::post('booking-requests/{id}/complete', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'completeMentorBooking'])
+            ->middleware('role:mentor_utama');
         Route::get('session-logs', [\App\Domain\Learning\SessionAttendanceController::class, 'sessionLogs']);
         Route::get('payslips/{id}', [\App\Domain\Learning\SessionAttendanceController::class, 'digitalPayslip']);
         Route::get('sessions/{session}/attendances', [\App\Domain\Learning\SessionAttendanceController::class, 'index']);
@@ -384,6 +389,12 @@ Route::prefix('v1')->group(function () {
         Route::post('users/{id}/status', [\App\Domain\Admin\UserController::class, 'updateStatus'])
             ->middleware('permission:manage_users_global|manage_users_branch');
         Route::apiResource('users', \App\Domain\Admin\UserController::class)->middleware('permission:manage_users_global|manage_users_branch');
+        Route::get('branch-change-requests', [\App\Domain\Admin\BranchChangeRequestController::class, 'index'])
+            ->middleware('permission:manage_branches|manage_users_branch');
+        Route::post('branch-change-requests/{id}/approve', [\App\Domain\Admin\BranchChangeRequestController::class, 'approve'])
+            ->middleware('permission:manage_branches|manage_users_branch');
+        Route::post('branch-change-requests/{id}/reject', [\App\Domain\Admin\BranchChangeRequestController::class, 'reject'])
+            ->middleware('permission:manage_branches|manage_users_branch');
         Route::apiResource('roles', \App\Domain\Admin\RoleController::class)->middleware('permission:manage_roles');
         Route::get('permissions', [\App\Domain\Admin\RoleController::class, 'permissions'])->middleware('permission:view_permissions');
 

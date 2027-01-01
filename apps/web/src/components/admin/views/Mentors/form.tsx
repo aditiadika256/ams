@@ -164,10 +164,14 @@ export function MentorForm({
       employment_type: employmentType,
       phone: phone.trim() || null,
       is_active: isActive,
-      branch_id: isBranchScoped && lockedBranchId ? lockedBranchId : branchId ? Number(branchId) : null,
     };
-    if (!initialData && selectedUserId) {
-      payload.user_id = Number(selectedUserId);
+    if (!initialData) {
+      payload.branch_id = isBranchScoped && lockedBranchId
+        ? lockedBranchId
+        : branchId
+          ? Number(branchId)
+          : null;
+      if (selectedUserId) payload.user_id = Number(selectedUserId);
     }
     await onSubmit(payload);
   };
@@ -240,24 +244,34 @@ export function MentorForm({
       {/* Cabang & Tipe Mentor */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor="mentor-branch">Cabang / Branch</Label>
-          <Select
-            value={branchId}
-            onValueChange={setBranchId}
-            disabled={isBranchScoped}
-          >
-            <SelectTrigger id="mentor-branch" className="bg-background">
-              <SelectValue placeholder="Pilih cabang" />
-            </SelectTrigger>
-            <SelectContent className="border-border bg-popover text-popover-foreground">
-              {branches.map((b) => (
-                <SelectItem key={b.id} value={String(b.id)}>
-                  {b.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {isBranchScoped && (
+          <Label htmlFor="mentor-branch">Cabang Operasional / Operational Branch</Label>
+          {initialData ? (
+            <div className="flex h-10 items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 text-sm text-foreground">
+              <span className="truncate font-medium">
+                {initialData.branch?.name ||
+                  branches.find((branch) => branch.id === initialData.branch_id)?.name ||
+                  (initialData.branch_id ? `Cabang #${initialData.branch_id}` : 'Belum diatur')}
+              </span>
+            </div>
+          ) : (
+            <Select
+              value={branchId}
+              onValueChange={setBranchId}
+              disabled={isBranchScoped}
+            >
+              <SelectTrigger id="mentor-branch" className="bg-background">
+                <SelectValue placeholder="Pilih cabang" />
+              </SelectTrigger>
+              <SelectContent className="border-border bg-popover text-popover-foreground">
+                {branches.map((b) => (
+                  <SelectItem key={b.id} value={String(b.id)}>
+                    {b.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          {isBranchScoped && !initialData && (
             <p className="text-[11px] text-muted-foreground">
               Terkunci sesuai cabang akun pengelola Anda.
             </p>

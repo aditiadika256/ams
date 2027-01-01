@@ -3,6 +3,7 @@
 namespace App\Domain\Learning;
 
 use App\Http\Controllers\Controller;
+use App\Models\Mentor;
 use App\Models\MentorSchedule;
 use App\Models\PhysicalRoom;
 use App\Models\ProgramSessionDefinition;
@@ -58,7 +59,7 @@ class ScheduleComponentController extends Controller
             $search = $request->query('search');
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
-                  ->orWhere('description', 'like', "%{$search}%");
+                    ->orWhere('description', 'like', "%{$search}%");
             });
         }
 
@@ -296,13 +297,14 @@ class ScheduleComponentController extends Controller
         ]);
 
         $mentorUser = User::findOrFail($validated['mentor_id']);
-        $branchId = $validated['branch_id'] ?? $mentorUser->branch_id;
+        $mentorBranchId = Mentor::where('user_id', $mentorUser->id)->value('branch_id') ?? $mentorUser->branch_id;
+        $branchId = $validated['branch_id'] ?? $mentorBranchId;
         $roomId = $validated['physical_room_id'] ?? null;
         $start = Carbon::parse($validated['scheduled_start']);
         $end = Carbon::parse($validated['scheduled_end']);
 
         // Strict Same-Branch Guard
-        if ($mentorUser->branch_id && $branchId && (int) $mentorUser->branch_id !== (int) $branchId) {
+        if ($mentorBranchId && $branchId && (int) $mentorBranchId !== (int) $branchId) {
             return response()->json([
                 'success' => false,
                 'message' => 'Same-branch violation: Mentor terdaftar pada cabang yang berbeda dengan sesi kelas.',
@@ -596,7 +598,7 @@ class ScheduleComponentController extends Controller
             'reschedule_count' => ($record->reschedule_count ?? 0) + 1,
             'reschedule_requested_at' => now(),
             'reschedule_reason' => $validated['reason'],
-            'override_reason' => $adminOverride ? ('Admin Override: ' . $validated['reason']) : $record->override_reason,
+            'override_reason' => $adminOverride ? ('Admin Override: '.$validated['reason']) : $record->override_reason,
             'row_status' => 1,
         ])->save();
 

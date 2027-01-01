@@ -85,7 +85,7 @@ Area utama: `apps/api/routes/api.php`, controller Finance/Learning/Admin, `Roles
 **Progress lanjutan:** controller physical room kini membatasi list dan CRUD ke branch pengguna, serta menolak pindah branch melalui create/update bagi role non-global; director tetap dapat melihat semua branch. Feature test mencakup filter branch asing, create branch sendiri, upaya create ke branch lain, update/delete lintas cabang, dan akses director. Audit branch scope di domain lain serta kebijakan perubahan `branch_id` lewat profil masih terbuka.
 
 - [x] Terapkan scope dan assignment guard lintas cabang pada sesi assessment, jadwal mentor, dan kelas terjadwal; tolak pembuatan sesi assessment di cabang lain.
-- [x] Tolak perubahan `branch_id` melalui update profil; field cabang pada profil pengguna kini read-only.
+- [x] Tolak perubahan `branch_id` langsung melalui update profil/Admin Users; pengguna mengajukan perpindahan cabang akun atau cabang operasional mentor lewat alur persetujuan yang tercatat. Jadwal/sesi baru mengikuti cabang operasional mentor, data lama tidak dipindahkan.
 - [x] Batasi withdrawal dan wallet hold mengikuti scope cabang wallet terkait.
 - [x] Batasi administrasi enrollment dan installment berdasarkan cabang batch, tanpa membatasi akses siswa ke enrollment miliknya; grant tanpa batch hanya tersedia untuk operator global.
 - [x] Otorisasi pencatatan kehadiran mentor berdasarkan penugasan sesi aktif dan pastikan enrollment siswa cocok dengan batch sesi.

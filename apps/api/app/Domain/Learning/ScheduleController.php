@@ -60,8 +60,8 @@ class ScheduleController extends Controller
             $topic = $request->query('learning_topic');
             $query->where(function ($q) use ($topic) {
                 $q->where('learning_topic', 'like', "%{$topic}%")
-                  ->orWhere('subject', 'like', "%{$topic}%")
-                  ->orWhere('title', 'like', "%{$topic}%");
+                    ->orWhere('subject', 'like', "%{$topic}%")
+                    ->orWhere('title', 'like', "%{$topic}%");
             });
         }
 
@@ -175,8 +175,8 @@ class ScheduleController extends Controller
                     continue;
                 }
 
-                $cursor = Carbon::parse($date->format('Y-m-d') . ' ' . $validated['start_time']);
-                $dayEnd = Carbon::parse($date->format('Y-m-d') . ' ' . $validated['end_time']);
+                $cursor = Carbon::parse($date->format('Y-m-d').' '.$validated['start_time']);
+                $dayEnd = Carbon::parse($date->format('Y-m-d').' '.$validated['end_time']);
 
                 while ($cursor->copy()->addMinutes($duration)->lte($dayEnd)) {
                     $slotStart = $cursor->copy();
@@ -288,9 +288,10 @@ class ScheduleController extends Controller
      */
     private function resolveBranchAndRoom(?Mentor $mentor, ?int $requestedBranchId, ?int $roomId): array|JsonResponse
     {
-        $branchId = $requestedBranchId ?? $mentor?->user?->branch_id;
+        $mentorBranchId = $mentor?->branch_id ?? $mentor?->user?->branch_id;
+        $branchId = $requestedBranchId ?? $mentorBranchId;
 
-        if ($mentor?->user?->branch_id && $branchId && (int) $mentor->user->branch_id !== (int) $branchId) {
+        if ($mentorBranchId && $branchId && (int) $mentorBranchId !== (int) $branchId) {
             return response()->json([
                 'success' => false,
                 'message' => 'Same-branch validation failed: Mentor terdaftar di cabang yang berbeda.',
@@ -336,20 +337,25 @@ class ScheduleController extends Controller
      *     path="/api/v1/learning/mentors/{mentor}/schedules",
      *     summary="Get mentor schedules",
      *     tags={"Learning"},
+     *
      *     @OA\Parameter(
      *         name="start_date",
      *         in="query",
      *         description="Filter schedules starting from this date (Y-m-d)",
      *         required=false,
+     *
      *         @OA\Schema(type="string", format="date")
      *     ),
+     *
      *     @OA\Parameter(
      *         name="end_date",
      *         in="query",
      *         description="Filter schedules up to this date (Y-m-d)",
      *         required=false,
+     *
      *         @OA\Schema(type="string", format="date")
      *     ),
+     *
      *     @OA\Response(response=200, description="List of schedules")
      * )
      */
@@ -375,6 +381,7 @@ class ScheduleController extends Controller
      *     path="/api/v1/learning/mentors/{mentor}/schedules",
      *     summary="Create a new mentor schedule session",
      *     tags={"Learning"},
+     *
      *     @OA\Response(response=201, description="Schedule created")
      * )
      */
@@ -396,10 +403,21 @@ class ScheduleController extends Controller
             'end_time' => 'required|date|after:start_time',
         ]);
 
+        $guard = $this->resolveBranchAndRoom(
+            $mentor,
+            $validated['branch_id'] ?? null,
+            $validated['physical_room_id'] ?? null
+        );
+        if ($guard instanceof JsonResponse) {
+            return $guard;
+        }
+        [$validated['branch_id'], $room] = $guard;
+
         $start = Carbon::parse($validated['start_time']);
         $end = Carbon::parse($validated['end_time']);
         $validated['duration_minutes'] = $start->diffInMinutes($end);
         $validated['row_status'] = 1;
+        $validated['physical_room_id'] = $room?->id;
 
         $schedule = $mentor->schedules()->create($validated);
 
@@ -411,7 +429,9 @@ class ScheduleController extends Controller
      *     path="/api/v1/learning/mentors/{mentor}/schedules/{schedule}",
      *     summary="Update a mentor schedule session",
      *     tags={"Learning"},
+     *
      *     @OA\Parameter(name="schedule", in="path", required=true, @OA\Schema(type="integer")),
+     *
      *     @OA\Response(response=200, description="Schedule updated")
      * )
      */
@@ -445,7 +465,9 @@ class ScheduleController extends Controller
      *     path="/api/v1/learning/mentors/{mentor}/schedules/{schedule}",
      *     summary="Delete a mentor schedule session",
      *     tags={"Learning"},
+     *
      *     @OA\Parameter(name="schedule", in="path", required=true, @OA\Schema(type="integer")),
+     *
      *     @OA\Response(response=204, description="Schedule deleted")
      * )
      */
@@ -465,6 +487,7 @@ class ScheduleController extends Controller
      *     path="/api/v1/learning/schedules",
      *     summary="Get student schedules",
      *     tags={"Learning"},
+     *
      *     @OA\Response(response=200, description="List of schedules for the student")
      * )
      */

@@ -1,5 +1,15 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig, AxiosResponse, AxiosRequestConfig } from 'axios';
-import { ApiResponse, User, RegisterData, UserProfile, PasswordChangeData, BranchItem, UpdateProfilePayload } from '../types/auth';
+import {
+  ApiResponse,
+  BranchChangeRequest,
+  BranchChangeRequestPayload,
+  User,
+  RegisterData,
+  UserProfile,
+  PasswordChangeData,
+  BranchItem,
+  UpdateProfilePayload,
+} from '../types/auth';
 import {
   ComponentDefinition,
   ComponentDefinitionPayload,
@@ -288,6 +298,22 @@ export const apiClient = {
     updateProfile: async (data: UpdateProfilePayload) => {
       const response = await api.put<ApiResponse<User>>('/auth/profile', data);
       return response.data;
+    },
+
+    branchChangeRequests: {
+      list: async () => {
+        const response = await api.get<PaginatedApiResponse<BranchChangeRequest[]>>(
+          '/auth/branch-change-requests'
+        );
+        return response.data;
+      },
+      create: async (payload: BranchChangeRequestPayload) => {
+        const response = await api.post<ApiResponse<BranchChangeRequest>>(
+          '/auth/branch-change-requests',
+          payload
+        );
+        return response.data;
+      },
     },
 
     changePassword: async (data: PasswordChangeData) => {
@@ -1727,6 +1753,29 @@ export const apiClient = {
       },
       remove: async (id: number) => {
         const response = await api.delete<ApiResponse<any>>(`/admin/users/${id}`);
+        return response.data;
+      },
+    },
+    branchChangeRequests: {
+      list: async (status: 'all' | 'pending' | 'approved' | 'rejected' = 'pending') => {
+        const response = await api.get<PaginatedApiResponse<BranchChangeRequest[]>>(
+          '/admin/branch-change-requests',
+          { params: { status } }
+        );
+        return response.data;
+      },
+      approve: async (id: number, decision_note?: string) => {
+        const response = await api.post<ApiResponse<BranchChangeRequest>>(
+          `/admin/branch-change-requests/${id}/approve`,
+          { decision_note }
+        );
+        return response.data;
+      },
+      reject: async (id: number, decision_note?: string) => {
+        const response = await api.post<ApiResponse<BranchChangeRequest>>(
+          `/admin/branch-change-requests/${id}/reject`,
+          { decision_note }
+        );
         return response.data;
       },
     },
