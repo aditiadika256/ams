@@ -347,7 +347,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => 'nullable|string|max:255',
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => 'prohibited',
             'phone' => 'nullable|string|max:30',
             'birth_place' => 'nullable|string|max:100',
             'birth_date' => 'nullable|date',
@@ -370,10 +370,6 @@ class AuthController extends Controller
 
         if ($request->filled('name')) {
             $user->name = $validated['name'];
-        }
-
-        if (array_key_exists('branch_id', $validated)) {
-            $user->branch_id = $validated['branch_id'];
         }
 
         $user->save();

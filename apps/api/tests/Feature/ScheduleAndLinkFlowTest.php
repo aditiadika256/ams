@@ -129,6 +129,59 @@ it('enforces same-branch guard and skips overlapping slots on bulk generate and 
     ])->assertStatus(422);
 });
 
+it('uses mentor operational branch for new schedules without moving existing records', function () {
+    Sanctum::actingAs($this->admin);
+
+    $existingSlot = \App\Models\MentorSchedule::create([
+        'mentor_id' => $this->mentor->id,
+        'branch_id' => $this->pusat->id,
+        'title' => 'Existing availability',
+        'subject' => 'Matematika',
+        'start_time' => now()->addDays(3)->setTime(9, 0),
+        'end_time' => now()->addDays(3)->setTime(10, 0),
+        'status' => 'scheduled',
+        'row_status' => 1,
+    ]);
+
+    $existingSession = $this->postJson('/api/v1/learning/class-sessions', [
+        'mentor_id' => $this->mentorUser->id,
+        'title' => 'Existing session',
+        'scheduled_start' => now()->addDays(4)->setTime(9, 0)->toIso8601String(),
+        'scheduled_end' => now()->addDays(4)->setTime(10, 0)->toIso8601String(),
+    ])->assertCreated();
+
+    $this->mentor->update(['branch_id' => $this->cabangB->id]);
+
+    $newSlot = $this->postJson('/api/v1/learning/available-times/bulk-generate', [
+        'mentor_id' => $this->mentor->id,
+        'learning_topic' => 'Matematika',
+        'start_date' => now()->next('Monday')->addWeek()->toDateString(),
+        'end_date' => now()->next('Monday')->addWeek()->toDateString(),
+        'days_of_week' => [1],
+        'start_time' => '09:00',
+        'end_time' => '10:00',
+        'duration_minutes' => 60,
+    ])->assertCreated();
+
+    $newSession = $this->postJson('/api/v1/learning/class-sessions', [
+        'mentor_id' => $this->mentorUser->id,
+        'title' => 'New session',
+        'scheduled_start' => now()->addDays(5)->setTime(13, 0)->toIso8601String(),
+        'scheduled_end' => now()->addDays(5)->setTime(14, 0)->toIso8601String(),
+    ])->assertCreated();
+    $individualSlot = $this->postJson("/api/v1/learning/mentors/{$this->mentor->id}/schedules", [
+        'title' => 'New individual slot',
+        'start_time' => now()->addDays(6)->setTime(13, 0)->toIso8601String(),
+        'end_time' => now()->addDays(6)->setTime(14, 0)->toIso8601String(),
+    ])->assertCreated();
+
+    expect($newSlot->json('data.slots.0.branch_id'))->toBe($this->cabangB->id)
+        ->and($newSession->json('data.branch_id'))->toBe($this->cabangB->id)
+        ->and($individualSlot->json('branch_id'))->toBe($this->cabangB->id)
+        ->and($existingSlot->fresh()->branch_id)->toBe($this->pusat->id)
+        ->and(ScheduledClassSession::findOrFail($existingSession->json('data.id'))->branch_id)->toBe($this->pusat->id);
+});
+
 it('handles session lifecycle, pin checkin, H-1 reschedule policy, and paginated evaluations', function () {
     $program = Program::create([
         'name' => 'UTBK Intensif',
@@ -178,7 +231,7 @@ it('handles session lifecycle, pin checkin, H-1 reschedule policy, and paginated
     $this->postJson("/api/v1/learning/sessions/{$sessionId}/check-in", [
         'pin' => $pin,
     ])->assertStatus(200)
-      ->assertJsonPath('data.attendance_status', 'present');
+        ->assertJsonPath('data.attendance_status', 'present');
 
     // Student reschedule inside H-1 window fails 422, admin_override forbidden 403
     $this->postJson("/api/v1/learning/sessions/{$sessionId}/reschedule", [
@@ -207,7 +260,7 @@ it('handles session lifecycle, pin checkin, H-1 reschedule policy, and paginated
         'reason' => 'Surat keterangan dokter',
         'admin_override' => true,
     ])->assertStatus(200)
-      ->assertJsonPath('data.attendance_status', 'rescheduled');
+        ->assertJsonPath('data.attendance_status', 'rescheduled');
 
     $evalRes = $this->getJson('/api/v1/learning/schedule-evaluations?per_page=10');
     $evalRes->assertStatus(200)

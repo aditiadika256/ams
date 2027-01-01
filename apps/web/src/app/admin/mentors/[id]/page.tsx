@@ -54,7 +54,6 @@ import {
   isSuperAdminUser,
   type AdminMentorItem,
   type LearningTopicItem,
-  type MentorBranchItem,
 } from '@/components/admin/views/Mentors/utils';
 
 function getWithdrawalStatusBadge(status?: string) {
@@ -77,12 +76,8 @@ function getSourceLabel(source?: string) {
 function AdminMentorProfileContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const authUser = useAuthStore((state) => state.user);
   const mentorId = Number(params?.id);
 
-  const isBranchScoped = Boolean(
-    authUser && !isSuperAdminUser(authUser.roles) && authUser.branch_id
-  );
   const canManage = useAuthStore(
     (state) =>
       state.hasPermission('manage_learning_content') ||
@@ -92,7 +87,6 @@ function AdminMentorProfileContent() {
 
   const [mentor, setMentor] = useState<AdminMentorItem | null>(null);
   const [topics, setTopics] = useState<LearningTopicItem[]>([]);
-  const [branches, setBranches] = useState<MentorBranchItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,7 +96,6 @@ function AdminMentorProfileContent() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
   const [phone, setPhone] = useState('');
-  const [branchId, setBranchId] = useState('');
   const [employmentType, setEmploymentType] = useState('mentor_harian');
   const [selectedTopicIds, setSelectedTopicIds] = useState<number[]>([]);
   const [topicSearch, setTopicSearch] = useState('');
@@ -113,7 +106,6 @@ function AdminMentorProfileContent() {
 
   const hydrateForm = useCallback((data: AdminMentorItem) => {
     setPhone(data.phone || '');
-    setBranchId(data.branch_id ? String(data.branch_id) : '');
     setEmploymentType(data.employment_type || 'mentor_harian');
     setSelectedTopicIds(Array.isArray(data.topic_ids) ? data.topic_ids.filter((id) => id > 0) : []);
     setExperienceYears(Number(data.experience_years || 0));
@@ -131,18 +123,14 @@ function AdminMentorProfileContent() {
     try {
       setLoading(true);
       setError(null);
-      const [mentorRes, topicsRes, branchesRes] = await Promise.all([
+      const [mentorRes, topicsRes] = await Promise.all([
         apiClient.learning.mentors.get(mentorId),
         apiClient.learning.topics.list({ include_inactive: false }).catch(() => null),
-        apiClient.admin.branches.list().catch(() => null),
       ]);
       const data = mentorRes.data as AdminMentorItem;
       setMentor(data);
       hydrateForm(data);
       if (topicsRes?.data && Array.isArray(topicsRes.data)) setTopics(topicsRes.data);
-      if (branchesRes?.data && Array.isArray(branchesRes.data)) {
-        setBranches(branchesRes.data as MentorBranchItem[]);
-      }
     } catch (err: any) {
       setError(getErrorMessage(err, 'Profil mentor gagal dimuat.'));
     } finally {
@@ -177,7 +165,6 @@ function AdminMentorProfileContent() {
       setSaving(true);
       const res = await apiClient.learning.mentors.update(mentor.id, {
         phone: phone.trim() || null,
-        branch_id: isBranchScoped ? mentor.branch_id : branchId ? Number(branchId) : mentor.branch_id,
         employment_type: employmentType,
         topic_ids: selectedTopicIds,
         experience_years: Math.max(0, Number(experienceYears) || 0),
@@ -544,22 +531,10 @@ function AdminMentorProfileContent() {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1.5">
                         <Label>Cabang / Branch</Label>
-                        <Select
-                          value={branchId}
-                          onValueChange={setBranchId}
-                          disabled={isBranchScoped}
-                        >
-                          <SelectTrigger className="bg-background">
-                            <SelectValue placeholder="Pilih cabang" />
-                          </SelectTrigger>
-                          <SelectContent className="border-border bg-popover text-popover-foreground">
-                            {branches.map((b) => (
-                              <SelectItem key={b.id} value={String(b.id)}>
-                                {b.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <div className="flex h-10 items-center rounded-lg border border-border bg-muted/50 px-3 text-sm text-foreground">
+                          {mentor?.branch?.name ||
+                            (mentor?.branch_id ? `Cabang #${mentor.branch_id}` : 'Belum diatur')}
+                        </div>
                       </div>
                       <div className="space-y-1.5">
                         <Label>Jenis Mentor</Label>

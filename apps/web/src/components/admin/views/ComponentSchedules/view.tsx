@@ -79,6 +79,12 @@ interface ClassSession {
   }>;
 }
 
+function getMentorBranchId(
+  mentor?: { branch_id?: number | null; user?: { branch_id?: number | null } } | null
+): number | null {
+  return mentor?.branch_id ?? mentor?.user?.branch_id ?? null;
+}
+
 /**
  * Lightweight zero-dependency deterministic SVG matrix visual for dynamic session QR payload.
  */
@@ -949,10 +955,11 @@ export default function ComponentSchedulesView() {
                   value={sessionForm.mentor_id}
                   onChange={(e) => {
                     const m = mentors.find((item) => String(item.user?.id || item.user_id) === e.target.value);
+                    const branchId = getMentorBranchId(m);
                     setSessionForm((p) => ({
                       ...p,
                       mentor_id: e.target.value,
-                      branch_id: m?.user?.branch_id ? String(m.user.branch_id) : p.branch_id,
+                      branch_id: branchId ? String(branchId) : '',
                       physical_room_id: '',
                     }));
                   }}
@@ -972,6 +979,7 @@ export default function ComponentSchedulesView() {
                 <select
                   value={sessionForm.branch_id}
                   onChange={(e) => setSessionForm((p) => ({ ...p, branch_id: e.target.value, physical_room_id: '' }))}
+                  disabled={Boolean(getMentorBranchId(mentors.find((item) => String(item.user?.id || item.user_id) === sessionForm.mentor_id)))}
                   className="w-full min-h-10 rounded-md border border-input bg-card px-3 text-sm"
                 >
                   <option value="">Online / Tanpa Cabang</option>
@@ -981,6 +989,11 @@ export default function ComponentSchedulesView() {
                     </option>
                   ))}
                 </select>
+                {getMentorBranchId(mentors.find((item) => String(item.user?.id || item.user_id) === sessionForm.mentor_id)) && (
+                  <p className="text-xs text-muted-foreground">
+                    Cabang mengikuti penempatan operasional mentor.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">

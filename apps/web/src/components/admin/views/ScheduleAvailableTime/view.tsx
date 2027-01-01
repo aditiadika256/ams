@@ -81,8 +81,13 @@ interface MentorOption {
   name: string;
   branch_id?: number | null;
   branch?: BranchOption | null;
+  user?: { branch_id?: number | null };
   learning_topics?: TopicOption[];
   learning_topic?: string;
+}
+
+function getMentorBranchId(mentor?: MentorOption | null): number | null {
+  return mentor?.branch_id ?? mentor?.user?.branch_id ?? null;
 }
 
 interface RoomOption {
@@ -487,7 +492,7 @@ export default function ScheduleAvailableTimeView() {
   }, [selectedFormMentor]);
   const selectedFormMentorBranch = useMemo(
     () =>
-      branches.find((b) => Number(b.id) === Number(selectedFormMentor?.branch_id)) ||
+      branches.find((b) => Number(b.id) === Number(getMentorBranchId(selectedFormMentor))) ||
       selectedFormMentor?.branch ||
       null,
     [branches, selectedFormMentor]
@@ -595,7 +600,8 @@ export default function ScheduleAvailableTimeView() {
     setFormDate(getTodayStr());
     setFormStartTime('09:00');
     setFormEndTime('10:30');
-    setFormBranchId(firstMentor?.branch_id ? String(firstMentor.branch_id) : branches[0] ? String(branches[0].id) : '');
+    const firstMentorBranchId = getMentorBranchId(firstMentor);
+    setFormBranchId(firstMentorBranchId ? String(firstMentorBranchId) : branches[0] ? String(branches[0].id) : '');
     setFormRoomId('none');
     setFormMode('ONLINE');
     setFormStatus('available');
@@ -636,7 +642,8 @@ export default function ScheduleAvailableTimeView() {
     setBulkEndTime('12:00');
     setBulkDuration(90);
     setBulkBreak(15);
-    setBulkBranchId(firstMentor?.branch_id ? String(firstMentor.branch_id) : branches[0] ? String(branches[0].id) : '');
+    const firstMentorBranchId = getMentorBranchId(firstMentor);
+    setBulkBranchId(firstMentorBranchId ? String(firstMentorBranchId) : branches[0] ? String(branches[0].id) : '');
     setBulkRoomId('none');
     setBulkMode('ONLINE');
     setBulkStatus('available');
@@ -652,9 +659,9 @@ export default function ScheduleAvailableTimeView() {
       const firstTopic =
         m.learning_topics?.[0]?.name || (m.learning_topic ? m.learning_topic.split(',')[0].trim() : '');
       setFormTopic(firstTopic);
-      if (m.branch_id && !formBranchId) {
-        setFormBranchId(String(m.branch_id));
-      }
+      const branchId = getMentorBranchId(m);
+      setFormBranchId(branchId ? String(branchId) : '');
+      setFormRoomId('none');
     }
   };
 
@@ -665,10 +672,9 @@ export default function ScheduleAvailableTimeView() {
       const firstTopic =
         m.learning_topics?.[0]?.name || (m.learning_topic ? m.learning_topic.split(',')[0].trim() : '');
       setBulkTopic(firstTopic);
-      if (m.branch_id) {
-        setBulkBranchId(String(m.branch_id));
-        setBulkRoomId('none');
-      }
+      const branchId = getMentorBranchId(m);
+      setBulkBranchId(branchId ? String(branchId) : '');
+      setBulkRoomId('none');
     }
   };
 
@@ -1661,6 +1667,7 @@ export default function ScheduleAvailableTimeView() {
                 <Label className="text-xs font-semibold">Cabang Program (Tempat Mengajar)</Label>
                 <Select
                   value={formBranchId}
+                  disabled={!editingSlot && Boolean(getMentorBranchId(selectedFormMentor))}
                   onValueChange={(v) => {
                     setFormBranchId(v);
                     setFormRoomId('none');
@@ -1677,6 +1684,11 @@ export default function ScheduleAvailableTimeView() {
                     ))}
                   </SelectContent>
                 </Select>
+                {!editingSlot && getMentorBranchId(selectedFormMentor) && (
+                  <p className="text-[11px] text-muted-foreground">
+                    Cabang mengikuti penempatan operasional mentor.
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -1977,6 +1989,7 @@ export default function ScheduleAvailableTimeView() {
                 <Label className="text-xs font-semibold">Cabang Program</Label>
                 <Select
                   value={bulkBranchId}
+                  disabled={Boolean(getMentorBranchId(selectedBulkMentor))}
                   onValueChange={(v) => {
                     setBulkBranchId(v);
                     setBulkRoomId('none');
@@ -1993,6 +2006,11 @@ export default function ScheduleAvailableTimeView() {
                     ))}
                   </SelectContent>
                 </Select>
+                {getMentorBranchId(selectedBulkMentor) && (
+                  <p className="text-[11px] text-muted-foreground">
+                    Cabang mengikuti penempatan operasional mentor.
+                  </p>
+                )}
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-semibold">Ruangan Fisik</Label>

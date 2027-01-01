@@ -68,6 +68,11 @@ class User extends Authenticatable
         return $this->hasMany(ProgramAccess::class);
     }
 
+    public function branchChangeRequests(): HasMany
+    {
+        return $this->hasMany(BranchChangeRequest::class);
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
@@ -108,4 +113,3 @@ class User extends Authenticatable
         ];
     }
 }
-

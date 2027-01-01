@@ -54,6 +54,7 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 | **Learning & Curriculum** | [docs/api/learning-curriculum.md](file:///d:/project/ams/docs/api/learning-curriculum.md) |
 | **Finance & Analytics** | [docs/api/finance-analytics.md](file:///d:/project/ams/docs/api/finance-analytics.md) |
 | **Color Palette API** | [docs/api/color-palette-api.md](file:///d:/project/ams/docs/api/color-palette-api.md) |
+| **Branch Change Requests API** | [api/branch-change-requests.md](api/branch-change-requests.md) |
 
 ---
 

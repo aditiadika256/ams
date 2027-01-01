@@ -39,6 +39,13 @@ Bagian ini menjadi rencana eksekusi terbaru dan melengkapi Task 1–9. Sebelum m
 - Perubahan API selalu memiliki test, dokumentasi Swagger/manual, dan update frontend ketika kontrak berubah.
 - Alur prioritas memiliki feature test end-to-end dan tidak hanya unit test/compile pass.
 
+### Implementasi Pengajuan Perubahan Cabang (31 Desember 2026)
+
+- [x] Pengajuan perubahan cabang akun dan cabang operasional mentor dengan alasan wajib, riwayat, dan keputusan reviewer berbasis permission serta scope cabang.
+- [x] Menutup perubahan langsung melalui profil, Admin Users, dan Admin Mentors; penetapan awal saat pembuatan akun/mentor tetap didukung.
+- [x] Jadwal dan sesi baru memakai cabang operasional mentor (fallback ke cabang akun); data jadwal/sesi lama tidak dipindahkan.
+- [x] Feature test backend, UI profil dan antrean reviewer, serta kontrak API: [Branch Change Requests API](./api/branch-change-requests.md).
+
 ---
 
 ## Pemetaan File Alur Bisnis
@@ -377,9 +384,12 @@ Tugas (kerjakan bertahap per modul):
 **Masih terbuka:**
 - Endpoint `GET /workspace/schedules` jika perlu dipisahkan dari source schedule lain.
 - Mentor CRUD available-time UI/API yang membutuhkan kontrak tambahan.
-- Permission middleware ownership untuk mentor/admin pada setiap route.
 - Race test kapasitas slot dan booking duplicate.
 - Migration `workspace_*` belum diterapkan pada database target.
+
+**Selesai setelah 31 Desember 2026:**
+- [x] Admin booking queue/review dibatasi ke permission yang sama dengan menu UI; endpoint mentor dibatasi ke role mentor.
+- [x] Booking request hanya dapat ditujukan ke pengguna ber-role `mentor_utama`.
 
 **Langkah Perbaikan:**
 1. Implementasikan endpoint P1 sesuai `docs/api/ai-studio-ui-api-spec.md`:
