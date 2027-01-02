@@ -242,7 +242,7 @@ test('public landing shell supports reference layout without unsafe external con
     readFile('src/components/landing/CustomCodeSection.tsx', 'utf8').catch(() => ''),
   ]);
 
-  assert.match(page, /DEFAULT_SECTIONS/);
+  assert.match(page, /DEFAULT_LANDING_SECTIONS/);
   assert.match(page, /SmartActionLink/);
   assert.match(layout, /AnnouncementBar/);
   assert.match(layout, /PopupOrchestrator/);
@@ -254,6 +254,43 @@ test('public landing shell supports reference layout without unsafe external con
   assert.match(safeHtml, /javascript:/i);
   assert.match(customCode, /sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"/);
   assert.doesNotMatch(customCode, /sandbox="[^"]*allow-same-origin/);
+});
+
+test('Landing Layout hydrates the direct API payload and shares homepage defaults', async () => {
+  const [adminLayout, homepage, templates] = await Promise.all([
+    readFile('src/components/admin/views/LandingLayout/view.tsx', 'utf8'),
+    readFile('src/app/page.tsx', 'utf8'),
+    readFile('src/lib/landing-layout.ts', 'utf8').catch(() => ''),
+  ]);
+
+  assert.ok(/const payload = res\?\.data;\s*applyServerLayout\(payload\);/.test(adminLayout));
+  assert.ok(!/applyServerLayout\(payload\?\.layout\)/.test(adminLayout));
+  assert.ok(/DEFAULT_LANDING_SECTIONS/.test(adminLayout));
+  assert.ok(/DEFAULT_LANDING_SECTIONS/.test(homepage));
+  assert.ok(/export const DEFAULT_LANDING_SECTIONS/.test(templates));
+});
+
+test('Landing Layout editor gate accepts its dedicated permission', async () => {
+  const adminLayout = await readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8');
+
+  assert.match(adminLayout, /'landing-layout': \[[^\]]*'manage_landing_layout'[^\]]*\]/);
+});
+
+test('Landing Layout editor and homepage support configurable hero, banner and column blocks', async () => {
+  const [adminLayout, homepage, templates] = await Promise.all([
+    readFile('src/components/admin/views/LandingLayout/view.tsx', 'utf8'),
+    readFile('src/app/page.tsx', 'utf8'),
+    readFile('src/lib/landing-layout.ts', 'utf8').catch(() => ''),
+  ]);
+
+  assert.ok(/'content_columns'/.test(templates));
+  assert.ok(/'banner'/.test(templates));
+  assert.ok(/Hero Template/.test(adminLayout));
+  assert.ok(/Otomatis Terbaru/.test(adminLayout));
+  assert.ok(/Otomatis Terfilter/.test(adminLayout));
+  assert.ok(/Pilihan Manual/.test(adminLayout));
+  assert.ok(/section\.type === 'banner'/.test(homepage));
+  assert.ok(/section\.type === 'content_columns'/.test(homepage));
 });
 
 test('exam session uses server metadata and reference interaction shell', async () => {
