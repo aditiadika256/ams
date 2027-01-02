@@ -45,12 +45,12 @@ class ReportController extends Controller
 
         $groupBy = $request->group_by ?? 'day';
         
-        // SQLite uses strftime, MySQL uses DATE_FORMAT.
         if ($groupBy === 'month') {
-            $selectDate = "strftime('%Y-%m', created_at) as date"; // SQLite
-            if (config('database.default') === 'mysql') {
-                $selectDate = "DATE_FORMAT(created_at, '%Y-%m') as date";
-            }
+            $selectDate = match (config('database.default')) {
+                'mysql' => "DATE_FORMAT(created_at, '%Y-%m') as date",
+                'pgsql' => "TO_CHAR(created_at, 'YYYY-MM') as date",
+                default => "strftime('%Y-%m', created_at) as date",
+            };
         } else {
             $selectDate = "DATE(created_at) as date";
         }
@@ -58,7 +58,7 @@ class ReportController extends Controller
         if ($request->type === 'revenue') {
             $data = $query->select(
                 DB::raw($selectDate),
-                DB::raw('SUM(total_amount) as value'),
+                DB::raw('SUM(total) as value'),
                 DB::raw('COUNT(*) as count')
             );
         } else {
@@ -100,7 +100,7 @@ class ReportController extends Controller
             ])
             ->select(
                 DB::raw('DATE(created_at) as date'),
-                DB::raw('SUM(total_amount) as revenue'),
+                DB::raw('SUM(total) as revenue'),
                 DB::raw('COUNT(*) as count')
             )
             ->groupBy('date')
@@ -123,16 +123,16 @@ class ReportController extends Controller
     {
         $today = Order::where('status', 'paid')
             ->whereDate('created_at', today())
-            ->sum('total_amount');
+            ->sum('total');
 
         $thisMonth = Order::where('status', 'paid')
             ->whereMonth('created_at', now()->month)
             ->whereYear('created_at', now()->year)
-            ->sum('total_amount');
+            ->sum('total');
 
         $thisYear = Order::where('status', 'paid')
             ->whereYear('created_at', now()->year)
-            ->sum('total_amount');
+            ->sum('total');
 
         return $this->successResponse([
             'today' => $today,

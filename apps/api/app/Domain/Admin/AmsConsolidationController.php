@@ -78,11 +78,16 @@ class AmsConsolidationController extends Controller
         });
 
         // 3. Monthly Revenue Trend (Last 6 Months)
+        $monthExpression = match (config('database.default')) {
+            'mysql' => "DATE_FORMAT(created_at, '%Y-%m')",
+            'pgsql' => "TO_CHAR(created_at, 'YYYY-MM')",
+            default => "strftime('%Y-%m', created_at)",
+        };
         $monthlyTrend = Order::withoutGlobalScopes()
             ->where('status', 'paid')
             ->where('created_at', '>=', now()->subMonths(6)->startOfMonth())
             ->select(
-                DB::raw("TO_CHAR(created_at, 'YYYY-MM') as month"),
+                DB::raw("{$monthExpression} as month"),
                 DB::raw('SUM(total) as revenue'),
                 DB::raw('COUNT(id) as orders_count')
             )

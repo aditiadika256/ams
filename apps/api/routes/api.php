@@ -16,6 +16,8 @@ Route::prefix('v1')->group(function () {
     Route::get('auth/me', [\App\Domain\Auth\AuthController::class, 'me'])->middleware('auth:sanctum');
     Route::get('auth/profile', [\App\Domain\Auth\AuthController::class, 'getProfile'])->middleware('auth:sanctum');
     Route::put('auth/profile', [\App\Domain\Auth\AuthController::class, 'updateProfile'])->middleware('auth:sanctum');
+    Route::get('auth/branch-change-requests', [\App\Domain\Auth\BranchChangeRequestController::class, 'index'])->middleware('auth:sanctum');
+    Route::post('auth/branch-change-requests', [\App\Domain\Auth\BranchChangeRequestController::class, 'store'])->middleware('auth:sanctum');
     Route::post('auth/change-password', [\App\Domain\Auth\AuthController::class, 'changePassword'])->middleware('auth:sanctum');
     Route::post('auth/profile/upload-house-photo', [\App\Domain\Auth\AuthController::class, 'uploadHousePhoto'])->middleware('auth:sanctum');
     Route::post('auth/avatar', [\App\Domain\Auth\AuthController::class, 'uploadAvatar'])->middleware('auth:sanctum');
@@ -44,6 +46,8 @@ Route::prefix('v1')->group(function () {
 
     // Payments
     Route::post('payments/webhook', [\App\Domain\Sales\PaymentWebhookController::class, 'handle']);
+    Route::post('payments/duitku/webhook', [\App\Domain\Sales\DuitkuWebhookController::class, 'handle']);
+    Route::post('payments/midtrans/webhook', [\App\Domain\Sales\MidtransWebhookController::class, 'handle']);
 
     // Access acquisition
     Route::prefix('access')->middleware('auth:sanctum')->group(function () {
@@ -93,9 +97,12 @@ Route::prefix('v1')->group(function () {
     // Mentor Operations (A-Teams Workspace)
     Route::prefix('mentor')->middleware('auth:sanctum')->group(function () {
         Route::get('schedules', [\App\Domain\Learning\SessionAttendanceController::class, 'mentorSchedules']);
-        Route::get('booking-requests', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'mentorRequests']);
-        Route::post('booking-requests/{id}/respond', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'respondMentor']);
-        Route::post('booking-requests/{id}/complete', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'completeMentorBooking']);
+        Route::get('booking-requests', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'mentorRequests'])
+            ->middleware('role:mentor_utama');
+        Route::post('booking-requests/{id}/respond', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'respondMentor'])
+            ->middleware('role:mentor_utama');
+        Route::post('booking-requests/{id}/complete', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'completeMentorBooking'])
+            ->middleware('role:mentor_utama');
         Route::get('session-logs', [\App\Domain\Learning\SessionAttendanceController::class, 'sessionLogs']);
         Route::get('payslips/{id}', [\App\Domain\Learning\SessionAttendanceController::class, 'digitalPayslip']);
         Route::get('sessions/{session}/attendances', [\App\Domain\Learning\SessionAttendanceController::class, 'index']);
@@ -214,6 +221,9 @@ Route::prefix('v1')->group(function () {
     Route::prefix('cms')->middleware(['auth:sanctum', 'permission:manage_cms_content|publish_cms_content|manage_global_settings'])->group(function () {
         Route::apiResource('posts', \App\Domain\CMS\PostController::class);
         Route::apiResource('pages', \App\Domain\CMS\PageController::class);
+    });
+
+    Route::prefix('cms')->middleware(['auth:sanctum', 'permission:manage_landing_layout|manage_global_settings'])->group(function () {
         Route::get('landing-layout', [\App\Domain\CMS\LandingLayoutController::class, 'show']);
         Route::put('landing-layout', [\App\Domain\CMS\LandingLayoutController::class, 'update']);
         Route::post('landing-layout/reset', [\App\Domain\CMS\LandingLayoutController::class, 'reset']);
@@ -234,6 +244,23 @@ Route::prefix('v1')->group(function () {
 
     // Admin
     Route::prefix('admin')->middleware(['auth:sanctum'])->group(function () {
+        Route::get('component-forum-options', [\App\Domain\Admin\ProgramForumLinkController::class, 'options'])
+            ->middleware('permission:component-forum.manage|manage_learning_content|manage_global_settings');
+        Route::get('component-forums', [\App\Domain\Admin\ProgramForumLinkController::class, 'index'])
+            ->middleware('permission:component-forum.manage|component-definition.view|manage_learning_content|manage_global_settings');
+        Route::post('component-forums', [\App\Domain\Admin\ProgramForumLinkController::class, 'store'])
+            ->middleware('permission:component-forum.manage|manage_learning_content|manage_global_settings');
+        Route::put('component-forums/{id}', [\App\Domain\Admin\ProgramForumLinkController::class, 'update'])
+            ->middleware('permission:component-forum.manage|manage_learning_content|manage_global_settings');
+        Route::delete('component-forums/{id}', [\App\Domain\Admin\ProgramForumLinkController::class, 'destroy'])
+            ->middleware('permission:component-forum.manage|manage_learning_content|manage_global_settings');
+
+        Route::get('payment-accounts', [\App\Domain\Sales\PaymentAccountController::class, 'index'])
+            ->middleware('permission:payment-accounts.manage');
+        Route::post('payment-accounts', [\App\Domain\Sales\PaymentAccountController::class, 'store'])
+            ->middleware('permission:payment-accounts.manage');
+        Route::patch('payment-accounts/{paymentAccount}', [\App\Domain\Sales\PaymentAccountController::class, 'update'])
+            ->middleware('permission:payment-accounts.manage');
         Route::get('database/metrics', [\App\Domain\System\DatabaseManagerController::class, 'metrics'])
             ->middleware('permission:manage_global_settings');
         Route::post('database/execute', [\App\Domain\System\DatabaseManagerController::class, 'executeAction'])
@@ -262,6 +289,8 @@ Route::prefix('v1')->group(function () {
         Route::post('enrollments/installments/{trackerId}/bypass', [\App\Domain\Admin\InstallmentController::class, 'manualBypass'])
             ->middleware('permission:installment.bypass|installment.manage|enrollment.manage');
         Route::post('enrollments/installments/{trackerId}/mark-paid', [\App\Domain\Admin\InstallmentController::class, 'markPaid'])
+            ->middleware('permission:installment.manage|enrollment.manage');
+        Route::patch('enrollments/installments/{trackerId}/due-date', [\App\Domain\Admin\InstallmentController::class, 'rescheduleDueDate'])
             ->middleware('permission:installment.manage|enrollment.manage');
         Route::patch('enrollments/{programAccess}/installment-quotas', [\App\Domain\Admin\InstallmentController::class, 'updateQuotas'])
             ->middleware('permission:installment.manage|enrollment.manage');
@@ -314,6 +343,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('media-library/{mediaAsset}', [\App\Domain\Admin\MediaAssetController::class, 'destroyDirect']);
         Route::put('programs/{program}/tags', [\App\Domain\Admin\ProgramTagController::class, 'update']);
         Route::put('programs/{program}/components', [\App\Domain\Admin\ProgramComponentController::class, 'update']);
+        Route::put('programs/{program}/installments', [\App\Domain\Admin\ProgramInstallmentController::class, 'update']);
         Route::scopeBindings()->group(function () {
             Route::post('programs/{program}/components/{programComponent}/contents/{content}/restore', [\App\Domain\Admin\ProgramComponentContentController::class, 'restore'])
                 ->withTrashed();
@@ -373,6 +403,12 @@ Route::prefix('v1')->group(function () {
         Route::post('users/{id}/status', [\App\Domain\Admin\UserController::class, 'updateStatus'])
             ->middleware('permission:manage_users_global|manage_users_branch');
         Route::apiResource('users', \App\Domain\Admin\UserController::class)->middleware('permission:manage_users_global|manage_users_branch');
+        Route::get('branch-change-requests', [\App\Domain\Admin\BranchChangeRequestController::class, 'index'])
+            ->middleware('permission:manage_branches|manage_users_branch');
+        Route::post('branch-change-requests/{id}/approve', [\App\Domain\Admin\BranchChangeRequestController::class, 'approve'])
+            ->middleware('permission:manage_branches|manage_users_branch');
+        Route::post('branch-change-requests/{id}/reject', [\App\Domain\Admin\BranchChangeRequestController::class, 'reject'])
+            ->middleware('permission:manage_branches|manage_users_branch');
         Route::apiResource('roles', \App\Domain\Admin\RoleController::class)->middleware('permission:manage_roles');
         Route::get('permissions', [\App\Domain\Admin\RoleController::class, 'permissions'])->middleware('permission:view_permissions');
 
@@ -408,7 +444,7 @@ Route::prefix('v1')->group(function () {
 
         // Mentor Recruitment & Attendance Management
         Route::prefix('mentor-applications')
-            ->middleware('permission:manage_mentors|manage_learning_content|manage_mentor_applications')
+            ->middleware('permission:manage_mentors|manage_mentor_applications')
             ->group(function () {
                 Route::get('/', [\App\Domain\Learning\MentorApplicationController::class, 'index']);
                 Route::get('/{id}', [\App\Domain\Learning\MentorApplicationController::class, 'show']);
@@ -472,6 +508,15 @@ Route::prefix('v1')->group(function () {
 
     // Learning Extensions: Available Time, Schedule Component, Class Sessions, Evaluations & External Links
     Route::prefix('learning')->middleware('auth:sanctum')->group(function () {
+        Route::get('topics', [\App\Domain\Learning\LearningTopicController::class, 'index'])
+            ->middleware('permission:materials-topic.view|materials-topic.manage|manage_learning_content|manage_global_settings');
+        Route::post('topics', [\App\Domain\Learning\LearningTopicController::class, 'store'])
+            ->middleware('permission:materials-topic.manage|manage_learning_content|manage_global_settings');
+        Route::put('topics/{id}', [\App\Domain\Learning\LearningTopicController::class, 'update'])
+            ->middleware('permission:materials-topic.manage|manage_learning_content|manage_global_settings');
+        Route::delete('topics/{id}', [\App\Domain\Learning\LearningTopicController::class, 'destroy'])
+            ->middleware('permission:materials-topic.manage|manage_learning_content|manage_global_settings');
+
         // Schedule Tool > Available Time (Admin & Bulk Generator)
         Route::get('available-times', [\App\Domain\Learning\ScheduleController::class, 'adminIndex'])
             ->middleware('permission:schedule-available-time.view|schedule-available-time.manage|view_dashboard_learning');

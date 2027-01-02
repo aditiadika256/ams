@@ -123,6 +123,24 @@ function renderProgramStatus(status: string) {
           <Clock className="mr-1 size-3" /> Menunggu Pembayaran
         </Badge>
       );
+    case 'refund_requested':
+      return (
+        <Badge
+          variant="outline"
+          className="whitespace-nowrap border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+        >
+          <Clock className="mr-1 size-3" /> Pengajuan Refund
+        </Badge>
+      );
+    case 'payment_reversed':
+      return (
+        <Badge
+          variant="outline"
+          className="whitespace-nowrap border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300"
+        >
+          <RotateCcw className="mr-1 size-3" /> Perlu Rekonsiliasi
+        </Badge>
+      );
     case 'refunded':
       return (
         <Badge
@@ -421,6 +439,8 @@ export default function OrderHistoryPage() {
     const counts: Record<ProgramStatusFilter, number> = {
       pending: 0,
       paid: 0,
+      refund_requested: 0,
+      payment_reversed: 0,
       refunded: 0,
       cancelled: 0,
     };

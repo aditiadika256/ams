@@ -45,7 +45,12 @@ class SubmitProgramComponentForm
             if ($component->program_id !== $access->program_id
                 || $model->program_component_id !== $component->id
                 || $component->definition->handler_template !== ComponentHandlerTemplate::Form
-                || ! $this->componentGate->allows($user, $access, $component->definition->code)) {
+                || ! $this->componentGate->allows(
+                    $user,
+                    $access,
+                    $component->definition->code,
+                    $component->id,
+                )) {
                 throw new DomainAuthorizationException(
                     'COMPONENT_ACCESS_DENIED',
                     'Form tidak tersedia untuk enrollment ini.',

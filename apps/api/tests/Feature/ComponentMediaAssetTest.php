@@ -14,6 +14,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -25,6 +26,8 @@ beforeEach(function (): void {
     config(['filesystems.disks.cloudflare-r2.endpoint' => null]);
     $this->program = Program::factory()->create();
     $this->admin = User::factory()->create();
+    $this->admin->assignRole(Role::findOrCreate('superadmin', 'web'));
+    $this->admin->assignRole(Role::findOrCreate('superadmin', 'sanctum'));
     foreach (['media-asset.upload', 'media-asset.delete'] as $permission) {
         $this->admin->givePermissionTo(Permission::findOrCreate($permission, 'web'));
     }

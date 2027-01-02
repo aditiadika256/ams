@@ -13,6 +13,7 @@ use App\Http\Requests\Admin\ProgramAccessGrantRequest;
 use App\Http\Requests\Admin\ProgramAccessTransitionRequest;
 use App\Http\Resources\ProgramAccessResource;
 use App\Models\ProgramAccess;
+use App\Models\ProgramBatch;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -25,6 +26,15 @@ class ProgramAccessController extends Controller
         GrantCollectionAccesses $grantCollection,
     ): JsonResponse {
         $data = $request->validated();
+        $user = $request->user();
+        if (! $user->hasRole(['superadmin', 'super_admin', 'direktur'])) {
+            abort_unless(
+                ! empty($data['program_batch_id'])
+                    && ProgramBatch::query()->whereKey($data['program_batch_id'])->exists(),
+                403,
+            );
+        }
+
         $grantKey = 'admin:'.$data['idempotency_key'];
         $wasExisting = ProgramAccess::query()->where('grant_key', $grantKey)->exists();
         $access = $action->handle(new AccessGrantData(

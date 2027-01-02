@@ -40,4 +40,11 @@ class SessionProctorAssignment extends Model
     {
         return $query->where('row_status', 1);
     }
+
+    public function scopeForSessionBranch(Builder $query, ?int $branchId): Builder
+    {
+        return $query->whereHas('user', fn (Builder $user) => $branchId === null
+            ? $user->whereNull('branch_id')
+            : $user->where('branch_id', $branchId));
+    }
 }

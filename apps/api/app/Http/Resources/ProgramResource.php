@@ -43,6 +43,26 @@ class ProgramResource extends BaseResource
                 'mode' => $batch->mode->value,
                 'status' => $batch->status->value,
                 'price_override' => $batch->price_override,
+                'installment_overrides' => $batch->relationLoaded('installmentOverrides')
+                    ? $batch->installmentOverrides->map(fn ($override): array => [
+                        'program_installment_id' => $override->program_installment_id,
+                        'amount_mode' => $override->amount_mode,
+                        'amount' => $override->amount,
+                        'amount_percentage' => $override->amount_percentage,
+                        'due_days_offset' => $override->due_days_offset,
+                        'session_quota_unlock' => $override->session_quota_unlock,
+                    ])->values()
+                    : [],
+            ])->values()),
+            'installments' => $this->whenLoaded('installments', fn () => $this->installments->map(fn ($term): array => [
+                'id' => $term->id,
+                'term_number' => $term->term_number,
+                'title' => $term->title,
+                'amount_mode' => $term->amount_mode,
+                'amount' => $term->amount,
+                'amount_percentage' => $term->amount_percentage,
+                'due_days_offset' => $term->due_days_offset,
+                'session_quota_unlock' => $term->session_quota_unlock,
             ])->values()),
         ];
     }

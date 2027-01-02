@@ -16,8 +16,9 @@ import { ProgramTagsStep } from './ProgramTagsStep';
 import { ProgramComponentsStep } from './ProgramComponentsStep';
 import { ProgramCollectionStep } from './ProgramCollectionStep';
 import { ProgramBatchesStep } from './ProgramBatchesStep';
+import { ProgramInstallmentsStep } from './ProgramInstallmentsStep';
 import { ProgramReviewStep } from './ProgramReviewStep';
-import type { BatchDraft, ProgramComponentDraft, ProgramWizardState } from './wizard-types';
+import type { BatchDraft, InstallmentDraft, ProgramComponentDraft, ProgramWizardState } from './wizard-types';
 
 interface ProgramFormProps {
   initialData?: Program | null;
@@ -32,6 +33,7 @@ interface ProgramFormProps {
 
 const steps = [
   { label: 'Dasar', component: ProgramBasicsStep },
+  { label: 'Cicilan', component: ProgramInstallmentsStep },
   { label: 'Komponen', component: ProgramComponentsStep },
   { label: 'Collection', component: ProgramCollectionStep },
   { label: 'Batch', component: ProgramBatchesStep },
@@ -43,7 +45,11 @@ function toLocalDateTime(value?: string | null): string {
   return value ? value.slice(0, 16) : '';
 }
 
-function toBatchDraft(batch: ProgramBatch): BatchDraft {
+function toBatchDraft(batch: ProgramBatch, installments: Program['installments'] = []): BatchDraft {
+  const overrides = new Map(
+    (batch.installment_overrides ?? []).map((override) => [override.program_installment_id, override]),
+  );
+
   return {
     id: batch.id,
     name: batch.name,
@@ -58,6 +64,19 @@ function toBatchDraft(batch: ProgramBatch): BatchDraft {
     ends_at: toLocalDateTime(batch.ends_at),
     price_override: batch.price_override ?? '',
     allow_retakes: batch.allow_retakes,
+    installment_overrides: installments.map((term) => {
+      const override = overrides.get(term.id);
+      return {
+        term_number: term.term_number,
+        title: term.title ?? '',
+        amount_mode: override?.amount_mode ?? term.amount_mode,
+        amount: override?.amount ?? term.amount,
+        amount_percentage: override?.amount_percentage ?? term.amount_percentage ?? '',
+        due_days_offset: String(override?.due_days_offset ?? term.due_days_offset),
+        session_quota_unlock: String(override?.session_quota_unlock ?? term.session_quota_unlock),
+        enabled: override !== undefined,
+      };
+    }),
   };
 }
 
@@ -98,7 +117,16 @@ function initialState(program?: Program | null, batches: ProgramBatch[] = []): P
     componentLabels: Object.fromEntries(initialComponents.map((component) => [component.componentDefinitionId, component.label])),
     components: initialComponents,
     childIds: program?.children?.map((child) => child.id) ?? [],
-    batches: batches.map(toBatchDraft),
+    installments: (program?.installments ?? []).map((term): InstallmentDraft => ({
+      term_number: term.term_number,
+      title: term.title ?? '',
+      amount_mode: term.amount_mode,
+      amount: term.amount,
+      amount_percentage: term.amount_percentage ?? '',
+      due_days_offset: String(term.due_days_offset),
+      session_quota_unlock: String(term.session_quota_unlock),
+    })),
+    batches: batches.map((batch) => toBatchDraft(batch, program?.installments)),
     reason: program ? 'Memperbarui konfigurasi program' : 'Membuat konfigurasi program',
   };
 }
@@ -131,16 +159,29 @@ export function ProgramForm({
     && /^[a-z0-9\-]+$/.test(state.slug.trim())
     && state.basePrice !== ''
     && Number(state.basePrice) >= 0;
+  const installmentsValid = state.installments.every((term, index) => (
+    term.term_number === index + 1
+    && Number.isInteger(Number(term.due_days_offset))
+    && Number(term.due_days_offset) >= 0
+    && (index !== 0 || Number(term.due_days_offset) === 0)
+    && (term.amount_mode === 'fixed'
+      ? Number(term.amount) > 0
+      : Number(term.amount_percentage) > 0 && Number(term.amount_percentage) <= 100)
+  ));
+  const componentUnlocksValid = state.installments.length === 0 || state.components.every((component) => (
+    Number(component.configuration?.installment_term ?? 1) <= state.installments.length
+  ));
   const reviewValid = state.reason.trim().length >= 5;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (activeStep < steps.length - 1) {
       if (activeStep === 0 && !basicsValid) return;
+      if (activeStep === 1 && !installmentsValid) return;
       setActiveStep((current) => current + 1);
       return;
     }
-    if (!basicsValid || !reviewValid || isLoading) return;
+    if (!basicsValid || !installmentsValid || !componentUnlocksValid || !reviewValid || isLoading) return;
 
     void onSubmit({
       basics: {
@@ -165,6 +206,16 @@ export function ProgramForm({
           ],
         },
       },
+      installments: state.installments.map((term) => ({
+        term_number: term.term_number,
+        title: term.title.trim() || null,
+        amount_mode: term.amount_mode,
+        ...(term.amount_mode === 'fixed'
+          ? { amount: term.amount, amount_percentage: undefined }
+          : { amount_percentage: term.amount_percentage, amount: undefined }),
+        due_days_offset: Number(term.due_days_offset),
+        session_quota_unlock: Number(term.session_quota_unlock || 0),
+      })),
       tag_ids: state.tagIds,
       components: state.components.map((comp, index) => ({
         id: comp.id,
@@ -194,6 +245,17 @@ export function ProgramForm({
         timezone: batch.timezone || 'Asia/Makassar',
         price_override: batch.price_override || null,
         allow_retakes: batch.allow_retakes,
+        installment_overrides: batch.installment_overrides
+          .filter((override) => override.enabled)
+          .map((override) => ({
+            term_number: override.term_number,
+            amount_mode: override.amount_mode,
+            ...(override.amount_mode === 'fixed'
+              ? { amount: override.amount, amount_percentage: undefined }
+              : { amount_percentage: override.amount_percentage, amount: undefined }),
+            due_days_offset: Number(override.due_days_offset),
+            session_quota_unlock: Number(override.session_quota_unlock || 0),
+          })),
       })),
       delete_batch_ids: initialBatches
         .filter((batch) => !state.batches.some((draft) => draft.id === batch.id))
@@ -253,7 +315,7 @@ export function ProgramForm({
           )}
           <Button
             type="submit"
-            disabled={isLoading || (activeStep === 0 && !basicsValid) || (activeStep === steps.length - 1 && !reviewValid)}
+            disabled={isLoading || (activeStep === 0 && !basicsValid) || (activeStep === 1 && !installmentsValid) || (activeStep === steps.length - 1 && (!reviewValid || !installmentsValid || !componentUnlocksValid))}
             className="w-full sm:w-auto min-h-11 sm:min-h-10 text-xs font-medium"
           >
             {activeStep === steps.length - 1 ? (isLoading ? 'Menyimpan…' : 'Simpan program') : <>Lanjut<ArrowRight className="ml-2 size-4" /></>}

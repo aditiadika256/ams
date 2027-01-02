@@ -20,7 +20,9 @@ class ProgramComponentContentUpdateRequest extends BaseFormRequest
         $canPublish = $effectiveStatus !== ComponentContentStatus::Published->value
             || ($user?->can('publish', $content) ?? false);
 
-        return $canUpdate && $canPublish;
+        return $canUpdate
+            && $canPublish
+            && ($user?->can('branchAccess', $this->route('program')) ?? false);
     }
 
     public function rules(): array

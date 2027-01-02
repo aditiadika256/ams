@@ -54,8 +54,10 @@ class ProgramCatalogQuery
             ->with(['batches' => fn ($query) => $query
                 ->where('status', \App\Enums\BatchStatus::Open->value)
                 ->select(['id', 'program_id', 'name', 'code', 'starts_at', 'ends_at', 'capacity', 'enrolled_count', 'mode', 'status', 'price_override'])
+                ->with('installmentOverrides')
                 ->orderBy('starts_at')
                 ->orderBy('id'),
+                'installments' => fn ($query) => $query->active()->orderBy('term_number'),
             ])
             ->firstOrFail();
     }
@@ -81,6 +83,9 @@ class ProgramCatalogQuery
                     ->with('definition:id,code,name')
                     ->orderBy('sort_order')
                     ->orderBy('id'),
+                'installments' => fn ($query) => $query
+                    ->active()
+                    ->orderBy('term_number'),
             ]);
     }
 }

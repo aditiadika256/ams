@@ -62,10 +62,12 @@ Manajemen transaksi keuangan (Pemasukan & Pengeluaran).
   "description": "Updated description"
 }
 ```
+- **Conflict**: `409` when the transaction is linked to an order; use the dedicated approval/rejection workflow instead.
 
 ### Delete Transaction
 - **Method**: `DELETE`
 - **URL**: `/finance/transactions/{id}`
+- **Conflict**: `409` when the transaction is linked to an order.
 
 ### Transaction Stats
 - **Method**: `GET`

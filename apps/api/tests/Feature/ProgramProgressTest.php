@@ -1,11 +1,13 @@
 <?php
 
+use App\Actions\Access\EvaluateProgramCompletion;
 use App\Actions\Programs\TransitionProgram;
 use App\Enums\ProgramStatus;
 use App\Enums\QuestionType;
 use App\Exceptions\ProgramCompositionException;
 use App\Models\AccessEvent;
 use App\Models\ComponentDefinition;
+use App\Models\EnrollmentInstallmentTracker;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\ExamPackage;
@@ -14,6 +16,7 @@ use App\Models\Program;
 use App\Models\ProgramAccess;
 use App\Models\ProgramAccessActivity;
 use App\Models\ProgramCertificate;
+use App\Models\ProgramInstallment;
 use App\Models\ProgramLesson;
 use App\Models\ProgramModule;
 use App\Models\Question;
@@ -141,6 +144,54 @@ it('records lesson progress idempotently and completes access with one certifica
         ->and(ProgramCertificate::query()->where('program_access_id', $access->id)->count())->toBe(1)
         ->and(AccessEvent::query()->where('program_access_id', $access->id)->where('action', 'access.completed')->count())->toBe(1)
         ->and($access->fresh()->progress_percent)->toBe('100.00');
+});
+
+it('does not issue a certificate when completion includes a bypassed installment', function (): void {
+    $user = User::factory()->create();
+    $program = Program::factory()->create([
+        'completion_rule' => [
+            'version' => 1,
+            'all' => [[
+                'component' => 'material',
+                'metric' => 'completed_percent',
+                'operator' => '>=',
+                'value' => 100,
+            ]],
+        ],
+    ]);
+    $material = ComponentDefinition::query()->where('code', 'material')->firstOrFail();
+    $certificate = ComponentDefinition::query()->where('code', 'certificate')->firstOrFail();
+    $certificate->update(['is_available' => true]);
+    $program->components()->createMany([
+        ['component_definition_id' => $material->id, 'is_enabled' => true, 'sort_order' => 1],
+        ['component_definition_id' => $certificate->id, 'is_enabled' => true, 'sort_order' => 2],
+    ]);
+    $access = ProgramAccess::factory()->active()->for($user)->for($program)->create([
+        'progress_breakdown' => ['material' => ['completed_percent' => 100]],
+    ]);
+    $term = ProgramInstallment::query()->create([
+        'program_id' => $program->id,
+        'term_number' => 1,
+        'title' => 'DP',
+        'amount' => '30000.00',
+        'due_days_offset' => 0,
+        'row_status' => 1,
+    ]);
+    EnrollmentInstallmentTracker::query()->create([
+        'program_access_id' => $access->id,
+        'program_installment_id' => $term->id,
+        'status' => 'bypassed',
+        'due_date' => now(),
+        'amount_due' => '30000.00',
+        'term_number_snapshot' => 1,
+        'session_quota_unlock' => 0,
+        'row_status' => 1,
+    ]);
+
+    app(EvaluateProgramCompletion::class)->handle($access);
+
+    expect($access->fresh()->status->value)->toBe('COMPLETED')
+        ->and(ProgramCertificate::query()->where('program_access_id', $access->id)->exists())->toBeFalse();
 });
 
 it('does not allow a user to complete another programs lesson or another users access', function () {

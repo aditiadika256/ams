@@ -11,12 +11,12 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 | Dokumen | Deskripsi | Status |
 | --- | --- | --- |
 | **[Master To-Do List (historical, 2026-09-21)](./to-do-list.md)** | Catatan checklist historis pengembangan 5 tahap | Historical |
-| **[PRD Ekosistem & Mekanisme Baru](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)** | PRD resmi mencakup AMS, ASA, ASD, A+, A-Teams, Dual-Wallet, CBT 5 tipe, dan Gamifikasi Store | **Active (Authoritative)** |
-| **[PRD Refactor Programs & Workspace](file:///d:/project/ams/docs/plans/2026-08-20-PRD-refactor-programs-workspace.md)** | Arsitektur program modular (penghapusan level/type, penggantian ke tag & component) | **Active (Architecture Base)** |
-| **[Program Workspace API Contract](file:///d:/project/ams/docs/program-workspace-api.md)** | Kontrak endpoint API resmi untuk program modular dan workspace | **Active (API Contract)** |
+| **[PRD Ekosistem & Mekanisme Baru](plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md)** | PRD resmi mencakup AMS, ASA, ASD, A+, A-Teams, Dual-Wallet, CBT 5 tipe, dan Gamifikasi Store | **Active (Authoritative)** |
+| **[PRD Refactor Programs & Workspace](plans/2026-08-20-PRD-refactor-programs-workspace.md)** | Arsitektur program modular (penghapusan level/type, penggantian ke tag & component) | **Active (Architecture Base)** |
+| **[Program Workspace API Contract](program-workspace-api.md)** | Kontrak endpoint API resmi untuk program modular dan workspace | **Active (API Contract)** |
 | **[Backlog Perbaikan AMS — 31 Desember](./to-do-list-31des.md)** | Prioritas aktif keamanan, integritas data, kontrak P0/P1, CBT, dan kesiapan rilis | **Active (Current Backlog)** |
-| **[Frontend-to-Laravel Migration](file:///d:/project/ams/docs/plans/2026-12-29-frontend-laravel-migration.md)** | Urutan migrasi UI penuh dan sinkronisasi kontrak backend | **Active (Migration Plan)** |
-| **[Frontend Sync Inventory](file:///d:/project/ams/docs/frontend-sync-inventory.md)** | Status per banding route/UI dan gap backend aktual | **Active (Live Inventory)** |
+| **[Frontend-to-Laravel Migration](plans/2026-12-29-frontend-laravel-migration.md)** | Urutan migrasi UI penuh dan sinkronisasi kontrak backend | **Active (Migration Plan)** |
+| **[Frontend Sync Inventory](frontend-sync-inventory.md)** | Status per banding route/UI dan gap backend aktual | **Active (Live Inventory)** |
 
 ---
 
@@ -24,12 +24,12 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 
 | Dokumen | Deskripsi |
 | --- | --- |
-| **[Quickstart](file:///d:/project/ams/docs/quickstart.md)** | Ringkasan cepat menjalankan project dengan Docker |
-| **[Setup Guide (Docker)](file:///d:/project/ams/docs/setup.md)** | Panduan lengkap instalasi developer baru menggunakan Docker Desktop |
-| **[Setup Lokal (Tanpa Docker)](file:///d:/project/ams/docs/setup-local.md)** | Panduan menjalankan backend Laravel dan frontend Next.js langsung di OS host |
-| **[Database Standard](file:///d:/project/ams/docs/database-standard.md)** | Standar kolom tabel wajib (`id`, `row_status`, audit timestamps & users) |
-| **[Deployment Guide](file:///d:/project/ams/docs/deployment.md)** | Prosedur rilis dan deployment production |
-| **[Ops README](file:///d:/project/ams/docs/ops/README.md)** | Konfigurasi Docker, Nginx reverse proxy, dan CI/CD |
+| **[Quickstart](quickstart.md)** | Ringkasan cepat menjalankan project dengan Docker |
+| **[Setup Guide (Docker)](setup.md)** | Panduan lengkap instalasi developer baru menggunakan Docker Desktop |
+| **[Setup Lokal (Tanpa Docker)](setup-local.md)** | Panduan menjalankan backend Laravel dan frontend Next.js langsung di OS host |
+| **[Database Standard](database-standard.md)** | Standar kolom tabel wajib (`id`, `row_status`, audit timestamps & users) |
+| **[Deployment Guide](deployment.md)** | Prosedur rilis dan deployment production |
+| **[Ops README](ops/README.md)** | Konfigurasi Docker, Nginx reverse proxy, dan CI/CD |
 
 ---
 
@@ -37,10 +37,10 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 
 | Dokumen | Deskripsi |
 | --- | --- |
-| **[Analisis Mekanisme Sesi](file:///d:/project/ams/docs/session_management_analysis.md)** | Analisis sesi Sanctum stateless vs cookie HttpOnly dan rekomendasi security |
-| **[Auth Development Guide](file:///d:/project/ams/docs/auth/development-guide.md)** | Struktur controller auth, form requests, dan model HasRoles |
-| **[Google OAuth Integration](file:///d:/project/ams/docs/auth/google-integration.md)** | Panduan integrasi login Google OAuth & Socialite |
-| **[Google OAuth Flow](file:///d:/project/ams/docs/dev-guide/google-oauth-flow.md)** | Diagram sekuens alur pertukaran token Google OAuth |
+| **[Analisis Mekanisme Sesi](session_management_analysis.md)** | Analisis sesi Sanctum stateless vs cookie HttpOnly dan rekomendasi security |
+| **[Auth Development Guide](auth/development-guide.md)** | Struktur controller auth, form requests, dan model HasRoles |
+| **[Google OAuth Integration](auth/google-integration.md)** | Panduan integrasi login Google OAuth & Socialite |
+| **[Google OAuth Flow](dev-guide/google-oauth-flow.md)** | Diagram sekuens alur pertukaran token Google OAuth |
 
 ---
 
@@ -48,16 +48,17 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 
 | Modul API | Path Dokumen |
 | --- | --- |
-| **Auth, Programs, & Orders** | [docs/api/auth-programs-orders.md](file:///d:/project/ams/docs/api/auth-programs-orders.md) |
-| **Computer-Based Testing (CBT)** | [docs/api/cbt.md](file:///d:/project/ams/docs/api/cbt.md) |
-| **Admin & CMS Posts** | [docs/api/admin-cms.md](file:///d:/project/ams/docs/api/admin-cms.md) |
-| **Learning & Curriculum** | [docs/api/learning-curriculum.md](file:///d:/project/ams/docs/api/learning-curriculum.md) |
-| **Finance & Analytics** | [docs/api/finance-analytics.md](file:///d:/project/ams/docs/api/finance-analytics.md) |
+| **Auth, Programs, & Orders** | [docs/api/auth-programs-orders.md](api/auth-programs-orders.md) |
+| **Computer-Based Testing (CBT)** | [docs/api/cbt.md](api/cbt.md) |
+| **Admin & CMS Posts** | [docs/api/admin-cms.md](api/admin-cms.md) |
+| **Learning & Curriculum** | [docs/api/learning-curriculum.md](api/learning-curriculum.md) |
+| **Finance & Analytics** | [docs/api/finance-analytics.md](api/finance-analytics.md) |
 | **Wallet PIN & Payments** | [Wallet transaction contract](./api/wallet-transactions.md) |
 | **Workspace Booking & Escrow** | [Booking API](./api/workspace-bookings.md) |
 | **Installment Session Quotas** | [Installment API](./api/installment-lock.md) |
 | **Wallet Holds & Booking Escrow** | [Wallet holds API](./api/wallet-holds.md) |
-| **Color Palette API** | [docs/api/color-palette-api.md](file:///d:/project/ams/docs/api/color-palette-api.md) |
+| **Color Palette API** | [docs/api/color-palette-api.md](api/color-palette-api.md) |
+| **Branch Change Requests API** | [api/branch-change-requests.md](api/branch-change-requests.md) |
 
 ---
 
@@ -65,9 +66,9 @@ Dokumen-dokumen berikut merupakan sumber kebenaran produk dan panduan aktif peng
 
 | Dokumen | Deskripsi |
 | --- | --- |
-| **[UI Style System](file:///d:/project/ams/docs/web/UI-style.md)** | Sistem desain visual, palet warna, tipografi, dan tokens |
-| **[Refactoring Admin Views](file:///d:/project/ams/docs/dev-guide/refactoring-admin-views.md)** | Standar pemisahan `view.tsx` dan modal dialog `form.tsx` minimalis |
-| **[UI Wireframe Design](file:///d:/project/ams/docs/ui-wireframe-design)** | Kumpulan wireframe antarmuka per persona (Admin, Guest, Member, Mentor, Student) |
+| **[UI Style System](web/UI-style.md)** | Sistem desain visual, palet warna, tipografi, dan tokens |
+| **[Refactoring Admin Views](dev-guide/refactoring-admin-views.md)** | Standar pemisahan `view.tsx` dan modal dialog `form.tsx` minimalis |
+| **UI Wireframe Design** | Kumpulan wireframe antarmuka per persona (Admin, Guest, Member, Mentor, Student) |
 
 ---
 
@@ -77,7 +78,7 @@ Dokumen berikut **tidak lagi berlaku** dan telah digantikan oleh spesifikasi ars
 
 | Dokumen Usang | Alasan Eliminasi | Dokumen Pengganti |
 | --- | --- | --- |
-| `docs/master-main-menu.md` | Konsep `ProgramLevel` dan `ProgramType` telah dihapus total. | [PRD Ekosistem Baru](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
-| `docs/plans/2026-07-31-program-master-lov-design.md` | Rancangan tabel lookup level/type dibatalkan oleh arsitektur modular. | [PRD Refactor Programs](file:///d:/project/ams/docs/plans/2026-08-20-PRD-refactor-programs-workspace.md) |
-| `docs/plans/2026-07-31-program-master-lov.md` | Rencana implementasi level/type master tidak lagi valid. | [Master To-Do List](file:///d:/project/ams/docs/to-do-list.md) |
-| `docs/new-concept.md` | Draf mentah catatan chat telah diformalisasikan ke PRD resmi. | [PRD Ekosistem Baru](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
+| `docs/master-main-menu.md` | Konsep `ProgramLevel` dan `ProgramType` telah dihapus total. | [PRD Ekosistem Baru](plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
+| `docs/plans/2026-07-31-program-master-lov-design.md` | Rancangan tabel lookup level/type dibatalkan oleh arsitektur modular. | [PRD Refactor Programs](plans/2026-08-20-PRD-refactor-programs-workspace.md) |
+| `docs/plans/2026-07-31-program-master-lov.md` | Rencana implementasi level/type master tidak lagi valid. | [Master To-Do List](to-do-list.md) |
+| `docs/new-concept.md` | Draf mentah catatan chat telah diformalisasikan ke PRD resmi. | [PRD Ekosistem Baru](plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |

@@ -30,6 +30,7 @@ export interface Question {
   payload?: Record<string, any> | null;
   user_answer: any;
   flagged: boolean;
+  revision: number;
 }
 
 export interface ExamSecurityChecklist {
@@ -49,20 +50,26 @@ export interface ExamSectionMeta {
 }
 
 export interface ExamMeta {
-  package_id: number;
-  package_name: string;
-  visual_mode: 'standard' | 'utbk' | 'cpns' | string;
-  scoring_mode: 'same_weight' | 'custom_weight' | 'scale_score' | 'irt_classical' | string;
+  started_at: string;
+  expires_at: string;
+  server_now: string;
   duration_minutes: number;
-  timer_mode: 'countdown' | 'no_limit' | string;
-  enforce_section_timer: boolean;
-  prevent_backtracking: boolean;
-  randomize_option_order: boolean;
-  extra_time_seconds: number;
-  proctor_status: string;
-  paused_at: string | null;
-  security_checklist: ExamSecurityChecklist;
-  sections: ExamSectionMeta[];
+  package_id?: number;
+  package_name?: string;
+  visual_mode?: 'standard' | 'utbk' | 'cpns' | string;
+  scoring_mode?: 'same_weight' | 'custom_weight' | 'scale_score' | 'irt_classical' | string;
+  randomize?: boolean;
+  negative_marking?: boolean;
+  show_result_mode?: 'immediate' | 'after' | string;
+  timer_mode?: 'countdown' | 'no_limit' | string;
+  enforce_section_timer?: boolean;
+  prevent_backtracking?: boolean;
+  randomize_option_order?: boolean;
+  extra_time_seconds?: number;
+  proctor_status?: string;
+  paused_at?: string | null;
+  security_checklist?: ExamSecurityChecklist;
+  sections?: ExamSectionMeta[];
 }
 
 export interface ExamSession {

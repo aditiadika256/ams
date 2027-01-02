@@ -8,7 +8,7 @@
 | **Status** | Disetujui (Approved / Living Specification) |
 | **Tanggal Terbit** | 2026-10-26 |
 | **Penulis / Reviewer** | Lead Product Architect & System Engineering Arkanin |
-| **Rujukan Konsep** | [Arkanin Management System 1e0117c3d984802e9312c53770fbf041.md](file:///d:/Project/Arkanin_v1/docs/Arkanin%20Management%20System%201e0117c3d984802e9312c53770fbf041.md) & [2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md](file:///d:/Project/Arkanin_v1/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
+| **Rujukan Konsep** | [Arkanin Management System 1e0117c3d984802e9312c53770fbf041.md](../Arkanin%20Management%20System%201e0117c3d984802e9312c53770fbf041.md) & [2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md](2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
 | **Target Host** | `lms.arkanin.my.id` (Aplikasi Admin & Workspace), `arkanin.my.id` (Landing Page & Publik) |
 
 ---
@@ -22,10 +22,18 @@ Arsitektur panel admin AMS sebelumnya mengalami penumpukan tanggung jawab (*vari
 Melakukan *Big Adjustment* terstruktur pada seluruh ekosistem navigasi dan operasional Admin AMS dengan membagi sistem penilaian & pembelajaran menjadi **Arsitektur 4-Layer CBT**:
 1. **Layer 1: Assessment (Master Bank)** – Pengelolaan wacana/stimulus (*Context Bank*) dan butir pertanyaan (*Question Bank*).
 2. **Layer 2: Component (Blueprint Package Builder)** – Perakitan paket soal, visual mode (CPNS/UTBK/AKM), timer teknis, dan rumus penskoran IRT/Same Weight/Scale.
-3. **Layer 3: Workspace (Program & Delivery Execution)** – Pengikatan blueprint ke dalam silabus terstruktur, *Dynamic Entitlement*, sistem cicilan (*drip access lock*), passing grade, dan kriteria sertifikasi otomatis.
+3. **Layer 3: Workspace (Program & Delivery Execution)** – Pengikatan blueprint ke dalam silabus terstruktur, entitlement per komponen/kuota, cicilan, passing grade, dan kriteria sertifikasi otomatis.
 4. **Layer 4: Monitor (Live Proctoring & Item Analytics)** – Pengawasan token dinamis real-time, deteksi kecurangan tab switch, anulir soal (*drop question*), serta rekalibrasi statistik IRT pasca-ujian.
 
 Didukung oleh standarisasi 13 Kategori Menu Admin AMS yang memuat modul operasional jadwal fisik/ruangan, manajemen pencairan dana (*hold balance*), pembagian kas otomatis (*revenue split*), serta siklus hidup poin (*burn & expiry*).
+
+### Keputusan Arsitektur Tambahan (1 Januari 2027)
+
+Arsitektur CBT 4-layer di atas berlaku untuk alur Assessment, bukan sebagai tipe atau urutan wajib bagi semua Program. Program adalah komposisi fleksibel dari nol atau lebih komponen; contoh self-learning, assessment-only, schedule-only, dan blended adalah pola, bukan daftar `Program Type` tertutup. Program yang hanya memakai Link juga valid.
+
+Urutan sidebar Admin mengikuti prasyarat persiapan data, bukan mengasumsikan semua Program berjalan linear: **Dashboard → Personal → Material Tool → Assessment Tool → Schedule Tool → Component Tool → Workspace → Monitor → Finance → Landing Page → Store → System → Database**. Assessment Tool dan Schedule Tool dipakai bila komponen tersebut diperlukan. Daftar kategori pada tabel berikut adalah inventaris fitur; urutan operasional sidebar mengikuti urutan di atas.
+
+Konsep serta siklus data lengkap: [Program Cycle & Admin Navigation](2027-01-01-program-cycle-and-admin-navigation.md).
 
 ### 1.3 Success Criteria (Measurable KPIs)
 1. **Exam Delivery Reliability & Zero Data Loss**: 100% jawaban peserta tersimpan secara aman dengan dukungan sinkronisasi otomatis (*IndexedDB PWA offline-to-online sync*) dalam $\le 2$ detik setelah koneksi pulih.
@@ -65,7 +73,7 @@ graph TD
     end
 
     subgraph "LAYER 3: WORKSPACE (Program & Delivery)"
-        L3_Prog["Program Delivery Rules\n(Silabus, Drip Lock, Cicilan, Token Gate,\nPassing Grade, Completion Criteria)"]
+        L3_Prog["Program Delivery Rules\n(Silabus, Component Entitlements, Cicilan,\nToken Gate, Passing Grade, Completion Criteria)"]
         L3_Enr["Enrollment Instance\n(Dynamic Entitlement, Cohort, Payment Tracker)"]
         L2_Pkg --> L3_Prog
         L3_Prog --> L3_Enr
@@ -128,10 +136,11 @@ graph TD
 #### Epik 3: Delivery Program, Dynamic Entitlement & Cicilan (Layer 3)
 - **Story 3.1**: Sebagai *Admin Program*, saya ingin mengonfigurasi skema cicilan (*installment*) pada program berbayar agar siswa dapat mencicil tanpa akses materi terlewat.
   - **Acceptance Criteria**:
-    - Admin dapat menentukan nominal DP (Termin 1) dan jumlah termin berikutnya beserta pemicu tanggal jatuh tempo (*Due Date*).
-    - Pembayaran Termin 1 otomatis membuka Section 1 dan sesi jadwal awal.
-    - Jika Termin 2 melewati batas jatuh tempo dan belum lunas, Section 2 ke atas dan link sesi meeting offline/online otomatis terkunci (`Locked - Installment Due`).
-    - Sertifikat program diblokir dari penerbitan hingga status pembayaran di menu Enrollment berstatus `Fully Paid`.
+      - Termin 1 dibayar saat checkout; tidak ada produk DP terpisah. Nominal dan tanggal jatuh tempo ditentukan per termin dan dapat di-override per Batch.
+      - Pembayaran setiap termin memberi entitlement komponen/kuota yang dikonfigurasi. Contohnya, pembayaran awal dapat membuka 4 dari 12 pertemuan; termin berikutnya menambahkan kuota.
+      - Jika termin overdue, entitlement masa depan yang belum diberikan tetap tertutup; akses komponen/sesi yang sudah terbuka tidak dicabut atau dikunci ulang.
+      - `ProgramAccess` tetap membatasi masa akses keseluruhan. Semua komposisi Program dapat memakai cicilan.
+      - Bypass dapat memberi akses tetapi tidak dihitung sebagai pembayaran lunas untuk sertifikat. Sertifikat mensyaratkan semua termin `paid` dan seluruh kriteria penyelesaian Program.
 - **Story 3.2**: Sebagai *Siswa*, saya ingin melihat pratinjau silabus kurikulum dengan materi terkunci (*Dynamic Paywall*) sebelum melakukan pendaftaran.
   - **Acceptance Criteria**:
     - Katalog program menampilkan struktur pohon kurikulum lengkap; materi berbayar diberi ikon gembok dengan tombol CTA pendaftaran/pembelian.
@@ -182,22 +191,22 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 | | Branch (Cabang) | `admin://view/branches` | 🟢 Ready | `Branch`, Agregasi Metrik Cabang | Pengelolaan kantor cabang: metrik murid, mentor, jam terbang, omzet, dan isolasi data per cabang (`branch_id`) via `ConsolidationView`. |
 | | User & Parent | `admin://view/users` | 🟢 Ready | `User`, `UserProfile`, `ParentStudentRelation` | Master akun pengguna, status suspend/verifikasi, impersonasi, dan relasi akun orang tua (*Parental Portal*). |
 | | Mentor Management | `admin://view/mentors` | 🟢 Ready | `Mentor`, `MentorApplication` | Pipeline seleksi mentor (`Applied` $\rightarrow$ `Interview` $\rightarrow$ `Hired`), upload berkas CV, profil keahlian, dan bank soal mentor. |
-| **3. Landing Page** | Content Page | `admin://view/cms-pages` | 🟢 Ready | `Page`, `Post` | Manajemen publikasi artikel blog dan halaman statis website (About, Terms, Privacy) beserta metadata SEO melalui `CMSPostsView` (`resource="pages"`). |
-| | Layout Page | `admin://view/landing-layout` | 🔴 Planned | `LandingSection`, `BannerPromotion` | Visual composer beranda: hero banner promosi, katalog showcase, popup pengumuman, dan integrasi link blogspot. |
-| **4. Master Assessment** | Context Bank | `admin://view/assessment-contexts` | 🟢 Ready | `AssessmentContext`, `ContextMedia` | **Layer 1 CBT**: Bank stimulus/wacana, studi kasus, teks kaya, rumus LaTeX, gambar, dan klip audio. |
+| **3. Landing Page** | Content Page | `admin://view/cms-pages` | 🟢 Ready | `Page` | Manajemen halaman statis publik (About, Terms, Privacy) beserta metadata SEO melalui `CMSPostsView` (`resource="pages"`); bukan sistem blog terpisah. |
+| | Layout Page | `admin://view/landing-layout` | 🟢 Ready | `LandingSection`, `LandingLayoutSetting` | Composer beranda dan footer: blok hero, fitur, galeri program (otomatis/terfilter/manual), Content Page, banner, konten 1-2 kolom, custom code terisolasi, announcement bar, popup, branding, serta footer. Alur simpan editor → API → render beranda lulus verifikasi lokal dengan SQLite sementara; deployment belum diverifikasi. |
+| **4. Assessment Tool** | Context Bank | `admin://view/assessment-contexts` | 🟢 Ready | `AssessmentContext`, `ContextMedia` | **Layer 1 CBT**: Bank stimulus/wacana, studi kasus, teks kaya, rumus LaTeX, gambar, dan klip audio. |
 | | Question Bank | `admin://view/assessment-questions` | 🟢 Ready | `Question`, `QuestionOption`, `QuestionExplanation` | **Layer 1 CBT**: Bank soal multi-format (PG, Kompleks, Skala Likert 1-5, Esai), kunci jawaban, tagging topik, alur review, dan gamifikasi poin mentor. |
 | **5. Schedule Tool** | Available Time | `admin://view/schedule-available-time` | 🟢 Ready | `MentorSchedule`, `PhysicalRoom` | Pengaturan slot waktu bimbingan tentor, bulk slot generator dengan *Strict Overlap & Same-Branch Guard*, serta manajemen status ketersediaan (`ScheduleAvailableTimeView`). |
 | | Physical Room | `admin://view/schedule-physical-room` | 🟢 Ready | `PhysicalRoom`, `BranchRoomAsset` | Inventaris ruangan kelas per cabang: nomor ruang, kapasitas maksimal, AC/proyektor, dan pemantauan ketersediaan kursi. |
 | **6. Component Tool** | Media Library | `admin://view/media-library` | 🟢 Ready | `MediaAsset`, `MediaFolder` | Penyimpanan materi pembelajaran digital (Video player, PDF viewer, Slide), durasi estimasi, opsi CDN R2 / URL link media, dan proteksi unduh. |
 | | Assessment Blueprint | `admin://view/component-assessments` | 🟢 Ready | `ExamPackage`, `ExamSection`, `AssessmentRule` | **Layer 2 CBT**: Master Package Builder (Visual Mode CPNS/UTBK, multi-seksi berjeda, scoring engine, timer pengunci). |
 | | Certificate Template | `admin://view/component-certificates` | 🟢 Ready | `CertificateTemplate`, `ProgramCertificate` | Perancangan master template sertifikat, prefix seri, syarat minimal CBT/presensi, dan mode validasi manual vs otomatis (`ComponentCertificatesView`). |
-| | Forum Link | `admin://view/component-forums` | 🔴 Planned | `ProgramForumLink`, `CohortCommunity` | Integrasi grup WhatsApp/Telegram otomatis pasca enrollment siswa ke dalam batch tertentu. |
+| | Forum Link | `admin://view/component-forums` | 🟡 Partial | `ProgramForumLink` | CRUD antrean tautan WhatsApp per siswa dan program tersedia; pembuatan otomatis saat enrollment dan notifikasi siswa belum diimplementasikan. |
 | | Participant Rules | `admin://view/component-participants` | 🟢 Ready | `ParticipantRule`, `CohortGroup`, `CohortGroupMember`, `ProgramAccess` | Roster grup manual per batch, kuota anggota, ketua opsional, dan tampilan nama grup/peran pribadi pada Workspace. |
 | | Schedule Component | `admin://view/component-schedules` | 🟢 Ready | `ProgramSessionDefinition`, `ScheduledClassSession` | **Sub-Composer Jadwal Program**: Template sesi online/offline/hybrid, generator Dynamic QR SVG & 6-digit PIN, syarat kehadiran (min. 80%), dan kebijakan reschedule H-1 dengan Admin Override (`ComponentSchedulesView`). |
 | | External Link | `admin://view/component-links` | 🟢 Ready | `ProgramExternalLink`, `ComponentDefinition` | **Sub-Composer Link Eksternal**: Input free-form HTTPS link materi/tugas (Google Drive, GitHub, Zoom cadangan) terintegrasi dengan penguncian cicilan (`ComponentLinksView`). |
 | **7. Workspace** | Component Catalog | `admin://view/components` | 🟢 Ready | `ComponentDefinition` | **Registry & Inventory Komponen**: Ringkasan daftar seluruh komponen sistem (Media, Assessment, Schedule, Certificate, Forum, Link), usage counter per program, versioning, dan konfigurasi default. |
 | | Program Tag | `admin://view/tags` | 🟢 Ready | `Tag`, `TagCategory` | Taksonomi katalog program (jenjang, target tes, bidang keahlian) untuk filter pencarian katalog. |
-| | Program Builder | `admin://view/programs` | 🟢 Ready | `Program`, `ProgramSection`, `ProgramInstallment` | **Layer 3 CBT**: Perancangan silabus berjenjang, aktivasi cicilan (DP/Termin), drip content lock, dan syarat kelulusan. |
+| | Program Builder | `admin://view/programs` | 🟢 Ready | `Program`, `ProgramSection`, `ProgramInstallment` | **Layer 3 CBT**: Perancangan silabus berjenjang, entitlement per komponen/kuota, cicilan, dan syarat kelulusan. |
 | | Enrollment Manager | `admin://view/enrollments` | 🟢 Ready | `ProgramAccess`, `EnrollmentInstallmentTracker` | Pemberian akses manual (`grant`), lifecycle `activate/suspend/restore/revoke/extend`, pelacakan status cicilan, dan manual bypass (`EnrollmentsView`). |
 | **8. Monitor** | Live Proctoring | `admin://view/monitor-proctoring` | 🟢 Ready | `ExamSessionToken`, `ProctorLog`, `FraudIncident` | **Layer 4 CBT**: Pusat kendali pengawasan online, token dinamis 6-karakter, deteksi switch tab, pause/resume, force submit. |
 | | Assessment Sessions | `admin://view/monitor-sessions` | 🟢 Ready | `ExamRoomSession`, `SessionProctorAssignment`, `ExamRoomParticipant` | **Layer 4 CBT**: Penjadwalan sesi ruang ujian fisik/online, kapasitas per sesi, penugasan guru pengawas, dan validasi token hybrid. |
@@ -205,7 +214,7 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 | | Assessment Analysis | `admin://view/monitor-analysis` | 🟢 Ready | `ItemAnalysisReport`, `IrtParameterLog` | **Layer 4 CBT**: Analisis butir soal, estimasi parameter IRT ($b, a, c$), kurva distractor, dan tombol anulir soal (*Drop & Recalculate*) dengan audit log. |
 | | Certificate Validation | `admin://view/monitor-certificate-validation` | 🟢 Ready | `ProgramCertificate`, `AdminCertificateController` | Antrean verifikasi manual persetujuan sertifikat siswa, penerbitan langsung, serta aksi Revoke & Restore (`MonitorCertificateValidationView`). |
 | | Schedule Evaluation | `admin://view/monitor-schedule-evaluations` | 🟢 Ready | `SessionAttendanceRecord`, `ScheduledClassSession` | Rekap kehadiran siswa (QR/PIN & manual override), unggah foto dokumentasi kelas via R2, serta evaluasi umpan balik 2 arah Likert 1–10 (`MonitorScheduleEvaluationsView`). |
-| **9. Materials** | Learning Topic | `admin://view/materials-learning-topics` | 🔴 Planned | `LearningTopicTree` | Taksonomi hierarki keilmuan untuk pemetaan kurikulum dan tagging analitik kelemahan siswa. |
+| **9. Material** | Learning Topic | `admin://view/materials-learning-topics` | 🟡 Partial | `LearningTopic` | CRUD topik datar tersedia dan dipakai sebagai opsi pada beberapa form; taksonomi hierarkis dan pemetaan analitik kelemahan siswa belum tersedia. |
 | | Classification Support | `admin://view/materials-classification-support` | 🔴 Planned | `MaterialClassification` | Pengelompokan tingkat kesulitan materi (Dasar, Menengah, Mahir) dan standar jam belajar. |
 | | Topic Support | `admin://view/materials-topic-support` | 🔴 Planned | `TopicSupportAsset` | Kumpulan rumus ringkas (*cheat sheet*), glosarium istilah, dan bank referensi latihan tambahan. |
 | | Educational Content | `admin://view/materials-educational` | 🔴 Planned | `EducationalArticle` | Artikel motivasi, strategi menghadapi ujian seleksi, tips manajemen waktu, dan panduan belajar. |
@@ -230,7 +239,9 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 Implementasi dibandingkan dengan `MenuSeeder`, `AdminLayout` (`ViewMap`), routes, dan entitas API:
 
 - **Participant Rules** kini mempunyai schema, API berscope Program/Batch, RBAC, UI Admin, dan proyeksi nama grup/peran untuk enrollment milik sendiri di Workspace.
-- **Masih placeholder/belum tersedia di `ViewMap`**: Landing Layout, Forum Link, empat menu Materials, Voucher Discount, Documentation Hub, dan Backup & Snapshot. Menu database dapat tetap terdaftar, tetapi belum memiliki layar fungsional yang cocok dengan route-nya.
+- **Learning Topic dan Forum Link** memiliki UI serta API CRUD. Forum masih dikelola manual; pembuatan antrean otomatis setelah enrollment dan pengiriman notifikasi belum tersedia.
+- **Landing Layout** memiliki UI admin dan endpoint baca/ubah/reset; alur simpan editor hingga render publik serta kontrak API telah diverifikasi lokal. Deployment belum diverifikasi.
+- **Masih placeholder/belum tersedia di `ViewMap`**: Classification Support, Support for Learning Topic, Educational Content, Voucher Discount, Documentation Hub, dan Backup & Snapshot.
 - **Database Manager dan Backup & Snapshot belum selesai penuh**: aksi re-index/vacuum hanya mengembalikan pesan; tombol backup pada Data Manager tidak menyimpan snapshot database atau menyediakan restore/cloud retention.
 - **Gamification Point tetap Partial**: masa berlaku/FIFO/refund tersedia; Flash Sale tetap ditunda dan bukan bagian implementasi ini.
 - Roster peserta tetap ditentukan oleh `ProgramAccess` aktif pada batch, bukan role akun. Mentor tidak memperoleh roster cohort dari role mentor; akses mentor tetap mengikuti assignment sesi.
@@ -281,8 +292,8 @@ sequenceDiagram
     Admin->>API: 2. Bind Paket ke Program + Atur Skema Cicilan 2x
     API->>DB: Update Program Delivery Rules & Installment Matrix
     Student->>API: 3. Checkout Program (Bayar DP Termin 1)
-    API->>DB: Buat Enrollment (Status: ACTIVE_PARTIAL_PAID)
-    API->>DB: Buka Section 1, Kunci Section 2 (Installment Gate)
+    API->>DB: Buat ProgramAccess instance
+    API->>DB: Grant entitlement awal; entitlement berikutnya belum diberikan
     Student->>API: 4. Masuk ke Sesi Ujian (Kirim Token dari Pengawas)
     Proctor->>API: 5. Generate Token 6-Karakter di Live Proctoring
     API->>Cache: Set Token (TTL 30 Menit)
@@ -296,11 +307,11 @@ sequenceDiagram
     Admin->>API: 9. [Pasca-Ujian] Klik "Jalankan Engine Kalkulasi IRT"
     API->>API: Proses Model 2PL / Rasch (Theta Ability & Item Parameters)
     API->>DB: Simpan final_score & Perbarui Parameter Butir
-    Admin->>API: 10. Publish Nilai Resmi & Terbitkan Sertifikat (Jika Lunas DP+Termin 2)
+    Admin->>API: 10. Publish Nilai Resmi & Terbitkan Sertifikat (Jika semua termin lunas dan kriteria terpenuhi)
 ```
 
 ### 4.2 Standard Kolom Tabel & Audit Trail (Mandatory Database Standard)
-Sesuai dengan standardisasi kode dan aturan arsitektur platform Arkanin ([standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md) & [database-standard.md](file:///d:/Project/Arkanin_v1/docs/database-standard.md)), **seluruh tabel data bisnis** wajib menyertakan kolom identitas, status, dan 4 kolom audit trail berikut:
+Sesuai dengan standardisasi kode dan aturan arsitektur platform Arkanin ([standard-code.md](../../.agent/rules/standard-code.md) & [database-standard.md](../database-standard.md)), **seluruh tabel data bisnis** wajib menyertakan kolom identitas, status, dan 4 kolom audit trail berikut:
 
 1. **Struktur Kolom Wajib**:
    - `id`: `BIGSERIAL PRIMARY KEY` (Identity auto-increment).
@@ -670,7 +681,7 @@ gantt
   - Migrasi `AdminLayout` dan `AdminSidebar` untuk menambahkan sub-menu baru di kategori Monitor: `Live Proctoring`, `Assessment Sessions`, `Assessment Analysis`, dan `Certificate Validation`.
   - Implementasi engine kalkulasi statistik IRT/Classical dengan fitur anulir butir soal (*Drop & Recalculate*).
 - **Fase 2 (Dynamic Entitlement, Cicilan & Jadwal Fisik – Januari 2027)**:
-  - Implementasi skema cicilan pada pembuatan program dan pencegat akses otomatis (*drip installment blocker*).
+  - Implementasi skema cicilan pada Program; pembayaran memberikan entitlement komponen/kuota berikutnya tanpa mencabut entitlement yang sudah dibuka saat termin berikutnya overdue.
   - Integrasi modul `Physical Room` terikat cabang dengan sistem absensi QR dan filter booking satu cabang.
   - Penyempurnaan antarmuka siswa (Client Exam Interface) dengan caching IndexedDB luring.
 - **Fase 3 (Sistem Keuangan Lanjutan & Store Gamifikasi – Februari s/d Maret 2027)**:
@@ -694,7 +705,7 @@ gantt
 ## 6. Standard Operating Procedure (SOP) & Maintenance
 
 1. **Pembuatan Endpoint Baru**:
-   Setiap penambahan controller/service baru pada sub-menu bertanda 🔴 atau 🟡 wajib menyertakan anotasi OpenApi / Swagger lengkap dan dokumen manual spesifikasi di folder `docs/api/` sesuai [aturan sistem](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md).
+   Setiap penambahan controller/service baru pada sub-menu bertanda 🔴 atau 🟡 wajib menyertakan anotasi OpenApi / Swagger lengkap dan dokumen manual spesifikasi di folder `docs/api/` sesuai [aturan sistem](../../.agent/rules/standard-code.md).
 2. **Panduan Pengguna & Pengembang**:
    Setiap fitur yang dirilis wajib dilengkapi dokumen panduan di `docs/user-guide/` dan `docs/dev-guide/`.
 3. **Pembaruan Status Matriks**:

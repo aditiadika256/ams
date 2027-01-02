@@ -45,6 +45,7 @@ import { alertActions } from '@/store/useAlertStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { isItemSelected, useCartStore } from '@/store/useCartStore';
 import { useSalesStore } from '@/store/useSalesStore';
+import type { Program, ProgramInstallmentTerm } from '@/types/sales';
 
 type CheckoutMode = 'program' | 'store';
 type StepId = 'items' | 'notes' | 'address' | 'shipping' | 'voucher' | 'payment' | 'summary';
@@ -59,13 +60,20 @@ interface StepDef {
 interface PaymentMethodOption {
   code: string;
   name: string;
-  group: 'manual' | 'duitku';
-  provider: string;
+  group: 'manual' | 'duitku' | 'midtrans';
+  provider: 'manual_transfer' | 'cash_at_counter' | 'duitku' | 'midtrans';
   category: string;
   description: string;
   fee: number;
   enabled: boolean;
   sort_order: number;
+}
+
+interface PaymentAccountOption {
+  id: number;
+  bank_name: string;
+  account_holder: string;
+  account_number: string;
 }
 
 interface VoucherOption {
@@ -131,6 +139,29 @@ function getProgramPrice(
   return Number(selectedBatch?.price_override ?? program.base_price ?? 0);
 }
 
+function getInstallmentAmounts(
+  program: Pick<Program, 'id' | 'base_price' | 'installments' | 'batches'> & Pick<Program, 'name'>,
+  programIdParam: string | null,
+  selectedBatchId: number | null,
+): Array<{ term: ProgramInstallmentTerm; amount: number }> {
+  const batch = selectedBatchId !== null && String(program.id) === programIdParam
+    ? program.batches?.find((item) => item.id === selectedBatchId)
+    : undefined;
+  const overrides = new Map(
+    (batch?.installment_overrides ?? []).map((override) => [override.program_installment_id, override]),
+  );
+  const basePrice = getProgramPrice(program, programIdParam, selectedBatchId);
+
+  return (program.installments ?? []).map((term) => {
+    const override = overrides.get(term.id);
+    const mode = override?.amount_mode ?? term.amount_mode;
+    const amount = mode === 'fixed'
+      ? Number(override?.amount ?? term.amount)
+      : basePrice * Number(override?.amount_percentage ?? term.amount_percentage ?? 0) / 100;
+    return { term, amount: Math.round(amount * 100) / 100 };
+  });
+}
+
 function getPaymentCategoryIcon(category: string, group: string) {
   if (group === 'manual') return Banknote;
   const cat = category.toLowerCase();
@@ -174,6 +205,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
   } = useCartStore();
 
   const [mounted, setMounted] = useState(false);
+  const [cartInstallments, setCartInstallments] = useState<Record<number, Program['installments']>>({});
   const [activeStepId, setActiveStepId] = useState<StepId>('items');
   const [interactedSteps, setInteractedSteps] = useState<Set<StepId>>(() => new Set(['items']));
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -188,8 +220,10 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     manual_enabled: true,
     duitku_enabled: true,
     duitku_mode: 'sandbox',
+    midtrans_enabled: false,
   });
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
+  const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccountOption[]>([]);
   const [publicPromoVouchers, setPublicPromoVouchers] = useState<VoucherOption[]>([]);
   const [publicShippingVouchers, setPublicShippingVouchers] = useState<VoucherOption[]>([]);
   const [shippingOptions, setShippingOptions] = useState<ShippingOption[]>([]);
@@ -197,6 +231,8 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
   // Order inputs
   const [orderNotes, setOrderNotes] = useState('');
   const [selectedPaymentCode, setSelectedPaymentCode] = useState('manual_transfer');
+  const [selectedPaymentAccountId, setSelectedPaymentAccountId] = useState<number | null>(null);
+  const [paymentModes, setPaymentModes] = useState<Record<number, 'full' | 'installment'>>({});
   const [usePointsForStore, setUsePointsForStore] = useState(false);
   const [userPoints, setUserPoints] = useState(0);
 
@@ -304,6 +340,36 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     if (programIdParam) void fetchProgram(programIdParam);
   }, [fetchProgram, programIdParam]);
 
+  useEffect(() => {
+    const programsMissingPlans = cartPrograms.filter((program) => program.installments === undefined);
+    if (programsMissingPlans.length === 0) return;
+    let active = true;
+
+    Promise.all(programsMissingPlans.map(async (program) => {
+      const response = await apiClient.sales.getProgram(program.id);
+      if (!response.data) throw new Error(`Detail Program ${program.name} tidak tersedia.`);
+      return [program.id, response.data.installments ?? []] as const;
+    }))
+      .then((plans) => {
+        if (active) {
+          setCartInstallments((current) => ({
+            ...current,
+            ...Object.fromEntries(plans),
+          }));
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          console.error('Failed to load installment plans for cart programs', error);
+          alertActions.error('Opsi cicilan gagal dimuat', getErrorMessage(error, 'Rencana cicilan Program tidak tersedia.'));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [cartPrograms]);
+
   // Fetch user points for Store
   useEffect(() => {
     if (!isAuthenticated || !isStoreMode) return;
@@ -334,6 +400,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
         const data = res.data;
         setGatewaySettings(data.payment_gateway);
         setPaymentMethods(data.payment_methods || []);
+        setPaymentAccounts(data.payment_accounts || []);
         setPublicPromoVouchers(data.public_promo_vouchers || []);
         setPublicShippingVouchers(data.public_shipping_vouchers || []);
         setShippingOptions(data.shipping_options || []);
@@ -341,6 +408,13 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
         if (data.payment_methods?.length > 0) {
           setSelectedPaymentCode((prev) =>
             data.payment_methods.some((m) => m.code === prev) ? prev : data.payment_methods[0].code
+          );
+        }
+        if (data.payment_accounts?.length > 0) {
+          setSelectedPaymentAccountId((previous) =>
+            data.payment_accounts.some((account) => account.id === previous)
+              ? previous
+              : data.payment_accounts[0].id
           );
         }
         if (data.shipping_options?.length > 0) {
@@ -365,11 +439,60 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     if (programIdParam && currentProgram && String(currentProgram.id) === String(programIdParam)) {
       return [currentProgram];
     }
-    return cartPrograms.filter(isItemSelected);
-  }, [programIdParam, currentProgram, cartPrograms]);
+    return cartPrograms.filter(isItemSelected).map((program) => ({
+      ...program,
+      installments: program.installments ?? cartInstallments[program.id],
+    }));
+  }, [programIdParam, currentProgram, cartPrograms, cartInstallments]);
   const currentProgramPrice = currentProgram
     ? getProgramPrice(currentProgram, programIdParam, selectedBatchId)
     : 0;
+  const paymentModeFor = (programId: number) => paymentModes[programId] ?? 'full';
+  const installmentAmountsFor = (program: Pick<Program, 'id' | 'base_price' | 'installments' | 'batches' | 'name'>) =>
+    getInstallmentAmounts(program, programIdParam, selectedBatchId);
+  const programDueNow = (program: Pick<Program, 'id' | 'base_price' | 'installments' | 'batches' | 'name'>) => {
+    const terms = installmentAmountsFor(program);
+    return paymentModeFor(program.id) === 'installment' && terms.length > 0
+      ? terms[0].amount
+      : getProgramPrice(program, programIdParam, selectedBatchId);
+  };
+  const renderPaymentOptions = (program: Pick<Program, 'id' | 'base_price' | 'installments' | 'batches' | 'name'>) => {
+    const terms = installmentAmountsFor(program);
+    if (terms.length === 0) return null;
+    const mode = paymentModeFor(program.id);
+    const fullPrice = getProgramPrice(program, programIdParam, selectedBatchId);
+    const installmentTotal = terms.reduce((sum, term) => sum + term.amount, 0);
+
+    return (
+      <fieldset className="mt-3 grid gap-2 rounded-lg border border-border bg-background p-3 text-xs">
+        <legend className="px-1 font-semibold text-foreground">Cara bayar {program.name}</legend>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-foreground">
+          <input
+            type="radio"
+            name={`payment-mode-${program.id}`}
+            value="full"
+            checked={mode === 'full'}
+            onChange={() => setPaymentModes((current) => ({ ...current, [program.id]: 'full' }))}
+            className="size-4 accent-primary"
+          />
+          <span>Bayar penuh · {formatRupiah(fullPrice)}</span>
+        </label>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-foreground">
+          <input
+            type="radio"
+            name={`payment-mode-${program.id}`}
+            value="installment"
+            checked={mode === 'installment'}
+            onChange={() => setPaymentModes((current) => ({ ...current, [program.id]: 'installment' }))}
+            className="size-4 accent-primary"
+          />
+          <span>
+            Cicilan · bayar {formatRupiah(terms[0].amount)} sekarang, total {formatRupiah(installmentTotal)} ({terms.length} termin)
+          </span>
+        </label>
+      </fieldset>
+    );
+  };
 
   const selectedStoreItems = useMemo(
     () => cartStoreItems.filter(isItemSelected),
@@ -388,17 +511,25 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     }, 0);
   }, [isStoreMode, selectedStoreItems, selectedPrograms, programIdParam, selectedBatchId]);
 
+  const fullPriceSubtotal = useMemo(
+    () => selectedPrograms.reduce(
+      (sum, program) => sum + getProgramPrice(program, programIdParam, selectedBatchId),
+      0,
+    ),
+    [selectedPrograms, programIdParam, selectedBatchId],
+  );
+
   const subtotal = useMemo(() => {
     if (isStoreMode) {
       return selectedStoreItems.reduce((sum, item) => sum + Number(item.price_cash || 0) * item.quantity, 0);
     }
     return selectedPrograms.reduce(
-      (sum, p) => sum + getProgramPrice(p, programIdParam, selectedBatchId),
+      (sum, program) => sum + programDueNow(program),
       0
     );
-  }, [isStoreMode, selectedStoreItems, selectedPrograms, programIdParam, selectedBatchId]);
+  }, [isStoreMode, selectedStoreItems, selectedPrograms, programIdParam, selectedBatchId, paymentModes]);
 
-  const catalogDiscount = Math.max(0, originalTotal - subtotal);
+  const catalogDiscount = Math.max(0, originalTotal - (isStoreMode ? subtotal : fullPriceSubtotal));
   const totalPointsNeeded = useMemo(
     () => selectedStoreItems.reduce((sum, item) => sum + Number(item.price_points || 0) * item.quantity, 0),
     [selectedStoreItems]
@@ -409,31 +540,40 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     [shippingOptions, selectedShippingCode]
   );
   const isSelfPickup = selectedShippingCode === 'pickup_branch';
-  const shippingCost = isStoreMode && !usePointsForStore ? Number(selectedShippingOption?.cost || 0) : 0;
+  const shippingCost = isStoreMode ? Number(selectedShippingOption?.cost || 0) : 0;
+  const availablePaymentMethods = paymentMethods.filter(
+    (method) => !isStoreMode || isSelfPickup || method.provider !== 'cash_at_counter'
+  );
 
   const selectedPaymentMethod = useMemo(
-    () => paymentMethods.find((m) => m.code === selectedPaymentCode) ?? paymentMethods[0] ?? null,
-    [paymentMethods, selectedPaymentCode]
+    () =>
+      availablePaymentMethods.find((m) => m.code === selectedPaymentCode) ??
+      availablePaymentMethods[0] ??
+      null,
+    [availablePaymentMethods, selectedPaymentCode]
   );
-  const paymentFee = usePointsForStore ? 0 : Number(selectedPaymentMethod?.fee || 0);
+  const paymentFee = Number(selectedPaymentMethod?.fee || 0);
 
   const promoDiscount = usePointsForStore ? 0 : Number(appliedPromo?.discount_amount || 0);
   const shippingDiscount =
-    isStoreMode && !usePointsForStore && !isSelfPickup
+    isStoreMode && !isSelfPickup
       ? Math.min(Number(appliedShippingVoucher?.discount_amount || 0), shippingCost)
       : 0;
 
   const totalDiscount = catalogDiscount + promoDiscount + shippingDiscount;
+  const cashProductSubtotal = isStoreMode && usePointsForStore ? 0 : subtotal;
   const finalTotal = Math.max(
     0,
-    subtotal - promoDiscount + Math.max(0, shippingCost - shippingDiscount) + paymentFee
+    cashProductSubtotal - promoDiscount + Math.max(0, shippingCost - shippingDiscount) + paymentFee
   );
+  const needsCashPayment = !isStoreMode || finalTotal > 0;
 
   const selfPickupOption = shippingOptions.filter((s) => s.code === 'pickup_branch');
   const courierOptions = shippingOptions.filter((s) => s.code !== 'pickup_branch');
 
-  const manualMethods = paymentMethods.filter((m) => m.group === 'manual');
-  const duitkuMethods = paymentMethods.filter((m) => m.group === 'duitku');
+  const manualMethods = availablePaymentMethods.filter((m) => m.group === 'manual');
+  const duitkuMethods = availablePaymentMethods.filter((m) => m.group === 'duitku');
+  const midtransMethods = availablePaymentMethods.filter((m) => m.group === 'midtrans');
   const groupedDuitku = useMemo(() => {
     const map = new Map<string, PaymentMethodOption[]>();
     duitkuMethods.forEach((m) => {
@@ -454,9 +594,12 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     const shippingDone = Boolean(selectedShippingOption);
     const voucherDone =
       interactedSteps.has('voucher') || Boolean(appliedPromo) || Boolean(appliedShippingVoucher);
-    const paymentDone = usePointsForStore
-      ? userPoints >= totalPointsNeeded
-      : Boolean(selectedPaymentMethod);
+    const paymentDone =
+      (!usePointsForStore || userPoints >= totalPointsNeeded) &&
+      (!needsCashPayment ||
+        (Boolean(selectedPaymentMethod) &&
+          (selectedPaymentMethod?.provider !== 'manual_transfer' ||
+            selectedPaymentAccountId !== null)));
     const summaryDone = false;
 
     return {
@@ -485,6 +628,8 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
     userPoints,
     totalPointsNeeded,
     selectedPaymentMethod,
+    needsCashPayment,
+    selectedPaymentAccountId,
   ]);
 
   const markInteracted = (stepId: StepId) => {
@@ -627,22 +772,35 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
         scrollToStep('payment');
         return;
       }
-      if (!usePointsForStore && !selectedPaymentMethod) {
+      if (needsCashPayment && !selectedPaymentMethod) {
         alertActions.error('Metode pembayaran belum tersedia', 'Pilih metode pembayaran yang aktif.');
+        scrollToStep('payment');
+        return;
+      }
+      if (
+        needsCashPayment &&
+        selectedPaymentMethod?.provider === 'manual_transfer' &&
+        selectedPaymentAccountId === null
+      ) {
+        alertActions.error('Rekening belum dipilih', 'Pilih rekening tujuan transfer terlebih dahulu.');
         scrollToStep('payment');
         return;
       }
 
       setProcessing(true);
       try {
-        await apiClient.store.checkout({
+        const response = await apiClient.store.checkout({
           items: selectedStoreItems.map((item) => ({ product_id: item.id, quantity: item.quantity })),
-          payment_method: usePointsForStore
-            ? 'points'
-            : selectedPaymentMethod?.group === 'manual'
-              ? 'manual'
-              : 'duitku',
-          payment_channel: usePointsForStore ? undefined : selectedPaymentMethod?.code,
+          payment_method: usePointsForStore ? 'points' : 'cash',
+          payment_provider: needsCashPayment ? selectedPaymentMethod?.provider : undefined,
+          payment_channel:
+            needsCashPayment && selectedPaymentMethod?.provider === 'duitku'
+              ? selectedPaymentMethod.code
+              : undefined,
+          payment_account_id:
+            needsCashPayment && selectedPaymentMethod?.provider === 'manual_transfer'
+              ? selectedPaymentAccountId ?? undefined
+              : undefined,
           shipping_method: selectedShippingCode,
           shipping_name: shippingName.trim(),
           shipping_phone: shippingPhone.trim(),
@@ -652,9 +810,10 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
           shipping_city: shippingCity.trim() || undefined,
           shipping_postal_code: shippingPostalCode.trim() || undefined,
           promo_code: !usePointsForStore ? appliedPromo?.code : undefined,
-          shipping_voucher_code: !usePointsForStore && !isSelfPickup ? appliedShippingVoucher?.code : undefined,
+          shipping_voucher_code: !isSelfPickup ? appliedShippingVoucher?.code : undefined,
           notes: orderNotes.trim() || undefined,
         });
+        const order = response?.data?.data ?? response?.data;
 
         // Remove ONLY checked/ordered items — unchecked items remain safely in Cart!
         removeSelectedStoreItems();
@@ -662,7 +821,11 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
           'Pesanan Store berhasil dibuat',
           'Pesanan produk fisik Anda tercatat. Pantau status di Riwayat Pesanan.'
         );
-        router.push('/store/orders');
+        if (order?.payment_url) {
+          window.location.assign(order.payment_url);
+        } else {
+          router.push(order?.id ? `/store/orders/${order.id}` : '/store/orders');
+        }
       } catch (err) {
         alertActions.error('Checkout Store gagal', getErrorMessage(err, 'Gagal memproses pesanan Store.'));
       } finally {
@@ -689,6 +852,14 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
       scrollToStep('payment');
       return;
     }
+    if (
+      selectedPaymentMethod.provider === 'manual_transfer' &&
+      selectedPaymentAccountId === null
+    ) {
+      alertActions.error('Rekening belum dipilih', 'Pilih rekening tujuan transfer terlebih dahulu.');
+      scrollToStep('payment');
+      return;
+    }
 
     setProcessing(true);
     try {
@@ -697,9 +868,15 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
           id: p.id,
           ...(p.id === Number(programIdParam) ? { batch_id: selectedBatchId } : {}),
           quantity: 1 as const,
+          payment_mode: paymentModeFor(p.id),
         })),
         payment_provider: selectedPaymentMethod.provider,
-        payment_channel: selectedPaymentMethod.code,
+        payment_channel:
+          selectedPaymentMethod.provider === 'duitku' ? selectedPaymentMethod.code : undefined,
+        payment_account_id:
+          selectedPaymentMethod.provider === 'manual_transfer'
+            ? selectedPaymentAccountId ?? undefined
+            : undefined,
         promo_code: appliedPromo?.code,
         notes: orderNotes.trim() || undefined,
       });
@@ -712,10 +889,16 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
         } else {
           removeSelectedPrograms();
         }
-        router.push(`/orders/${order.id}`);
+        if (order.payment_url) {
+          window.location.assign(order.payment_url);
+        } else {
+          router.push(`/orders/${order.id}`);
+        }
       } else {
         alertActions.error('Checkout gagal', 'Order tidak dapat dibuat. Silakan coba kembali.');
       }
+    } catch (error) {
+      alertActions.error('Checkout gagal', getErrorMessage(error, 'Gagal membuat pesanan Program.'));
     } finally {
       setProcessing(false);
     }
@@ -1006,6 +1189,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                               .filter(Boolean)
                               .join(' · ')}
                           </p>
+                          {renderPaymentOptions(currentProgram)}
                         </div>
                         <div className="text-right tabular-nums">
                           {currentProgram.original_price &&
@@ -1015,7 +1199,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                               </p>
                             )}
                           <p className="text-sm font-semibold text-foreground">
-                            {formatRupiah(currentProgramPrice)}
+                            {formatRupiah(programDueNow(currentProgram))}
                           </p>
                         </div>
                       </div>
@@ -1050,6 +1234,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                               <p className="mt-0.5 text-xs text-muted-foreground">
                                 {[prog.category_type, prog.delivery_mode].filter(Boolean).join(' · ')}
                               </p>
+                              {checked && renderPaymentOptions(prog)}
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
                               <div className="text-right tabular-nums">
@@ -1059,7 +1244,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                                   </p>
                                 )}
                                 <p className="text-sm font-semibold text-foreground">
-                                  {formatRupiah(prog.base_price)}
+                                  {formatRupiah(programDueNow(prog))}
                                 </p>
                               </div>
                               <button
@@ -1582,14 +1767,14 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                       </button>
                     )}
 
-                    {!usePointsForStore && (
+                    {(!isStoreMode || needsCashPayment) && (
                       <>
                         {configLoading ? (
                           <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
                             <Spinner size="sm" />
                             Memuat metode pembayaran aktif...
                           </div>
-                        ) : paymentMethods.length === 0 ? (
+                        ) : availablePaymentMethods.length === 0 ? (
                           <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                             Semua metode pembayaran sedang dinonaktifkan sementara oleh Admin.
                           </p>
@@ -1601,7 +1786,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                                   Manual Payment
                                 </p>
                                 {manualMethods.map((pm) => {
-                                  const active = selectedPaymentCode === pm.code;
+                                  const active = selectedPaymentMethod?.code === pm.code;
                                   const Icon = getPaymentCategoryIcon(pm.category, pm.group);
                                   return (
                                     <button
@@ -1634,6 +1819,69 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                               </div>
                             )}
 
+                            {selectedPaymentMethod?.provider === 'manual_transfer' && (
+                              <div className="space-y-2 rounded-xl border border-border bg-background p-3.5">
+                                <Label htmlFor={isStoreMode ? 'store-payment-account' : 'program-payment-account'}>
+                                  Rekening tujuan transfer
+                                </Label>
+                                <select
+                                  id={isStoreMode ? 'store-payment-account' : 'program-payment-account'}
+                                  value={selectedPaymentAccountId ?? ''}
+                                  onChange={(event) =>
+                                    setSelectedPaymentAccountId(
+                                      event.target.value ? Number(event.target.value) : null
+                                    )
+                                  }
+                                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                >
+                                  <option value="">Pilih rekening aktif</option>
+                                  {paymentAccounts.map((account) => (
+                                    <option key={account.id} value={account.id}>
+                                      {account.bank_name} · {account.account_number} · {account.account_holder}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+
+                            {midtransMethods.length > 0 && (
+                              <div className="space-y-2">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                  Midtrans
+                                </p>
+                                {midtransMethods.map((pm) => {
+                                  const active = selectedPaymentMethod?.code === pm.code;
+                                  return (
+                                    <button
+                                      key={pm.code}
+                                      type="button"
+                                      onClick={() => setSelectedPaymentCode(pm.code)}
+                                      className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors ${
+                                        active
+                                          ? 'border-primary bg-primary/5'
+                                          : 'border-border bg-background hover:border-foreground/30'
+                                      }`}
+                                    >
+                                      <span className="flex items-start gap-3">
+                                        <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+                                          <CreditCard className="size-4" />
+                                        </span>
+                                        <span>
+                                          <span className="block text-sm font-semibold text-foreground">{pm.name}</span>
+                                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                                            {pm.description}
+                                          </span>
+                                        </span>
+                                      </span>
+                                      <span className="shrink-0 text-xs font-medium text-muted-foreground">
+                                        {pm.fee === 0 ? 'Gratis' : `+${formatRupiah(pm.fee)}`}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+
                             {gatewaySettings.duitku_enabled && groupedDuitku.length > 0 ? (
                               <div className="space-y-3">
                                 <div className="flex items-center justify-between gap-2">
@@ -1649,7 +1897,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                                     <p className="text-xs font-medium text-muted-foreground">{category}</p>
                                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                       {methods.map((pm) => {
-                                        const active = selectedPaymentCode === pm.code;
+                                        const active = selectedPaymentMethod?.code === pm.code;
                                         const Icon = getPaymentCategoryIcon(pm.category, pm.group);
                                         return (
                                           <button
@@ -1687,7 +1935,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                               <div className="flex items-start gap-2.5 rounded-xl border border-dashed border-border bg-muted/40 p-3.5 text-xs text-muted-foreground">
                                 <Lock className="mt-0.5 size-4 shrink-0" />
                                 <span>
-                                  Pembayaran otomatis Duitku sedang dinonaktifkan sementara oleh Admin. Silakan gunakan metode pembayaran manual.
+                                  Duitku sedang tidak tersedia. Silakan pilih metode pembayaran aktif lainnya.
                                 </span>
                               </div>
                             )}
@@ -1728,7 +1976,9 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                                 {item.name} × {item.quantity}
                               </span>
                               <span className="font-medium tabular-nums">
-                                {formatRupiah(item.price_cash * item.quantity)}
+                                {usePointsForStore
+                                  ? `${(Number(item.price_points || 0) * item.quantity).toLocaleString('id-ID')} Poin`
+                                  : formatRupiah(item.price_cash * item.quantity)}
                               </span>
                             </div>
                           ))
@@ -1736,7 +1986,9 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                             <div key={p.id} className="flex justify-between gap-2 text-xs">
                               <span className="text-foreground">{p.name}</span>
                               <span className="font-medium tabular-nums">
-                                {formatRupiah(getProgramPrice(p, programIdParam, selectedBatchId))}
+                                {paymentModeFor(p.id) === 'installment'
+                                  ? `Termin 1 · ${formatRupiah(programDueNow(p))}`
+                                  : formatRupiah(programDueNow(p))}
                               </span>
                             </div>
                           ))}
@@ -1754,7 +2006,9 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                         <p className="font-semibold text-foreground">Metode Pembayaran</p>
                         <p className="mt-1 text-muted-foreground">
                           {usePointsForStore
-                            ? 'Tukar Poin Penuh'
+                            ? needsCashPayment
+                              ? `Produk dengan poin · ${selectedPaymentMethod?.name || 'Pilih pembayaran'} untuk ongkir`
+                              : 'Tukar Poin Penuh'
                             : selectedPaymentMethod?.name || 'Belum dipilih'}
                         </p>
                       </div>
@@ -1782,12 +2036,34 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                     {/* Final Price Breakdown */}
                     <div className="space-y-2 border-t border-border pt-4">
                       {usePointsForStore ? (
-                        <div className="flex items-baseline justify-between">
-                          <span className="font-semibold text-foreground">Total Penukaran Poin</span>
-                          <strong className="text-xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
-                            {totalPointsNeeded.toLocaleString('id-ID')} Poin
-                          </strong>
-                        </div>
+                        <>
+                          <div className="flex items-baseline justify-between">
+                            <span className="font-semibold text-foreground">Total Penukaran Poin</span>
+                            <strong className="text-xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                              {totalPointsNeeded.toLocaleString('id-ID')} Poin
+                            </strong>
+                          </div>
+                          {isStoreMode && (
+                            <div className="flex justify-between text-muted-foreground tabular-nums">
+                              <span>Ongkos Kirim</span>
+                              <span>{shippingCost === 0 ? 'Gratis' : formatRupiah(shippingCost)}</span>
+                            </div>
+                          )}
+                          {shippingDiscount > 0 && (
+                            <div className="flex justify-between text-sky-700 dark:text-sky-400 tabular-nums">
+                              <span>Diskon Ongkir ({appliedShippingVoucher?.code})</span>
+                              <span>-{formatRupiah(shippingDiscount)}</span>
+                            </div>
+                          )}
+                          {needsCashPayment && (
+                            <div className="flex items-baseline justify-between border-t border-border pt-2">
+                              <span className="font-semibold text-foreground">Pembayaran Tunai</span>
+                              <strong className="text-xl font-bold tabular-nums text-foreground">
+                                {formatRupiah(finalTotal)}
+                              </strong>
+                            </div>
+                          )}
+                        </>
                       ) : (
                         <>
                           <div className="flex justify-between text-muted-foreground tabular-nums">
@@ -1841,7 +2117,7 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
                   <CardFooter className="flex flex-col gap-3 p-4 pt-2 sm:p-6 sm:pt-2">
                     <Button
                       size="lg"
-                      disabled={processing || (!usePointsForStore && paymentMethods.length === 0)}
+                      disabled={processing || (needsCashPayment && availablePaymentMethods.length === 0)}
                       onClick={() => void handleSubmitOrder()}
                       className="min-h-12 w-full text-sm font-semibold"
                     >
@@ -1887,14 +2163,28 @@ export function StepCheckoutFlow({ mode }: { mode: CheckoutMode }) {
             {usePointsForStore ? (
               <>
                 <div className="flex justify-between text-muted-foreground tabular-nums">
-                  <span>Total Poin</span>
+                  <span>Produk</span>
                   <span>{totalPointsNeeded.toLocaleString('id-ID')} Poin</span>
                 </div>
+                {isStoreMode && (
+                  <div className="flex justify-between text-muted-foreground tabular-nums">
+                    <span>Ongkos Kirim</span>
+                    <span>{shippingCost === 0 ? 'Gratis' : formatRupiah(shippingCost)}</span>
+                  </div>
+                )}
+                {shippingDiscount > 0 && (
+                  <div className="flex justify-between text-sky-700 dark:text-sky-400 tabular-nums">
+                    <span>Voucher Ongkir</span>
+                    <span>-{formatRupiah(shippingDiscount)}</span>
+                  </div>
+                )}
                 <Separator />
                 <div className="flex items-baseline justify-between">
-                  <span className="font-semibold">Harga Akhir</span>
+                  <span className="font-semibold">{needsCashPayment ? 'Pembayaran Tunai' : 'Total Penukaran'}</span>
                   <strong className="text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
-                    {totalPointsNeeded.toLocaleString('id-ID')} Poin
+                    {needsCashPayment
+                      ? formatRupiah(finalTotal)
+                      : `${totalPointsNeeded.toLocaleString('id-ID')} Poin`}
                   </strong>
                 </div>
               </>

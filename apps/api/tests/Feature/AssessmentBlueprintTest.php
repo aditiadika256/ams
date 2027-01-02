@@ -353,8 +353,38 @@ test('blueprints create and update ordered approved questions for each section',
         ->assertJsonPath('data.sections.0.questions.0.id', $second->id)
         ->assertJsonPath('data.sections.0.questions.1.id', $first->id);
 
+    $injectedFailure = false;
+    DB::listen(function (QueryExecuted $query) use (&$injectedFailure): void {
+        if (
+            ! $injectedFailure
+            && str_starts_with(strtolower($query->sql), 'update')
+            && str_contains($query->sql, 'exam_sections')
+        ) {
+            $injectedFailure = true;
+            throw new RuntimeException('Simulated section update failure.');
+        }
+    });
+
+    $this->putJson('/api/v1/assessment/blueprints/'.$created->json('data.id'), [
+        'name' => 'Perubahan yang harus di-rollback',
+        'duration_minutes' => 90,
+        'sections' => [[
+            'id' => $sectionId,
+            'subject' => 'Perubahan yang harus di-rollback',
+            'bank_id' => $bank->id,
+            'question_ids' => [$first->id, $second->id],
+        ]],
+    ])->assertServerError();
+
+    $package = ExamPackage::query()->findOrFail($created->json('data.id'));
     expect(ExamSection::query()->where('package_id', $created->json('data.id'))->count())->toBe(1)
-        ->and(ExamSection::query()->findOrFail($sectionId)->num_questions)->toBe(2);
+        ->and($injectedFailure)->toBeTrue()
+        ->and($package->name)->toBe('Tryout Matematika Revisi')
+        ->and($package->duration_minutes)->toBe(75)
+        ->and(ExamSection::query()->findOrFail($sectionId)->subject)->toBe('Aljabar')
+        ->and(ExamSection::query()->findOrFail($sectionId)->num_questions)->toBe(2)
+        ->and(ExamSection::query()->findOrFail($sectionId)->questions()->pluck('questions.id')->all())
+        ->toBe([$second->id, $first->id]);
 });
 
 test('blueprints reject unapproved questions and questions from another bank', function (): void {
@@ -442,6 +472,11 @@ test('exam attempts use ordered blueprint questions and preserve legacy bank sel
     $access = ProgramAccess::factory()->active()->for($user)->for($program)->create();
     $bank = createAssessmentBank('Bahasa Indonesia');
     $otherBank = createAssessmentBank('Bank lain');
+    $draftBank = createAssessmentBank('Bank legacy draft');
+    $draftOnly = createAssessmentQuestion($draftBank, 'Soal Draft legacy', 'draft');
+    $inactiveBank = createAssessmentBank('Bank legacy nonaktif');
+    $inactiveApproved = createAssessmentQuestion($inactiveBank, 'Soal Approved nonaktif');
+    $inactiveApproved->update(['row_status' => 0]);
     $selected = createAssessmentQuestion($bank, 'Soal pilihan blueprint');
     $selectedSecond = createAssessmentQuestion($bank, 'Soal pilihan blueprint kedua');
     $unselected = createAssessmentQuestion($bank, 'Soal bank yang tidak dipilih');
@@ -456,6 +491,8 @@ test('exam attempts use ordered blueprint questions and preserve legacy bank sel
         'package_id' => $package->id,
         'subject' => 'Pemahaman Bacaan',
         'sort_order' => 2,
+        'transition_mode' => 'direct_continuous',
+        'section_timer_minutes' => 12,
         'num_questions' => 1,
         'bank_id' => $bank->id,
     ]);
@@ -464,6 +501,9 @@ test('exam attempts use ordered blueprint questions and preserve legacy bank sel
         'package_id' => $package->id,
         'subject' => 'Tata Bahasa',
         'sort_order' => 1,
+        'transition_mode' => 'intermission_break',
+        'break_duration_seconds' => 30,
+        'section_timer_minutes' => 10,
         'num_questions' => 1,
         'bank_id' => $bank->id,
     ]);
@@ -474,6 +514,20 @@ test('exam attempts use ordered blueprint questions and preserve legacy bank sel
         'sort_order' => 3,
         'num_questions' => 1,
         'bank_id' => $bank->id,
+    ]);
+    ExamSection::query()->create([
+        'package_id' => $package->id,
+        'subject' => 'Bagian Legacy Draft',
+        'sort_order' => 4,
+        'num_questions' => 1,
+        'bank_id' => $draftBank->id,
+    ]);
+    ExamSection::query()->create([
+        'package_id' => $package->id,
+        'subject' => 'Bagian Legacy Nonaktif',
+        'sort_order' => 5,
+        'num_questions' => 1,
+        'bank_id' => $inactiveBank->id,
     ]);
 
     $assessment = ComponentDefinition::query()->create([
@@ -514,7 +568,15 @@ test('exam attempts use ordered blueprint questions and preserve legacy bank sel
         ->assertOk()
         ->assertJsonCount(3, 'data')
         ->assertJsonPath('data.0.question_id', $selected->id)
-        ->assertJsonPath('data.1.question_id', $selectedSecond->id);
+        ->assertJsonPath('data.0.section_id', $firstSection->id)
+        ->assertJsonPath('data.0.section_timer_minutes', 10)
+        ->assertJsonPath('data.0.transition_mode', 'intermission_break')
+        ->assertJsonPath('data.0.break_duration_seconds', 30)
+        ->assertJsonPath('data.1.question_id', $selectedSecond->id)
+        ->assertJsonPath('data.1.section_id', $laterSection->id)
+        ->assertJsonPath('data.1.section_timer_minutes', 12)
+        ->assertJsonPath('meta.sections.0.id', $firstSection->id)
+        ->assertJsonPath('meta.sections.1.id', $laterSection->id);
 
     foreach ($response->json('data') as $questionResponse) {
         $this->assertArrayNotHasKey('answer_key', $questionResponse);
@@ -525,5 +587,24 @@ test('exam attempts use ordered blueprint questions and preserve legacy bank sel
 
     expect($interleavedRequest)->toBeTrue()
         ->and($attempt->answers()->count())->toBe(3)
-        ->and([$selected->id, $selectedSecond->id, $unselected->id])->toContain($response->json('data.2.question_id'));
+        ->and([$selected->id, $selectedSecond->id, $unselected->id])->toContain($response->json('data.2.question_id'))
+        ->and(collect($response->json('data'))->pluck('question_id')->all())
+        ->not->toContain($draftOnly->id)
+        ->not->toContain($inactiveApproved->id);
+
+    $historicalQuestionIds = $attempt->answers()->orderBy('id')->pluck('question_id')->all();
+    grantAssessmentPermissions($user, 'assessment-blueprint.manage');
+
+    $this->putJson("/api/v1/assessment/blueprints/{$package->id}", [
+        'name' => 'Paket Bahasa diperbarui',
+        'sections' => [[
+            'id' => $firstSection->id,
+            'subject' => 'Tata Bahasa',
+            'sort_order' => 1,
+            'bank_id' => $bank->id,
+            'question_ids' => [$selected->id],
+        ]],
+    ])->assertOk();
+
+    expect($attempt->answers()->orderBy('id')->pluck('question_id')->all())->toBe($historicalQuestionIds);
 });

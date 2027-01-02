@@ -72,6 +72,7 @@ import {
   DEFAULT_ANNOUNCEMENT_BAR,
   DEFAULT_BRANDING,
   DEFAULT_FOOTER,
+  DEFAULT_LANDING_SECTIONS,
   type FooterConfig,
   type LinkConfig,
   MAX_SECTIONS,
@@ -93,7 +94,18 @@ type AvailablePage = {
   public_url: string;
 };
 
+type AvailableProgram = {
+  id: number;
+  name: string;
+  status: string;
+  tags?: Array<{ id: number; name: string }>;
+};
+
 type ReservedRoute = { label: string; url: string };
+
+function cloneDefaultSections(): SectionConfig[] {
+  return DEFAULT_LANDING_SECTIONS.map((section) => structuredClone(section));
+}
 
 interface LinkSourcePickerProps {
   title: string;
@@ -265,16 +277,19 @@ const PRESET_SECTION_OPTIONS: Array<{ type: SectionType; label: string; desc: st
   { type: 'exam_cta', label: 'Banner CTA Ujian', desc: 'Banner ajakan mengikuti ujian/sertifikasi.' },
   { type: 'benefits', label: 'Kenapa Memilih Kami', desc: 'Daftar poin manfaat & 4 kartu statistik.' },
   { type: 'content_showcase', label: 'Blok Content Page', desc: 'Kartu artikel dari menu Content Page.' },
+  { type: 'banner', label: 'Banner Promosi', desc: 'Banner persegi, lanskap, atau lebar penuh.' },
+  { type: 'content_columns', label: 'Konten 1-2 Kolom', desc: 'Konten teks dan gambar dalam satu atau dua kolom.' },
 ];
 
 export default function LandingLayoutView() {
-  const [sections, setSections] = useState<SectionConfig[]>([]);
+  const [sections, setSections] = useState<SectionConfig[]>(cloneDefaultSections);
   const [branding, setBranding] = useState<BrandingConfig>(DEFAULT_BRANDING);
   const [announcementBar, setAnnouncementBar] = useState<AnnouncementBarConfig>(DEFAULT_ANNOUNCEMENT_BAR);
   const [popups, setPopups] = useState<PopupConfig[]>([]);
   const [footer, setFooter] = useState<FooterConfig>(DEFAULT_FOOTER);
   const [footerCodeTab, setFooterCodeTab] = useState<'html' | 'css' | 'js'>('html');
   const [availablePages, setAvailablePages] = useState<AvailablePage[]>([]);
+  const [availablePrograms, setAvailablePrograms] = useState<AvailableProgram[]>([]);
   const [reservedRoutes, setReservedRoutes] = useState<ReservedRoute[]>([]);
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [updatedBy, setUpdatedBy] = useState<string | null>(null);
@@ -306,7 +321,11 @@ export default function LandingLayoutView() {
   }, [searchOpen]);
 
   const applyServerLayout = useCallback((layoutObj: any) => {
-    setSections(Array.isArray(layoutObj?.sections) ? layoutObj.sections : []);
+    setSections(
+      Array.isArray(layoutObj?.sections) && layoutObj.sections.length > 0
+        ? layoutObj.sections
+        : cloneDefaultSections()
+    );
     if (layoutObj?.branding) {
       setBranding({ ...DEFAULT_BRANDING, ...layoutObj.branding });
     }
@@ -341,8 +360,9 @@ export default function LandingLayoutView() {
     try {
       const res = await apiClient.cms.landingLayout.get();
       const payload = res?.data;
-      applyServerLayout(payload?.layout);
+      applyServerLayout(payload);
       setAvailablePages(Array.isArray(payload?.available_pages) ? payload.available_pages : []);
+      setAvailablePrograms(Array.isArray(payload?.available_programs) ? payload.available_programs : []);
       setReservedRoutes(Array.isArray(payload?.reserved_routes) ? payload.reserved_routes : []);
       setIsDirty(false);
     } catch (err) {
@@ -499,6 +519,11 @@ export default function LandingLayoutView() {
         (SECTION_DESCRIPTIONS[s.type] || '').toLowerCase().includes(q)
     );
   }, [sections, searchQuery]);
+
+  const availableProgramTags = useMemo(
+    () => Array.from(new Map(availablePrograms.flatMap((program) => program.tags || []).map((tag) => [tag.id, tag])).values()),
+    [availablePrograms]
+  );
 
   const formattedUpdated = updatedAt
     ? new Date(updatedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -914,6 +939,36 @@ export default function LandingLayoutView() {
                           <>
                             <div className="grid gap-3 sm:grid-cols-2">
                               <div className="space-y-1">
+                                <Label className="text-xs">Hero Template</Label>
+                                <Select
+                                  value={d.template || 'centered'}
+                                  onValueChange={(template) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, template } }))}
+                                >
+                                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="centered">Terpusat</SelectItem>
+                                    <SelectItem value="split">Split</SelectItem>
+                                    <SelectItem value="immersive">Immersive</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">Animasi Masuk</Label>
+                                <Select
+                                  value={d.motion || 'fade_up'}
+                                  onValueChange={(motion) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, motion } }))}
+                                >
+                                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="fade_up">Fade Up</SelectItem>
+                                    <SelectItem value="slide_in">Geser</SelectItem>
+                                    <SelectItem value="none">Tanpa Animasi</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="space-y-1">
                                 <Label className="text-xs">Teks Badge Atas</Label>
                                 <Input
                                   value={d.badge_text || ''}
@@ -976,6 +1031,127 @@ export default function LandingLayoutView() {
                               routes={reservedRoutes}
                               onChange={(secondary_cta_auth) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, secondary_cta_auth } }))}
                             />
+                          </>
+                        )}
+
+                        {sec.type === 'banner' && (
+                          <>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="space-y-1">
+                                <Label className="text-xs">Banner Template</Label>
+                                <Select
+                                  value={d.template || 'full_width'}
+                                  onValueChange={(template) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, template } }))}
+                                >
+                                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="square">Persegi</SelectItem>
+                                    <SelectItem value="landscape">Lanskap</SelectItem>
+                                    <SelectItem value="full_width">Lebar Penuh</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div className="space-y-1">
+                                <Label className="text-xs">URL Gambar (Opsional)</Label>
+                                <Input
+                                  value={d.image_url || ''}
+                                  onChange={(e) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, image_url: e.target.value } }))}
+                                  className="h-9 text-xs"
+                                />
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Judul Banner</Label>
+                              <Input
+                                value={d.title || ''}
+                                onChange={(e) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, title: e.target.value } }))}
+                                className="h-9 text-xs font-semibold"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Deskripsi Banner</Label>
+                              <textarea
+                                rows={2}
+                                value={d.description || ''}
+                                onChange={(e) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, description: e.target.value } }))}
+                                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-chart-4/40"
+                              />
+                            </div>
+                            <LinkSourcePicker
+                              title="Tautan Banner"
+                              value={d.cta}
+                              pages={availablePages}
+                              routes={reservedRoutes}
+                              onChange={(cta) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, cta } }))}
+                            />
+                          </>
+                        )}
+
+                        {sec.type === 'content_columns' && (
+                          <>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Judul Blok</Label>
+                              <Input
+                                value={d.title || ''}
+                                onChange={(e) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, title: e.target.value } }))}
+                                className="h-9 text-xs font-semibold"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Jumlah Kolom</Label>
+                              <Select
+                                value={String(Math.min(2, Math.max(1, d.columns?.length || 1)))}
+                                onValueChange={(count) => updateSection(sec.id, (s) => {
+                                  const columns = [...(s.data.columns || [])];
+                                  while (columns.length < Number(count)) {
+                                    columns.push({ title: '', content: '', image_url: '' });
+                                  }
+                                  return { ...s, data: { ...s.data, columns: columns.slice(0, Number(count)) } };
+                                })}
+                              >
+                                <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="1">1 Kolom</SelectItem>
+                                  <SelectItem value="2">2 Kolom</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            {(Array.isArray(d.columns) ? d.columns : []).map((column: any, index: number) => (
+                              <div key={index} className="space-y-2 rounded-xl border border-border p-3">
+                                <Label className="text-xs">Kolom {index + 1}</Label>
+                                <Input
+                                  value={column.title || ''}
+                                  placeholder="Judul"
+                                  onChange={(e) => updateSection(sec.id, (s) => {
+                                    const columns = [...s.data.columns];
+                                    columns[index] = { ...columns[index], title: e.target.value };
+                                    return { ...s, data: { ...s.data, columns } };
+                                  })}
+                                  className="h-9 text-xs"
+                                />
+                                <textarea
+                                  rows={3}
+                                  value={column.content || ''}
+                                  placeholder="Isi konten"
+                                  onChange={(e) => updateSection(sec.id, (s) => {
+                                    const columns = [...s.data.columns];
+                                    columns[index] = { ...columns[index], content: e.target.value };
+                                    return { ...s, data: { ...s.data, columns } };
+                                  })}
+                                  className="w-full rounded-lg border border-input bg-background px-3 py-2 text-xs text-foreground outline-none focus:ring-2 focus:ring-chart-4/40"
+                                />
+                                <Input
+                                  value={column.image_url || ''}
+                                  placeholder="URL gambar (opsional)"
+                                  onChange={(e) => updateSection(sec.id, (s) => {
+                                    const columns = [...s.data.columns];
+                                    columns[index] = { ...columns[index], image_url: e.target.value };
+                                    return { ...s, data: { ...s.data, columns } };
+                                  })}
+                                  className="h-9 text-xs"
+                                />
+                              </div>
+                            ))}
                           </>
                         )}
 
@@ -1070,20 +1246,105 @@ export default function LandingLayoutView() {
                                 <Label className="text-xs">Jumlah Program</Label>
                                 <Select
                                   value={String(d.limit || 4)}
-                                  onValueChange={(v) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, limit: Number(v) } }))}
+                                  onValueChange={(v) => updateSection(sec.id, (s) => ({
+                                    ...s,
+                                    data: {
+                                      ...s.data,
+                                      limit: Number(v),
+                                      program_ids: s.data.selection_mode === 'manual'
+                                        ? (s.data.program_ids || []).slice(0, Number(v))
+                                        : s.data.program_ids,
+                                    },
+                                  }))}
                                 >
                                   <SelectTrigger className="h-9 text-xs">
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="2">2 Program</SelectItem>
-                                    <SelectItem value="4">4 Program</SelectItem>
-                                    <SelectItem value="6">6 Program</SelectItem>
-                                    <SelectItem value="8">8 Program</SelectItem>
+                                    {[4, 5, 6, 7, 8, 9, 10].map((count) => (
+                                      <SelectItem key={count} value={String(count)}>{count} Program</SelectItem>
+                                    ))}
                                   </SelectContent>
                                 </Select>
                               </div>
                             </div>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div className="space-y-1">
+                                <Label className="text-xs">Sumber Program</Label>
+                                <Select
+                                  value={d.selection_mode || 'latest'}
+                                  onValueChange={(selection_mode) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, selection_mode } }))}
+                                >
+                                  <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="latest">Otomatis Terbaru</SelectItem>
+                                    <SelectItem value="filtered">Otomatis Terfilter</SelectItem>
+                                    <SelectItem value="manual">Pilihan Manual</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              {d.selection_mode !== 'manual' && (
+                                <div className="space-y-1">
+                                  <Label className="text-xs">Urutan Program</Label>
+                                  <Select
+                                    value={d.sort_by || 'newest'}
+                                    onValueChange={(sort_by) => updateSection(sec.id, (s) => ({ ...s, data: { ...s.data, sort_by } }))}
+                                  >
+                                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="newest">Terbaru</SelectItem>
+                                      <SelectItem value="popular">Terpopuler</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              )}
+                            </div>
+                            {d.selection_mode === 'filtered' && (
+                              <div className="space-y-2 rounded-xl border border-border p-3">
+                                <Label className="text-xs">Filter Tag (opsional)</Label>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                  {availableProgramTags.map((tag) => (
+                                    <label key={tag.id} className="flex items-center gap-2 text-xs">
+                                      <input
+                                        type="checkbox"
+                                        checked={(d.tag_ids || []).includes(tag.id)}
+                                        onChange={(event) => updateSection(sec.id, (s) => {
+                                          const tag_ids = new Set<number>(s.data.tag_ids || []);
+                                          event.target.checked ? tag_ids.add(tag.id) : tag_ids.delete(tag.id);
+                                          return { ...s, data: { ...s.data, tag_ids: [...tag_ids] } };
+                                        })}
+                                      />
+                                      {tag.name}
+                                    </label>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {d.selection_mode === 'manual' && (
+                              <div className="space-y-2 rounded-xl border border-border p-3">
+                                <Label className="text-xs">Pilih Program ({(d.program_ids || []).length}/{d.limit || 4})</Label>
+                                <div className="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">
+                                  {availablePrograms.map((program) => {
+                                    const selected = (d.program_ids || []).includes(program.id);
+                                    return (
+                                      <label key={program.id} className="flex items-center gap-2 text-xs">
+                                        <input
+                                          type="checkbox"
+                                          checked={selected}
+                                          disabled={!selected && (d.program_ids || []).length >= Number(d.limit || 4)}
+                                          onChange={(event) => updateSection(sec.id, (s) => {
+                                            const program_ids = new Set<number>(s.data.program_ids || []);
+                                            event.target.checked ? program_ids.add(program.id) : program_ids.delete(program.id);
+                                            return { ...s, data: { ...s.data, program_ids: [...program_ids] } };
+                                          })}
+                                        />
+                                        {program.name}
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
                             <div className="space-y-1">
                               <Label className="text-xs">Subjudul Seksi</Label>
                               <Input
@@ -2085,6 +2346,7 @@ export default function LandingLayoutView() {
                 if (sec.type === 'hero') {
                   return (
                     <div key={sec.id} className={cn('rounded-2xl border border-border bg-card px-6 py-10 text-center shadow-sm', spanCls)}>
+                      <Badge variant="outline" className="mb-2">{d.template || 'centered'} · {d.motion || 'fade_up'}</Badge>
                       <span className="inline-flex items-center gap-1 rounded-full border border-chart-4/40 bg-chart-4/10 px-3 py-0.5 text-[11px] font-semibold text-chart-4">
                         <Sparkles className="size-3" /> {d.badge_text}
                       </span>
@@ -2145,6 +2407,33 @@ export default function LandingLayoutView() {
                       <span className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
                         {d.cta?.label} → {d.cta?.url}
                       </span>
+                    </div>
+                  );
+                }
+                if (sec.type === 'banner') {
+                  return (
+                    <div key={sec.id} className={cn('flex flex-col justify-between gap-3 rounded-2xl border border-chart-4/35 bg-chart-4/5 p-5 sm:flex-row sm:items-center', spanCls)}>
+                      <div>
+                        <Badge variant="outline" className="mb-2">{d.template || 'full_width'}</Badge>
+                        <p className="text-base font-bold text-foreground">{d.title}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{d.description}</p>
+                      </div>
+                      <span className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">{d.cta?.label || 'CTA'}</span>
+                    </div>
+                  );
+                }
+                if (sec.type === 'content_columns') {
+                  return (
+                    <div key={sec.id} className={cn('rounded-2xl border border-border bg-card p-5', spanCls)}>
+                      <p className="mb-3 text-base font-bold text-foreground">{d.title}</p>
+                      <div className={cn('grid gap-3', (d.columns || []).length > 1 && 'sm:grid-cols-2')}>
+                        {(d.columns || []).map((column: any, index: number) => (
+                          <div key={index} className="rounded-xl border border-border bg-muted/30 p-3">
+                            <p className="text-xs font-semibold">{column.title}</p>
+                            <p className="mt-1 line-clamp-3 text-[11px] text-muted-foreground">{column.content}</p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   );
                 }

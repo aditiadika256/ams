@@ -4,6 +4,7 @@ namespace App\Domain\CBT;
 
 use App\Domain\Gamification\PointService;
 use App\Http\Controllers\Controller;
+use App\Models\AssessmentContext;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\User;
@@ -104,8 +105,6 @@ class QuestionController extends Controller
 
         $perPage = $validated['per_page'] ?? 15;
         $questions = $query->latest('id')->paginate($perPage);
-        $questions->getCollection()->makeVisible(['answer_key']);
-
         return response()->json([
             'success' => true,
             'message' => 'Questions retrieved successfully',
@@ -184,7 +183,9 @@ class QuestionController extends Controller
         $validated['status'] = $validated['status'] ?? 'draft';
 
         $question = DB::transaction(function () use ($validated): Question {
-            $this->lockActiveQuestionBank((int) $validated['bank_id']);
+            $bank = $this->lockActiveQuestionBank((int) $validated['bank_id']);
+            $this->validateContextBranch($validated['context_id'] ?? null, $bank->branch_id);
+            $validated['branch_id'] = $bank->branch_id;
 
             return Question::create($validated);
         });
@@ -220,7 +221,6 @@ class QuestionController extends Controller
             ->active()
             ->with(['context:id,title,body_content,media_url,media_type'])
             ->findOrFail($id);
-        $question->makeVisible(['answer_key']);
 
         return response()->json([
             'success' => true,
@@ -294,10 +294,14 @@ class QuestionController extends Controller
         }
 
         DB::transaction(function () use ($question, $validated): void {
-            if (isset($validated['bank_id'])) {
-                $this->lockActiveQuestionBank((int) $validated['bank_id']);
-            }
+            $bankId = (int) ($validated['bank_id'] ?? $question->bank_id);
+            $bank = $this->lockActiveQuestionBank($bankId);
+            $contextId = array_key_exists('context_id', $validated)
+                ? $validated['context_id']
+                : $question->context_id;
+            $this->validateContextBranch($contextId, $bank->branch_id);
 
+            $question->branch_id = $bank->branch_id;
             $question->update($validated);
         });
         $question->load('context:id,title,media_type');
@@ -310,13 +314,33 @@ class QuestionController extends Controller
         ]);
     }
 
-    private function lockActiveQuestionBank(int $bankId): void
+    private function lockActiveQuestionBank(int $bankId): QuestionBank
     {
         $bank = QuestionBank::query()->lockForUpdate()->find($bankId);
 
         if (! $bank || $bank->row_status !== 1) {
             throw ValidationException::withMessages([
                 'bank_id' => 'The selected bank is archived and cannot receive new questions.',
+            ]);
+        }
+
+        return $bank;
+    }
+
+    private function validateContextBranch(?int $contextId, ?int $branchId): void
+    {
+        if ($contextId === null) {
+            return;
+        }
+
+        $context = AssessmentContext::query()->find($contextId);
+        if (
+            ! $context
+            || ($context->branch_id === null) !== ($branchId === null)
+            || ($context->branch_id !== null && (int) $context->branch_id !== (int) $branchId)
+        ) {
+            throw ValidationException::withMessages([
+                'context_id' => 'The selected context must belong to the same branch as the question bank.',
             ]);
         }
     }

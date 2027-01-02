@@ -131,11 +131,14 @@ class TransactionController extends Controller
      *             @OA\Property(property="status", type="string", enum={"pending", "completed", "cancelled"})
      *         )
      *     ),
-     *     @OA\Response(response=200, description="Transaction updated")
+     *     @OA\Response(response=200, description="Transaction updated"),
+     *     @OA\Response(response=409, description="Order-linked transactions must use the approval workflow")
      * )
      */
     public function update(Request $request, Transaction $transaction)
     {
+        $this->ensureNotOrderTransaction($transaction);
+
         $validated = $request->validate([
             'category' => 'sometimes|string',
             'amount' => 'sometimes|numeric|min:0',
@@ -156,13 +159,26 @@ class TransactionController extends Controller
      *     summary="Delete transaction",
      *     security={{"bearerAuth":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="Transaction deleted")
+     *     @OA\Response(response=200, description="Transaction deleted"),
+     *     @OA\Response(response=409, description="Order-linked transactions cannot be deleted")
      * )
      */
     public function destroy(Transaction $transaction)
     {
+        $this->ensureNotOrderTransaction($transaction);
+
         $transaction->delete();
         return response()->json(['message' => 'Transaction deleted']);
+    }
+
+    private function ensureNotOrderTransaction(Transaction $transaction): void
+    {
+        if ($transaction->related_type === Order::class) {
+            throw new DomainConflictException(
+                'ORDER_TRANSACTION_REQUIRES_WORKFLOW',
+                'Transaksi terkait pesanan hanya dapat diubah melalui workflow persetujuan.'
+            );
+        }
     }
 
     /**
@@ -194,7 +210,8 @@ class TransactionController extends Controller
      *     summary="Approve transaction by ASD",
      *     security={{"bearerAuth":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="Transaction approved and access granted")
+     *     @OA\Response(response=200, description="Transaction approved and access granted"),
+     *     @OA\Response(response=409, description="Order is in a refund state")
      * )
      */
     public function approve(Request $request, int $id)
@@ -205,9 +222,16 @@ class TransactionController extends Controller
                 return null;
             }
 
+            $order = $this->lockRelatedOrder($transaction);
+            if ($order && in_array($order->status, ['paid', 'refund_requested', 'refunded'], true)) {
+                throw new DomainConflictException(
+                    'ORDER_STATE_CONFLICT',
+                    'Transaksi pembayaran tidak dapat disetujui pada status order ini.'
+                );
+            }
+
             $transaction->update(['status' => 'completed']);
 
-            $order = $this->lockRelatedOrder($transaction);
             if ($order && $order->status !== 'paid') {
                 $this->confirmPaidOrder->handle($order, (string) $order->total);
                 $this->notifier->sendPaymentReceipt($order);
@@ -236,7 +260,8 @@ class TransactionController extends Controller
      *     summary="Reject transaction by ASD",
      *     security={{"bearerAuth":{}}},
      *     @OA\Parameter(name="id", in="path", required=true, @OA\Schema(type="integer")),
-     *     @OA\Response(response=200, description="Transaction rejected and refunded if applicable")
+     *     @OA\Response(response=200, description="Transaction rejected and refunded if applicable"),
+     *     @OA\Response(response=409, description="Order is already paid or in a refund state")
      * )
      */
     public function reject(Request $request, int $id)
@@ -253,12 +278,19 @@ class TransactionController extends Controller
             }
 
             $reason = $validated['reason'] ?? 'Ditolak oleh Admin Keuangan';
+            $order = $this->lockRelatedOrder($transaction);
+            if ($order && in_array($order->status, ['paid', 'refund_requested', 'refunded'], true)) {
+                throw new DomainConflictException(
+                    'ORDER_STATE_CONFLICT',
+                    'Transaksi tidak dapat ditolak setelah order lunas atau refund order diajukan.'
+                );
+            }
+
             $transaction->update([
                 'status' => 'cancelled',
                 'description' => $transaction->description . " (Ditolak: {$reason})",
             ]);
 
-            $order = $this->lockRelatedOrder($transaction);
             if ($order) {
                 $order->update(['status' => 'cancelled']);
                 if ($refundToWallet && (float) $transaction->amount > 0) {

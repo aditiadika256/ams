@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Branch;
+use App\Models\Order;
 use App\Models\PhysicalRoom;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
@@ -147,6 +148,30 @@ it('does not allow users without the superadmin role into global consolidation w
     Sanctum::actingAs($member);
 
     $this->getJson('/api/v1/admin/ams/consolidation')->assertForbidden();
+});
+
+it('returns the global monthly revenue trend on the configured database driver', function (): void {
+    $branch = Branch::create(['name' => 'Cabang Konsolidasi', 'code' => 'CK', 'is_active' => true]);
+    $student = User::factory()->create(['branch_id' => $branch->id]);
+    Order::withoutGlobalScopes()->create([
+        'branch_id' => $branch->id,
+        'user_id' => $student->id,
+        'status' => 'paid',
+        'total' => '2500.00',
+        'currency' => 'IDR',
+        'created_at' => now(),
+    ]);
+
+    $admin = User::factory()->create();
+    $admin->assignRole(Role::findByName('superadmin', 'web'));
+    $admin->assignRole(Role::findByName('superadmin', 'sanctum'));
+    Sanctum::actingAs($admin);
+
+    $this->getJson('/api/v1/admin/ams/consolidation')
+        ->assertOk()
+        ->assertJsonPath('data.monthly_trend.0.month', now()->format('Y-m'))
+        ->assertJsonPath('data.monthly_trend.0.revenue', 2500)
+        ->assertJsonPath('data.monthly_trend.0.orders_count', 1);
 });
 
 it('requires finance-specific permissions for withdrawal and transaction administration', function (): void {

@@ -107,6 +107,12 @@ export default function EnrollmentsView() {
   const [payAmount, setPayAmount] = useState<number>(0);
   const [isSubmittingPay, setIsSubmittingPay] = useState(false);
 
+  // Due-date reschedule modal
+  const [isDueDateModalOpen, setIsDueDateModalOpen] = useState(false);
+  const [dueDateDraft, setDueDateDraft] = useState('');
+  const [dueDateReason, setDueDateReason] = useState('');
+  const [isSubmittingDueDate, setIsSubmittingDueDate] = useState(false);
+
   // Quota Override Modal
   const [quotaModalItem, setQuotaModalItem] = useState<EnrollmentItem | null>(null);
   const [quotaDraft, setQuotaDraft] = useState<Record<number, number>>({});
@@ -301,6 +307,25 @@ export default function EnrollmentsView() {
     }
   };
 
+  const handleDueDateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedTracker) return;
+    setIsSubmittingDueDate(true);
+    try {
+      await apiService.installments.reschedule(selectedTracker.id, {
+        due_date: dueDateDraft,
+        reason: dueDateReason.trim(),
+      });
+      setIsDueDateModalOpen(false);
+      await fetchEnrollments();
+      alertActions.success('Jatuh tempo diperbarui', 'Tanggal termin dan riwayat perubahan telah disimpan.');
+    } catch (err) {
+      alertActions.error('Gagal mengubah jatuh tempo', getErrorMessage(err));
+    } finally {
+      setIsSubmittingDueDate(false);
+    }
+  };
+
   const getAccessStatusBadge = (status: string) => {
     switch (status) {
       case 'ACTIVE':
@@ -489,6 +514,20 @@ export default function EnrollmentsView() {
                     className="h-6 px-1.5 text-[10px] font-medium"
                   >
                     Bypass
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Ubah jatuh tempo ${tr.title}`}
+                    onClick={() => {
+                      setSelectedTracker(tr);
+                      setDueDateDraft(tr.due_date.slice(0, 10));
+                      setDueDateReason('Penyesuaian jatuh tempo oleh Administrator');
+                      setIsDueDateModalOpen(true);
+                    }}
+                    className="h-6 px-1.5 text-[10px] font-medium"
+                  >
+                    <CalendarPlus className="mr-1 size-3" />Jatuh tempo
                   </Button>
                 </>
               )}
@@ -932,6 +971,49 @@ export default function EnrollmentsView() {
               </Button>
               <Button type="submit" disabled={isSubmittingBypass}>
                 {isSubmittingBypass ? 'Memproses...' : 'Buka Akses Siswa'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal: Reschedule installment due date */}
+      <Dialog open={isDueDateModalOpen} onOpenChange={setIsDueDateModalOpen}>
+        <DialogContent className="max-w-md bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="text-base font-semibold">Ubah Jatuh Tempo Termin</DialogTitle>
+            <DialogDescription className="text-xs">
+              Perubahan hanya berlaku untuk termin ini; tanggal termin berikutnya tidak bergeser.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleDueDateSubmit} className="space-y-4 pt-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="installment-due-date">Tanggal jatuh tempo</Label>
+              <Input
+                id="installment-due-date"
+                type="date"
+                value={dueDateDraft}
+                onChange={(event) => setDueDateDraft(event.target.value)}
+                required
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="installment-due-date-reason">Alasan perubahan</Label>
+              <Input
+                id="installment-due-date-reason"
+                value={dueDateReason}
+                onChange={(event) => setDueDateReason(event.target.value)}
+                minLength={5}
+                maxLength={500}
+                required
+              />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => setIsDueDateModalOpen(false)}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={isSubmittingDueDate || dueDateReason.trim().length < 5}>
+                {isSubmittingDueDate ? 'Menyimpan...' : 'Simpan tanggal'}
               </Button>
             </DialogFooter>
           </form>

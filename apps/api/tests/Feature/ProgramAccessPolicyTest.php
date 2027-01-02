@@ -1,9 +1,11 @@
 <?php
 
 use App\Enums\AccessStatus;
+use App\Models\Branch;
 use App\Models\ComponentDefinition;
 use App\Models\Program;
 use App\Models\ProgramAccess;
+use App\Models\ProgramBatch;
 use App\Models\ProgramComponent;
 use App\Models\User;
 use App\Policies\ProgramAccessPolicy;
@@ -27,6 +29,7 @@ it('allows only the owner or a permitted administrator to view an access', funct
     $other = User::factory()->create();
     $admin = User::factory()->create();
     $admin->givePermissionTo(Permission::findOrCreate('program-access.view', 'web'));
+    $admin->assignRole('superadmin');
     $access = ProgramAccess::factory()->for($owner)->create();
     $policy = app(ProgramAccessPolicy::class);
 
@@ -36,8 +39,11 @@ it('allows only the owner or a permitted administrator to view an access', funct
 });
 
 it('maps sensitive lifecycle abilities to granular permissions', function () {
-    $admin = User::factory()->create();
-    $access = ProgramAccess::factory()->create();
+    $branch = Branch::create(['name' => 'Cabang Policy', 'code' => 'CPY', 'is_active' => true]);
+    $program = Program::factory()->create();
+    $batch = ProgramBatch::factory()->for($program)->create(['branch_id' => $branch->id]);
+    $admin = User::factory()->create(['branch_id' => $branch->id]);
+    $access = ProgramAccess::factory()->for($program)->for($batch, 'batch')->create();
     $policy = app(ProgramAccessPolicy::class);
 
     foreach ([
@@ -49,6 +55,32 @@ it('maps sensitive lifecycle abilities to granular permissions', function () {
         $admin->givePermissionTo(Permission::findOrCreate($permission, 'web'));
         expect($policy->{$ability}($admin, $access))->toBeTrue();
     }
+});
+
+it('limits enrollment administration to the batch branch while preserving owner access', function (): void {
+    $branchA = Branch::create(['name' => 'Cabang Enrollment A', 'code' => 'CEA', 'is_active' => true]);
+    $branchB = Branch::create(['name' => 'Cabang Enrollment B', 'code' => 'CEB', 'is_active' => true]);
+    $program = Program::factory()->create();
+    $batchA = ProgramBatch::factory()->for($program)->create(['branch_id' => $branchA->id]);
+    $batchB = ProgramBatch::factory()->for($program)->create(['branch_id' => $branchB->id]);
+    $owner = User::factory()->create(['branch_id' => $branchB->id]);
+    $operator = User::factory()->create(['branch_id' => $branchA->id]);
+    $operator->givePermissionTo(
+        Permission::findOrCreate('program-access.view', 'web'),
+        Permission::findOrCreate('program-access.suspend', 'web'),
+    );
+    $accessA = ProgramAccess::factory()->for($owner)->for($program)->for($batchA, 'batch')->create();
+    $accessB = ProgramAccess::factory()->for($owner)->for($program)->for($batchB, 'batch')->create();
+    $unbatchedAccess = ProgramAccess::factory()->for($owner)->for($program)->create();
+    $policy = app(ProgramAccessPolicy::class);
+
+    expect($policy->view($operator, $accessA))->toBeTrue()
+        ->and($policy->view($operator, $accessB))->toBeFalse()
+        ->and($policy->view($operator, $unbatchedAccess))->toBeFalse()
+        ->and($policy->suspend($operator, $accessA))->toBeTrue()
+        ->and($policy->suspend($operator, $accessB))->toBeFalse()
+        ->and($policy->suspend($operator, $unbatchedAccess))->toBeFalse()
+        ->and($policy->view($owner, $accessB))->toBeTrue();
 });
 
 it('requires ownership active period enabled component and valid parent access', function () {

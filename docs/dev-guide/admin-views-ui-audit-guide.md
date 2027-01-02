@@ -6,7 +6,7 @@ Dokumen panduan pengembang ini merangkum standardisasi antarmuka (UI), audit kon
 
 ## 1. Prinsip Utama Desain
 
-Sesuai dengan ketentuan arsitektur AMS ([standard-code.md](file:///d:/Project/Arkanin_v1/.agent/rules/standard-code.md)) dan standar UI/UX (`minimalist-ui` & `ui-ux-pro-max`):
+Sesuai dengan ketentuan arsitektur AMS ([standard-code.md](../../.agent/rules/standard-code.md)) dan standar UI/UX (`minimalist-ui` & `ui-ux-pro-max`):
 
 1. **Gaya Minimalist Editorial & Flat Surface**:
    - Seluruh kontainer, dialog modal, sidebar, dan kartu menggunakan permukaan datar solid (`bg-card`, `bg-background`, `bg-popover`) dengan border struktural `1px solid` (`border-border`).

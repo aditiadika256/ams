@@ -39,23 +39,25 @@ class MenuSeeder extends Seeder
         $this->createMenu('admin.sidebar.personal.user', 'User', 'Users', 'admin://view/users', 'admin', 'sidebar', $personal->id, 3, 'manage_users_global');
         $this->createMenu('admin.sidebar.personal.mentor', 'Mentor', 'GraduationCap', 'admin://view/mentors', 'admin', 'sidebar', $personal->id, 4, 'manage_mentors|manage_learning_content|manage_mentor_applications');
 
-        // --- 5. Admin: Landing Page ---
-        $landingPage = $this->createMenu('admin.sidebar.landing-page', 'Landing Page', 'Globe', 'admin://view/cms-pages', 'admin', 'sidebar', null, 3, 'manage_cms_content|manage_landing_layout|manage_global_settings');
-        $this->createMenu('admin.sidebar.landing-page.content', 'Content Page', 'FileText', 'admin://view/cms-pages', 'admin', 'sidebar', $landingPage->id, 1, 'manage_cms_content|manage_global_settings');
-        $this->createMenu('admin.sidebar.landing-page.layout', 'Layout Page', 'PanelsTopLeft', 'admin://view/landing-layout', 'admin', 'sidebar', $landingPage->id, 2, 'manage_landing_layout|manage_global_settings');
+        // --- 5. Admin: Material foundations ---
+        $materials = $this->createMenu('admin.sidebar.materials', 'Material Tool', 'FolderTree', 'admin://view/materials-learning-topics', 'admin', 'sidebar', null, 3, 'materials-topic.view|materials-classification.manage|materials-support.manage|materials-educational.manage|manage_learning_content');
+        $this->createMenu('admin.sidebar.materials.learning-topic', 'Learning Topic', 'Bookmark', 'admin://view/materials-learning-topics', 'admin', 'sidebar', $materials->id, 1, 'materials-topic.view|manage_learning_content');
+        $this->createMenu('admin.sidebar.materials.classification-support', 'Classification Support', 'Layers', 'admin://view/materials-classification-support', 'admin', 'sidebar', $materials->id, 2, 'materials-classification.manage|manage_learning_content');
+        $this->createMenu('admin.sidebar.materials.topic-support', 'Support for Learning Topic', 'LifeBuoy', 'admin://view/materials-topic-support', 'admin', 'sidebar', $materials->id, 3, 'materials-support.manage|manage_learning_content');
+        $this->createMenu('admin.sidebar.materials.educational', 'Educational', 'GraduationCap', 'admin://view/materials-educational', 'admin', 'sidebar', $materials->id, 4, 'materials-educational.manage|manage_learning_content');
 
-        // --- 6. Admin: Master Assessment ---
-        $assessment = $this->createMenu('admin.sidebar.assessment', 'Master Assessment', 'ClipboardCheck', 'admin://view/assessment-contexts', 'admin', 'sidebar', null, 4, 'assessment-context.view|assessment-question.view|manage_learning_content');
+        // --- 6. Admin: Assessment Tool ---
+        $assessment = $this->createMenu('admin.sidebar.assessment', 'Assessment Tool', 'ClipboardCheck', 'admin://view/assessment-contexts', 'admin', 'sidebar', null, 4, 'assessment-context.view|assessment-question.view|manage_learning_content');
         $this->createMenu('admin.sidebar.assessment.context', 'Context Bank', 'FileQuestion', 'admin://view/assessment-contexts', 'admin', 'sidebar', $assessment->id, 1, 'assessment-context.view|manage_learning_content');
         $this->createMenu('admin.sidebar.assessment.question', 'Question Bank', 'HelpCircle', 'admin://view/assessment-questions', 'admin', 'sidebar', $assessment->id, 2, 'assessment-question.view|manage_learning_content');
 
-        // --- 7. Admin: Schedule ---
-        $schedule = $this->createMenu('admin.sidebar.schedule', 'Schedule', 'Calendar', 'admin://view/schedule-available-time', 'admin', 'sidebar', null, 5, 'schedule-available-time.view|schedule-physical-room.view');
+        // --- 7. Admin: Schedule Tool ---
+        $schedule = $this->createMenu('admin.sidebar.schedule', 'Schedule Tool', 'Calendar', 'admin://view/schedule-available-time', 'admin', 'sidebar', null, 5, 'schedule-available-time.view|schedule-physical-room.view');
         $this->createMenu('admin.sidebar.schedule.available-time', 'Available Time', 'Clock', 'admin://view/schedule-available-time', 'admin', 'sidebar', $schedule->id, 1, 'schedule-available-time.view');
         $this->createMenu('admin.sidebar.schedule.physical-room', 'Physical Room', 'MapPin', 'admin://view/schedule-physical-room', 'admin', 'sidebar', $schedule->id, 2, 'schedule-physical-room.view|manage_branches');
 
-        // --- 8. Admin: Component ---
-        $component = $this->createMenu('admin.sidebar.component', 'Component', 'Blocks', 'admin://view/components', 'admin', 'sidebar', null, 6, 'component-definition.view');
+        // --- 8. Admin: Component Tool ---
+        $component = $this->createMenu('admin.sidebar.component', 'Component Tool', 'Blocks', 'admin://view/components', 'admin', 'sidebar', null, 6, 'component-definition.view');
         $this->createMenu('admin.sidebar.component.media-library', 'Media Library', 'Image', 'admin://view/media-library', 'admin', 'sidebar', $component->id, 1, 'media-asset.view|component-definition.view');
         $this->createMenu('admin.sidebar.component.assessment', 'Assessment Blueprint', 'FileCheck2', 'admin://view/component-assessments', 'admin', 'sidebar', $component->id, 2, 'assessment-blueprint.view|component-definition.view');
         $this->createMenu('admin.sidebar.component.certificate', 'Certificate', 'Award', 'admin://view/component-certificates', 'admin', 'sidebar', $component->id, 3, 'certificate-template.view|component-definition.view');
@@ -65,10 +67,11 @@ class MenuSeeder extends Seeder
         $this->createMenu('admin.sidebar.component.link', 'Link', 'ExternalLink', 'admin://view/component-links', 'admin', 'sidebar', $component->id, 7, 'component-link.manage|component-definition.view');
 
         // --- 9. Admin: Workspace ---
-        $workspace = $this->createMenu('admin.sidebar.workspace', 'Workspace', 'Briefcase', 'admin://view/programs', 'admin', 'sidebar', null, 7, 'program.view|program-tag.manage|enrollment.view');
-        $this->createMenu('admin.sidebar.workspace.tags', 'Tag', 'Tags', 'admin://view/tags', 'admin', 'sidebar', $workspace->id, 1, 'program-tag.manage');
-        $this->createMenu('admin.sidebar.workspace.programs', 'Program', 'BookOpen', 'admin://view/programs', 'admin', 'sidebar', $workspace->id, 2, 'program.view');
-        $this->createMenu('admin.sidebar.workspace.enrollment', 'Enrollment', 'UserCheck', 'admin://view/enrollments', 'admin', 'sidebar', $workspace->id, 3, 'enrollment.view|program.view');
+        $workspace = $this->createMenu('admin.sidebar.workspace', 'Workspace', 'Briefcase', 'admin://view/programs', 'admin', 'sidebar', null, 7, 'component-definition.view|program.view|program-tag.manage|enrollment.view');
+        $this->createMenu('admin.sidebar.workspace.component', 'Component', 'Blocks', 'admin://view/components', 'admin', 'sidebar', $workspace->id, 1, 'component-definition.view');
+        $this->createMenu('admin.sidebar.workspace.tags', 'Tag', 'Tags', 'admin://view/tags', 'admin', 'sidebar', $workspace->id, 2, 'program-tag.manage');
+        $this->createMenu('admin.sidebar.workspace.programs', 'Program', 'BookOpen', 'admin://view/programs', 'admin', 'sidebar', $workspace->id, 3, 'program.view');
+        $this->createMenu('admin.sidebar.workspace.enrollment', 'Enrollment', 'UserCheck', 'admin://view/enrollments', 'admin', 'sidebar', $workspace->id, 4, 'enrollment.view|program.view');
 
         // --- 10. Admin: Monitor ---
         $monitor = $this->createMenu('admin.sidebar.monitor', 'Monitor', 'Activity', 'admin://view/monitor-assessment-results', 'admin', 'sidebar', null, 8, 'monitor-proctoring.view|monitor-session.view|monitor-result.view|monitor-analysis.view|view_dashboard_learning');
@@ -79,21 +82,20 @@ class MenuSeeder extends Seeder
         $this->createMenu('admin.sidebar.monitor.certificate-validation', 'Certificate Validation', 'Award', 'admin://view/monitor-certificate-validation', 'admin', 'sidebar', $monitor->id, 5, 'certificate-validation.view|manage_global_settings');
         $this->createMenu('admin.sidebar.monitor.schedule-evaluation', 'Schedule Evaluation', 'Star', 'admin://view/monitor-schedule-evaluations', 'admin', 'sidebar', $monitor->id, 6, 'schedule-evaluation.view|manage_learning_content');
 
-        // --- 11. Admin: Materials ---
-        $materials = $this->createMenu('admin.sidebar.materials', 'Materials', 'FolderTree', 'admin://view/materials-learning-topics', 'admin', 'sidebar', null, 9, 'materials-topic.view|materials-classification.manage|materials-support.manage|materials-educational.manage|manage_learning_content');
-        $this->createMenu('admin.sidebar.materials.learning-topic', 'Learning Topic', 'Bookmark', 'admin://view/materials-learning-topics', 'admin', 'sidebar', $materials->id, 1, 'materials-topic.view|manage_learning_content');
-        $this->createMenu('admin.sidebar.materials.classification-support', 'Classification Support', 'Layers', 'admin://view/materials-classification-support', 'admin', 'sidebar', $materials->id, 2, 'materials-classification.manage|manage_learning_content');
-        $this->createMenu('admin.sidebar.materials.topic-support', 'Support for Learning Topic', 'LifeBuoy', 'admin://view/materials-topic-support', 'admin', 'sidebar', $materials->id, 3, 'materials-support.manage|manage_learning_content');
-        $this->createMenu('admin.sidebar.materials.educational', 'Educational', 'GraduationCap', 'admin://view/materials-educational', 'admin', 'sidebar', $materials->id, 4, 'materials-educational.manage|manage_learning_content');
-
-        // --- 12. Admin: Finance ---
-        $finance = $this->createMenu('admin.sidebar.finance', 'Finance', 'CircleDollarSign', 'admin://view/finance', 'admin', 'sidebar', null, 10, 'finance-voucher.view|finance-order.view|finance-invoice.view|finance-transaction.view|finance-withdrawal.view|finance-report.view|view_finance_analytics');
+        // --- 11. Admin: Finance ---
+        $finance = $this->createMenu('admin.sidebar.finance', 'Finance', 'CircleDollarSign', 'admin://view/finance', 'admin', 'sidebar', null, 9, 'finance-voucher.view|finance-order.view|finance-invoice.view|finance-transaction.view|finance-withdrawal.view|finance-report.view|view_finance_analytics|payment-accounts.manage');
         $this->createMenu('admin.sidebar.finance.voucher', 'Voucher', 'Ticket', 'admin://view/finance-vouchers', 'admin', 'sidebar', $finance->id, 1, 'finance-voucher.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.order', 'Order', 'ShoppingBag', 'admin://view/finance-orders', 'admin', 'sidebar', $finance->id, 2, 'finance-order.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.invoice', 'Invoice', 'Receipt', 'admin://view/finance-invoices', 'admin', 'sidebar', $finance->id, 3, 'finance-invoice.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.transaction', 'Transaction', 'ArrowLeftRight', 'admin://view/finance-transactions', 'admin', 'sidebar', $finance->id, 4, 'finance-transaction.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.holds', 'Hold Balances', 'CircleDollarSign', 'admin://view/finance-holds', 'admin', 'sidebar', $finance->id, 5, 'finance-withdrawal.view|view_finance_analytics');
         $this->createMenu('admin.sidebar.finance.report', 'Report', 'BarChart3', 'admin://view/finance-reports', 'admin', 'sidebar', $finance->id, 6, 'finance-report.view|view_finance_reports');
+        $this->createMenu('admin.sidebar.finance.payment-accounts', 'Rekening Pembayaran', 'Landmark', 'admin://view/checkout-payments', 'admin', 'sidebar', $finance->id, 7, 'payment-accounts.manage');
+
+        // --- 12. Admin: Landing Page ---
+        $landingPage = $this->createMenu('admin.sidebar.landing-page', 'Landing Page', 'Globe', 'admin://view/cms-pages', 'admin', 'sidebar', null, 10, 'manage_cms_content|manage_landing_layout|manage_global_settings');
+        $this->createMenu('admin.sidebar.landing-page.content', 'Content Page', 'FileText', 'admin://view/cms-pages', 'admin', 'sidebar', $landingPage->id, 1, 'manage_cms_content|manage_global_settings');
+        $this->createMenu('admin.sidebar.landing-page.layout', 'Layout Page', 'PanelsTopLeft', 'admin://view/landing-layout', 'admin', 'sidebar', $landingPage->id, 2, 'manage_landing_layout|manage_global_settings');
 
         // --- 13. Admin: Store ---
         $store = $this->createMenu('admin.sidebar.store', 'Store', 'ShoppingBag', 'admin://view/store-catalog', 'admin', 'sidebar', null, 11, 'store-catalog.view|store-points.view|store-points.manage|store-shipments.view|manage_global_settings');
@@ -152,7 +154,7 @@ class MenuSeeder extends Seeder
         );
 
         $menu = Menu::query()->where('seed_key', $seedKey)->firstOrFail();
-        (new \App\Observers\MenuObserver())->saved($menu);
+        (new \App\Observers\MenuObserver)->saved($menu);
 
         return $menu;
     }

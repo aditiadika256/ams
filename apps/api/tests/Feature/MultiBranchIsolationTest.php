@@ -1,8 +1,12 @@
 <?php
 
 use App\Models\Branch;
+use App\Models\Mentor;
+use App\Models\MentorSchedule;
 use App\Models\Order;
+use App\Models\ScheduledClassSession;
 use App\Models\User;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
@@ -121,4 +125,77 @@ it('limits branchless global access to central administrative roles', function (
 
     Sanctum::actingAs($director);
     expect(Order::query()->pluck('id'))->toContain($orderA->id, $orderB->id);
+});
+
+it('isolates mentor availability and scheduled classes by branch', function (): void {
+    $branchA = Branch::create(['name' => 'Cabang Jadwal A', 'code' => 'CJA', 'is_active' => true]);
+    $branchB = Branch::create(['name' => 'Cabang Jadwal B', 'code' => 'CJB', 'is_active' => true]);
+    $mentorUser = User::factory()->create(['branch_id' => $branchB->id]);
+    $mentor = Mentor::query()->create([
+        'user_id' => $mentorUser->id,
+        'specialization' => 'Matematika',
+        'is_active' => true,
+    ]);
+    $schedule = MentorSchedule::withoutGlobalScopes()->create([
+        'mentor_id' => $mentor->id,
+        'branch_id' => $branchB->id,
+        'title' => 'Slot Cabang B',
+        'start_time' => now()->addDay(),
+        'end_time' => now()->addDay()->addHour(),
+        'status' => 'scheduled',
+        'slot_status' => 'available',
+        'row_status' => 1,
+    ]);
+    $classSession = ScheduledClassSession::withoutGlobalScopes()->create([
+        'branch_id' => $branchB->id,
+        'mentor_id' => $mentorUser->id,
+        'title' => 'Kelas Cabang B',
+        'scheduled_start' => now()->addDay(),
+        'scheduled_end' => now()->addDay()->addHour(),
+        'status' => 'scheduled',
+        'row_status' => 1,
+    ]);
+
+    $branchOperator = User::factory()->create(['branch_id' => $branchA->id]);
+    Sanctum::actingAs($branchOperator);
+
+    expect(MentorSchedule::query()->pluck('id'))->not->toContain($schedule->id)
+        ->and(ScheduledClassSession::query()->pluck('id'))->not->toContain($classSession->id);
+});
+
+it('prevents branch operators from assigning schedule records to another branch', function (): void {
+    $branchA = Branch::create(['name' => 'Cabang Operator A', 'code' => 'COA', 'is_active' => true]);
+    $branchB = Branch::create(['name' => 'Cabang Operator B', 'code' => 'COB', 'is_active' => true]);
+    $mentorUser = User::factory()->create(['branch_id' => $branchA->id]);
+    $mentor = Mentor::query()->create([
+        'user_id' => $mentorUser->id,
+        'specialization' => 'Matematika',
+        'is_active' => true,
+    ]);
+    $schedule = MentorSchedule::withoutGlobalScopes()->create([
+        'mentor_id' => $mentor->id,
+        'branch_id' => $branchA->id,
+        'title' => 'Slot cabang A',
+        'start_time' => now()->addDay(),
+        'end_time' => now()->addDay()->addHour(),
+        'status' => 'scheduled',
+        'slot_status' => 'available',
+        'row_status' => 1,
+    ]);
+    $classSession = ScheduledClassSession::withoutGlobalScopes()->create([
+        'branch_id' => $branchA->id,
+        'mentor_id' => $mentorUser->id,
+        'title' => 'Kelas cabang A',
+        'scheduled_start' => now()->addDay(),
+        'scheduled_end' => now()->addDay()->addHour(),
+        'status' => 'scheduled',
+        'row_status' => 1,
+    ]);
+    $operator = User::factory()->create(['branch_id' => $branchA->id]);
+    Sanctum::actingAs($operator);
+
+    expect(fn () => $schedule->update(['branch_id' => $branchB->id]))
+        ->toThrow(AuthorizationException::class)
+        ->and(fn () => $classSession->update(['branch_id' => $branchB->id]))
+        ->toThrow(AuthorizationException::class);
 });

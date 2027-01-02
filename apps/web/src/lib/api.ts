@@ -1,5 +1,15 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig, AxiosResponse, AxiosRequestConfig } from 'axios';
-import { ApiResponse, User, RegisterData, UserProfile, PasswordChangeData, BranchItem, UpdateProfilePayload } from '../types/auth';
+import {
+  ApiResponse,
+  BranchChangeRequest,
+  BranchChangeRequestPayload,
+  User,
+  RegisterData,
+  UserProfile,
+  PasswordChangeData,
+  BranchItem,
+  UpdateProfilePayload,
+} from '../types/auth';
 import {
   ComponentDefinition,
   ComponentDefinitionPayload,
@@ -16,6 +26,8 @@ import {
   ProgramSession,
   ProgramSessionPayload,
   ProgramMutationPayload,
+  ProgramBatchMutationPayload,
+  ProgramInstallmentTerm,
   MentorOption,
   ProgramTag,
   ProgramWizardPayload,
@@ -54,6 +66,17 @@ type PaginatedApiResponse<T> = ApiResponse<T> & {
     total: number;
   };
 };
+
+export interface PaymentAccount {
+  id: number;
+  bank_name: string;
+  account_holder: string;
+  account_number: string;
+  is_active: boolean;
+  sort_order: number;
+}
+
+export type PaymentAccountPayload = Omit<PaymentAccount, 'id'>;
 
 // Create axios instance
 export const api: AxiosInstance = axios.create({
@@ -288,6 +311,22 @@ export const apiClient = {
     updateProfile: async (data: UpdateProfilePayload) => {
       const response = await api.put<ApiResponse<User>>('/auth/profile', data);
       return response.data;
+    },
+
+    branchChangeRequests: {
+      list: async () => {
+        const response = await api.get<PaginatedApiResponse<BranchChangeRequest[]>>(
+          '/auth/branch-change-requests'
+        );
+        return response.data;
+      },
+      create: async (payload: BranchChangeRequestPayload) => {
+        const response = await api.post<ApiResponse<BranchChangeRequest>>(
+          '/auth/branch-change-requests',
+          payload
+        );
+        return response.data;
+      },
     },
 
     changePassword: async (data: PasswordChangeData) => {
@@ -716,11 +755,27 @@ export const apiClient = {
       return response.data;
     },
 
-    saveAnswer: async (attemptId: number, questionId: number, answer?: any, flagged?: boolean) => {
-      const payload: Record<string, any> = { question_id: questionId };
-      if (answer !== undefined) payload.answer = answer;
-      if (flagged !== undefined) payload.flagged = flagged;
-      const response = await api.post<ApiResponse<null>>(`/exams/${attemptId}/answers`, payload);
+    saveAnswer: async (
+      attemptId: number,
+      questionId: number,
+      change: {
+        answer?: unknown;
+        flagged?: boolean;
+        expectedRevision: number;
+        idempotencyKey: string;
+      },
+    ) => {
+      const payload: Record<string, unknown> = {
+        question_id: questionId,
+        expected_revision: change.expectedRevision,
+        idempotency_key: change.idempotencyKey,
+      };
+      if (Object.prototype.hasOwnProperty.call(change, 'answer')) payload.answer = change.answer;
+      if (Object.prototype.hasOwnProperty.call(change, 'flagged')) payload.flagged = change.flagged;
+      const response = await api.post<ApiResponse<{ revision: number; idempotent: boolean }>>(
+        `/exams/${attemptId}/answers`,
+        payload,
+      );
       return response.data;
     },
 
@@ -1250,6 +1305,21 @@ export const apiClient = {
 
   // Admin endpoints
   admin: {
+    paymentAccounts: {
+      list: async () => {
+        const response = await api.get<ApiResponse<PaymentAccount[]>>('/admin/payment-accounts');
+        return response.data;
+      },
+      create: async (payload: Pick<PaymentAccountPayload, 'bank_name' | 'account_holder' | 'account_number'>
+        & Partial<Pick<PaymentAccountPayload, 'is_active' | 'sort_order'>>) => {
+        const response = await api.post<ApiResponse<PaymentAccount>>('/admin/payment-accounts', payload);
+        return response.data;
+      },
+      update: async (id: number, payload: Partial<PaymentAccountPayload>) => {
+        const response = await api.patch<ApiResponse<PaymentAccount>>(`/admin/payment-accounts/${id}`, payload);
+        return response.data;
+      },
+    },
     programs: {
       list: async (params?: Record<string, unknown>) => {
         const response = await deduplicatedGet<ApiResponse<PaginatedResponse<Program>>>(
@@ -1291,6 +1361,17 @@ export const apiClient = {
         const response = await api.put<ApiResponse<Program['components']>>(
           `/admin/programs/${id}/components`,
           { components, reason },
+        );
+        return response.data;
+      },
+      syncInstallments: async (
+        id: number,
+        installments: ProgramWizardPayload['installments'],
+        reason: string,
+      ) => {
+        const response = await api.put<ApiResponse<{ installments: ProgramInstallmentTerm[] }>>(
+          `/admin/programs/${id}/installments`,
+          { installments, reason },
         );
         return response.data;
       },
@@ -1367,14 +1448,14 @@ export const apiClient = {
           );
           return response.data;
         },
-          create: async (programId: number, payload: ProgramWizardPayload['batches'][number]) => {
+          create: async (programId: number, payload: ProgramBatchMutationPayload) => {
           const response = await api.post<ApiResponse<ProgramBatch>>(
             `/admin/programs/${programId}/batches`,
             payload,
           );
             return response.data;
           },
-          update: async (programId: number, batchId: number, payload: ProgramWizardPayload['batches'][number]) => {
+          update: async (programId: number, batchId: number, payload: ProgramBatchMutationPayload) => {
             const response = await api.put<ApiResponse<ProgramBatch>>(
               `/admin/programs/${programId}/batches/${batchId}`,
               payload,
@@ -1727,6 +1808,29 @@ export const apiClient = {
       },
       remove: async (id: number) => {
         const response = await api.delete<ApiResponse<any>>(`/admin/users/${id}`);
+        return response.data;
+      },
+    },
+    branchChangeRequests: {
+      list: async (status: 'all' | 'pending' | 'approved' | 'rejected' = 'pending') => {
+        const response = await api.get<PaginatedApiResponse<BranchChangeRequest[]>>(
+          '/admin/branch-change-requests',
+          { params: { status } }
+        );
+        return response.data;
+      },
+      approve: async (id: number, decision_note?: string) => {
+        const response = await api.post<ApiResponse<BranchChangeRequest>>(
+          `/admin/branch-change-requests/${id}/approve`,
+          { decision_note }
+        );
+        return response.data;
+      },
+      reject: async (id: number, decision_note?: string) => {
+        const response = await api.post<ApiResponse<BranchChangeRequest>>(
+          `/admin/branch-change-requests/${id}/reject`,
+          { decision_note }
+        );
         return response.data;
       },
     },
@@ -2290,9 +2394,11 @@ export const apiClient = {
     },
     checkout: async (data: {
       items: Array<{ product_id: number; quantity: number }>;
-      payment_method: 'points' | 'cash' | 'mixed' | 'manual' | 'duitku';
+      payment_method: 'points' | 'cash';
+      payment_provider?: 'manual_transfer' | 'cash_at_counter' | 'duitku' | 'midtrans';
       payment_channel?: string;
-      shipping_method?: string;
+      payment_account_id?: number;
+      shipping_method: string;
       shipping_name: string;
       shipping_phone: string;
       shipping_address: string;
@@ -2331,17 +2437,28 @@ export const apiClient = {
   checkout: {
     getConfig: async (scope: 'program' | 'store' | 'all' = 'all') => {
       const response = await api.get<ApiResponse<{
-        payment_gateway: { manual_enabled: boolean; duitku_enabled: boolean; duitku_mode: string };
+        payment_gateway: {
+          manual_enabled: boolean;
+          duitku_enabled: boolean;
+          duitku_mode: string;
+          midtrans_enabled: boolean;
+        };
         payment_methods: Array<{
           code: string;
           name: string;
-          group: 'manual' | 'duitku';
-          provider: string;
+          group: 'manual' | 'duitku' | 'midtrans';
+          provider: 'manual_transfer' | 'cash_at_counter' | 'duitku' | 'midtrans';
           category: string;
           description: string;
           fee: number;
           enabled: boolean;
           sort_order: number;
+        }>;
+        payment_accounts: Array<{
+          id: number;
+          bank_name: string;
+          account_holder: string;
+          account_number: string;
         }>;
         public_promo_vouchers: Array<{
           id: number;
@@ -2644,6 +2761,13 @@ export const apiClient = {
     },
 
     // Component Tools: Forum (WA Group Link Queue)
+    getForumOptions: async () => {
+      const response = await api.get<ApiResponse<{
+        programs: Array<{ id: number; name: string }>;
+        students: Array<{ id: number; name: string; email: string }>;
+      }>>('/admin/component-forum-options');
+      return response.data;
+    },
     getForums: async (params?: { search?: string; status?: string; program_id?: number | string }) => {
       const response = await api.get<ApiResponse<any[]> & { meta?: { summary?: any } }>('/admin/component-forums', { params });
       return response.data;
@@ -2652,7 +2776,7 @@ export const apiClient = {
       const response = await api.post<ApiResponse<any>>('/admin/component-forums', data);
       return response.data;
     },
-    updateForum: async (id: number, data: { title?: string; whatsapp_group_link?: string; notify_student?: boolean }) => {
+    updateForum: async (id: number, data: { title?: string; whatsapp_group_link?: string }) => {
       const response = await api.put<ApiResponse<any>>(`/admin/component-forums/${id}`, data);
       return response.data;
     },
@@ -2760,6 +2884,13 @@ export const apiClient = {
     },
     markPaid: async (trackerId: number, data?: { amount_paid?: number }) => {
       const response = await api.post<ApiResponse<any>>(`/admin/enrollments/installments/${trackerId}/mark-paid`, data);
+      return response.data;
+    },
+    reschedule: async (trackerId: number, data: { due_date: string; reason: string }) => {
+      const response = await api.patch<ApiResponse<any>>(
+        `/admin/enrollments/installments/${trackerId}/due-date`,
+        data,
+      );
       return response.data;
     },
     updateQuotas: async (accessId: number, quotas: Array<{ tracker_id: number; session_quota_unlock: number }>) => {

@@ -13,6 +13,7 @@ class Mentor extends Model
 
     protected $fillable = [
         'user_id',
+        'branch_id',
         'specialization',
         'bio',
         'experience_years',
@@ -29,6 +30,11 @@ class Mentor extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function schedules(): HasMany

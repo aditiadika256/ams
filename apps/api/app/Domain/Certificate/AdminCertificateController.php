@@ -8,7 +8,6 @@ use App\Models\ProgramAccess;
 use App\Models\ProgramCertificate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -44,11 +43,11 @@ class AdminCertificateController extends Controller
         }
 
         if ($request->filled('search')) {
-            $like = '%' . mb_strtolower(trim((string) $request->query('search'))) . '%';
+            $like = '%'.mb_strtolower(trim((string) $request->query('search'))).'%';
             $query->where(function ($q) use ($like) {
                 $q->whereRaw('LOWER(name) LIKE ?', [$like])
-                  ->orWhereRaw('LOWER(serial_prefix) LIKE ?', [$like])
-                  ->orWhereRaw('LOWER(signer_name) LIKE ?', [$like]);
+                    ->orWhereRaw('LOWER(serial_prefix) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(signer_name) LIKE ?', [$like]);
             });
         }
 
@@ -227,13 +226,13 @@ class AdminCertificateController extends Controller
         }
 
         if ($request->filled('search')) {
-            $like = '%' . mb_strtolower(trim((string) $request->query('search'))) . '%';
+            $like = '%'.mb_strtolower(trim((string) $request->query('search'))).'%';
             $query->where(function ($q) use ($like) {
                 $q->whereRaw('LOWER(certificate_number) LIKE ?', [$like])
-                  ->orWhereHas('programAccess.user', function ($uq) use ($like) {
-                      $uq->whereRaw('LOWER(name) LIKE ?', [$like])
-                         ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
-                  });
+                    ->orWhereHas('programAccess.user', function ($uq) use ($like) {
+                        $uq->whereRaw('LOWER(name) LIKE ?', [$like])
+                            ->orWhereRaw('LOWER(email) LIKE ?', [$like]);
+                    });
             });
         }
 
@@ -286,11 +285,18 @@ class AdminCertificateController extends Controller
         $access = ProgramAccess::with(['user', 'program', 'batch'])
             ->findOrFail($validated['program_access_id']);
 
+        if (! $access->installmentsFullyPaid()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Seluruh termin cicilan harus berstatus paid sebelum sertifikat diterbitkan.',
+            ], 422);
+        }
+
         $existing = ProgramCertificate::where('program_access_id', $access->id)->first();
         if ($existing) {
             return response()->json([
                 'success' => false,
-                'message' => 'Akses program ini sudah memiliki sertifikat (' . $existing->certificate_number . '). Gunakan tombol Setujui / Restore jika ingin mengaktifkan.',
+                'message' => 'Akses program ini sudah memiliki sertifikat ('.$existing->certificate_number.'). Gunakan tombol Setujui / Restore jika ingin mengaktifkan.',
             ], 422);
         }
 
@@ -343,7 +349,14 @@ class AdminCertificateController extends Controller
     )]
     public function approveCertificate(Request $request, int $id): JsonResponse
     {
-        $certificate = ProgramCertificate::findOrFail($id);
+        $certificate = ProgramCertificate::with('programAccess.installmentTrackers')->findOrFail($id);
+
+        if (! $certificate->programAccess?->installmentsFullyPaid()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Seluruh termin cicilan harus berstatus paid sebelum sertifikat disetujui.',
+            ], 422);
+        }
 
         if ($certificate->revoked_at !== null) {
             return response()->json([
@@ -403,7 +416,15 @@ class AdminCertificateController extends Controller
     )]
     public function restoreCertificate(Request $request, int $id): JsonResponse
     {
-        $certificate = ProgramCertificate::findOrFail($id);
+        $certificate = ProgramCertificate::with('programAccess.installmentTrackers')->findOrFail($id);
+
+        if (! $certificate->programAccess?->installmentsFullyPaid()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Seluruh termin cicilan harus berstatus paid sebelum sertifikat dipulihkan.',
+            ], 422);
+        }
+
         $certificate->update([
             'approval_status' => 'approved',
             'revoked_at' => null,

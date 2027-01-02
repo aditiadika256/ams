@@ -15,6 +15,7 @@ interface ExamState {
   setMeta: (meta: ExamMeta | null) => void;
   setCurrentQuestionIndex: (index: number) => void;
   setAnswer: (questionAnswerId: number, answer: any) => void;
+  setQuestionRevision: (questionId: number, revision: number) => void;
   toggleFlag: (questionAnswerId: number) => void;
   setTimeLeft: (time: number) => void;
   decrementTime: () => void;
@@ -44,6 +45,13 @@ export const useExamStore = create<ExamState>()(
         set((state) => ({
           questions: state.questions.map((q) =>
             q.id === id ? { ...q, user_answer: answer } : q
+          ),
+        })),
+
+      setQuestionRevision: (questionId, revision) =>
+        set((state) => ({
+          questions: state.questions.map((q) =>
+            q.question_id === questionId ? { ...q, revision } : q
           ),
         })),
 

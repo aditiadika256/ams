@@ -150,23 +150,21 @@ export function UserForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const effectiveBranchId = scopedBranchId
-      ? scopedBranchId
-      : branchId === 'none'
-        ? null
-        : Number(branchId);
-
     const payload: any = {
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim(),
       role,
-      branch_id: effectiveBranchId,
       status,
       is_verified: isVerified,
     };
 
     if (!isEdit) {
+      payload.branch_id = scopedBranchId
+        ? scopedBranchId
+        : branchId === 'none'
+          ? null
+          : Number(branchId);
       payload.use_default_password = useDefaultPassword;
       payload.password = useDefaultPassword ? '12345678' : password;
     } else if (useDefaultPassword) {
@@ -337,9 +335,18 @@ export function UserForm({
 
         <div className="space-y-1.5">
           <Label htmlFor="user-branch" className="text-xs font-medium sm:text-sm">
-            Cabang / Branch
+            Cabang Akun / Account Branch
           </Label>
-          {scopedBranchId ? (
+          {isEdit ? (
+            <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 text-sm text-foreground sm:h-10 sm:rounded-lg">
+              <Lock className="size-3.5 shrink-0 text-muted-foreground" />
+              <span className="truncate font-medium">
+                {initialData?.branch?.name ||
+                  branches.find((branch) => branch.id === initialData?.branch_id)?.name ||
+                  (initialData?.branch_id ? `Cabang #${initialData.branch_id}` : 'Tidak ada cabang')}
+              </span>
+            </div>
+          ) : scopedBranchId ? (
             <div className="flex h-11 items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 text-sm text-foreground sm:h-10 sm:rounded-lg">
               <Lock className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate font-medium">

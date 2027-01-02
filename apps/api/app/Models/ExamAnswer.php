@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Traits\UserStamps;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use App\Traits\UserStamps;
 
 class ExamAnswer extends Model
 {
@@ -15,6 +15,9 @@ class ExamAnswer extends Model
         'attempt_id',
         'question_id',
         'answer',
+        'flagged',
+        'sync_revision',
+        'last_sync_key',
         'is_correct',
         'score',
         'created_by',
@@ -23,6 +26,8 @@ class ExamAnswer extends Model
 
     protected $casts = [
         'answer' => 'array',
+        'flagged' => 'boolean',
+        'sync_revision' => 'integer',
         'is_correct' => 'boolean',
         'score' => 'decimal:2',
     ];

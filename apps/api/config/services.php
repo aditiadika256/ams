@@ -45,4 +45,45 @@ return [
         'webhook_secret' => env('PAYMENT_WEBHOOK_SECRET'),
     ],
 
+    'duitku' => [
+        'enabled' => env('DUITKU_ENABLED', false),
+        'merchant_code' => env('DUITKU_MERCHANT_CODE'),
+        'api_key' => env('DUITKU_API_KEY'),
+        'environment' => env('DUITKU_ENVIRONMENT', 'sandbox'),
+        'callback_url' => env('DUITKU_CALLBACK_URL'),
+        'return_url' => env('DUITKU_RETURN_URL'),
+        'payment_methods' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', env('DUITKU_PAYMENT_METHODS', '')),
+        ))),
+    ],
+
+    'midtrans' => [
+        'enabled' => env('MIDTRANS_ENABLED', false),
+        'server_key' => env('MIDTRANS_SERVER_KEY'),
+        'environment' => env('MIDTRANS_ENVIRONMENT', 'sandbox'),
+        'callback_url' => env('MIDTRANS_CALLBACK_URL'),
+        'return_url' => env('MIDTRANS_RETURN_URL'),
+    ],
+
+    'store' => [
+        'shipping_options' => [
+            'regular' => [
+                'name' => 'Reguler',
+                'eta' => '3–5 hari kerja',
+                'cost' => (int) env('STORE_SHIPPING_REGULAR_COST', 15000),
+            ],
+            'express' => [
+                'name' => 'Express',
+                'eta' => '1–2 hari kerja',
+                'cost' => (int) env('STORE_SHIPPING_EXPRESS_COST', 30000),
+            ],
+            'pickup_branch' => [
+                'name' => 'Ambil di Kantor/Cabang',
+                'eta' => 'Siap diambil setelah dikonfirmasi',
+                'cost' => 0,
+            ],
+        ],
+    ],
+
 ];

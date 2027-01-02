@@ -19,9 +19,11 @@ class WorkspaceMediaController extends Controller
      *     summary="Streaming atau unduh berkas media siswa",
      *     description="Menyajikan berkas media privat program (PDF, Video, Dokumen) dengan opsi inline streaming untuk View Page atau attachment untuk download",
      *     tags={"Workspace"},
+     *
      *     @OA\Parameter(name="programAccess", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Parameter(name="mediaAsset", in="path", required=true, @OA\Schema(type="integer")),
      *     @OA\Parameter(name="inline", in="query", required=false, @OA\Schema(type="boolean"), description="Set 1/true untuk pratinjau inline viewer di browser tanpa dialog unduh"),
+     *
      *     @OA\Response(response=200, description="Berkas media disajikan (streamed/download)"),
      *     @OA\Response(response=403, description="Akses ditolak"),
      *     @OA\Response(response=404, description="Berkas atau akses tidak ditemukan")
@@ -61,7 +63,12 @@ class WorkspaceMediaController extends Controller
                 ->where('is_published', true))
             ->exists();
         $hasContentAccess = $content !== null
-            && $componentGate->allowsRead($user, $access, $content->programComponent->definition->code);
+            && $componentGate->allowsRead(
+                $user,
+                $access,
+                $content->programComponent->definition->code,
+                $content->program_component_id,
+            );
         $hasMaterialAccess = $lessonExists && $componentGate->allowsRead($user, $access, 'material');
 
         if (! $hasContentAccess && ! $hasMaterialAccess) {

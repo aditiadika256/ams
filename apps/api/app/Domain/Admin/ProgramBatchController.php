@@ -21,6 +21,7 @@ class ProgramBatchController extends Controller
     {
         $this->authorizeRequest($request);
         $batches = $program->batches()
+            ->with('installmentOverrides')
             ->orderByDesc('starts_at')
             ->orderBy('id')
             ->get();
@@ -44,7 +45,7 @@ class ProgramBatchController extends Controller
         $this->assertScoped($program, $batch);
 
         return $this->successResponse(
-            new ProgramBatchResource($batch->load('sessions')),
+            new ProgramBatchResource($batch->load(['sessions', 'installmentOverrides'])),
             'Batch retrieved successfully',
         );
     }

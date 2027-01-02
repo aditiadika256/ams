@@ -442,7 +442,7 @@ class WorkspaceBookingService
                 || ($tracker->status === 'pending' && $tracker->due_date?->isPast())
         );
         $allPaid = $trackers->isNotEmpty()
-            && $trackers->every(fn (EnrollmentInstallmentTracker $tracker): bool => in_array($tracker->status, ['paid', 'bypassed'], true));
+            && $trackers->every(fn (EnrollmentInstallmentTracker $tracker): bool => $tracker->status === 'paid');
         $paymentStatus = $trackers->isEmpty()
             ? 'REGULAR_ACCESS'
             : ($hasOverdue ? 'OVERDUE_LOCKED' : ($allPaid ? 'FULL_PAID' : 'PARTIAL_ACTIVE'));
@@ -465,9 +465,9 @@ class WorkspaceBookingService
             'remaining_unlocked' => max(0, (int) $unlockedSessions - $used - $reserved),
             'trackers' => $trackers->map(fn (EnrollmentInstallmentTracker $tracker): array => [
                 'id' => $tracker->id,
-                'term_number' => $tracker->installment?->term_number,
-                'title' => $tracker->installment?->title ?? 'Termin '.$tracker->installment?->term_number,
-                'amount' => (float) ($tracker->installment?->amount ?? 0),
+                'term_number' => $tracker->term_number_snapshot ?? $tracker->installment?->term_number,
+                'title' => $tracker->title_snapshot ?? $tracker->installment?->title ?? 'Termin '.($tracker->term_number_snapshot ?? $tracker->installment?->term_number),
+                'amount' => (float) ($tracker->amount_due ?? $tracker->installment?->amount ?? 0),
                 'amount_paid' => (float) $tracker->amount_paid,
                 'due_date' => $tracker->due_date?->toIso8601String(),
                 'paid_at' => $tracker->paid_at?->toIso8601String(),

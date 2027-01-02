@@ -32,6 +32,13 @@ test('full frontend reference routes and source-only admin views exist in target
   await Promise.all(targetFiles.map((file) => assert.doesNotReject(readFile(file, 'utf8'))));
 });
 
+test('Store Points menu resolves to its existing admin view', async () => {
+  const layout = await readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8');
+
+  assert.match(layout, /const StorePointsView = lazyView\(\(\) => import\('\.\.\/views\/StorePoints\/view'\)\);/);
+  assert.match(layout, /'store-points': StorePointsView,/);
+});
+
 test('checkout preserves the selected program batch through order creation', async () => {
   const [redirect, checkout] = await Promise.all([
     readFile('src/app/checkout/page.tsx', 'utf8'),
@@ -44,19 +51,92 @@ test('checkout preserves the selected program batch through order creation', asy
   assert.match(checkout, /batch_id:\s*selectedBatchId/);
 });
 
+test('Program checkout sends the selected transfer account and follows provider redirects', async () => {
+  const [checkout, orderDetail, types, api] = await Promise.all([
+    readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8'),
+    readFile('src/app/orders/[id]/page.tsx', 'utf8'),
+    readFile('src/types/sales.ts', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(checkout, /payment_account_id:/);
+  assert.match(checkout, /program-payment-account/);
+  assert.match(checkout, /window\.location\.assign\(order\.payment_url\)/);
+  assert.match(orderDetail, /currentOrder\.payment_account_snapshot/);
+  assert.match(orderDetail, /currentOrder\.payment_url/);
+  assert.match(types, /payment_account_snapshot/);
+  assert.match(api, /payment_accounts: Array/);
+});
+
+test('order filters count Program payment reversals separately for reconciliation', async () => {
+  const ordersPage = await readFile('src/app/orders/page.tsx', 'utf8');
+  const programCounts = ordersPage.match(/const counts: Record<ProgramStatusFilter, number> = \{([\s\S]*?)\n    \};/);
+
+  assert.ok(programCounts, 'Program status counts should be defined');
+  assert.match(programCounts[1], /payment_reversed:\s*0/);
+});
+
+test('Store checkout separates product tender from shipping payment and exposes saved instructions', async () => {
+  const [checkout, orderDetail, api] = await Promise.all([
+    readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8'),
+    readFile('src/app/store/orders/[id]/page.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(checkout, /payment_method:\s*usePointsForStore\s*\?\s*'points'\s*:\s*'cash'/);
+  assert.match(checkout, /payment_provider:/);
+  assert.match(checkout, /payment_account_id:/);
+  assert.match(checkout, /shipping_method:\s*selectedShippingCode/);
+  assert.match(checkout, /const shippingCost = isStoreMode \?/);
+  assert.match(checkout, /method\.provider !== 'cash_at_counter'/);
+  assert.match(checkout, /window\.location\.assign\(order\.payment_url\)/);
+  assert.match(orderDetail, /payment_status/);
+  assert.match(orderDetail, /payment_account_snapshot/);
+  assert.match(orderDetail, /shipping_cost/);
+  assert.match(api, /payment_provider\?:\s*'manual_transfer'\s*\|\s*'cash_at_counter'/);
+});
+
 test('checkout prices and displays the selected batch consistently', async () => {
   const checkout = await readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8');
 
   assert.match(checkout, /price_override/);
   assert.match(
     checkout,
-    /const subtotal = useMemo\([\s\S]*?getProgramPrice\(p,\s*programIdParam,\s*selectedBatchId\)/,
+    /const subtotal = useMemo\([\s\S]*?programDueNow\(program\)/,
   );
-  assert.match(checkout, /formatRupiah\(currentProgramPrice\)/);
+  assert.match(checkout, /formatRupiah\(programDueNow\(currentProgram\)\)/);
   assert.match(
     checkout,
-    /formatRupiah\(getProgramPrice\(p,\s*programIdParam,\s*selectedBatchId\)\)/,
+    /formatRupiah\(programDueNow\(p\)\)/,
   );
+});
+
+test('Program installment plans, Batch overrides and payment modes reach their APIs', async () => {
+  const [form, programView, batches, checkout, api] = await Promise.all([
+    readFile('src/components/admin/views/Programs/form.tsx', 'utf8'),
+    readFile('src/components/admin/views/Programs/view.tsx', 'utf8'),
+    readFile('src/components/admin/views/Programs/ProgramBatchesStep.tsx', 'utf8'),
+    readFile('src/components/checkout/StepCheckoutFlow.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(form, /installments:\s*state\.installments\.map/);
+  assert.match(programView, /syncInstallments/);
+  assert.match(programView, /program_installment_id/);
+  assert.match(batches, /installment_overrides/);
+  assert.match(checkout, /payment_mode:/);
+  assert.match(api, /\/admin\/programs\/\$\{id\}\/installments/);
+});
+
+test('Enrollment finance exposes audited installment due-date rescheduling', async () => {
+  const [view, api] = await Promise.all([
+    readFile('src/components/admin/views/Enrollments/view.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+  ]);
+
+  assert.match(view, /handleDueDateSubmit/);
+  assert.match(view, /dueDateReason\.trim\(\)/);
+  assert.match(api, /\/admin\/enrollments\/installments\/\$\{trackerId\}\/due-date/);
 });
 
 test('withdrawal channel loading reports API failures', async () => {
@@ -82,6 +162,63 @@ test('admin withdrawal details use a finance-authorized API contract', async () 
   assert.match(api, /\/admin\/mentors\/\$\{mentorId\}\/withdrawal-channels/);
 });
 
+test('Store Points navigation allows roles authorized to view the policy API', async () => {
+  const [layout, apiRoutes] = await Promise.all([
+    readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8'),
+    readFile('../api/routes/api.php', 'utf8'),
+  ]);
+
+  assert.match(
+    layout,
+    /'store-points': \['store-points\.view', 'store-points\.manage', 'manage_global_settings'\]/,
+  );
+  assert.match(
+    apiRoutes,
+    /Route::get\('point-policy'[\s\S]*?permission:store-points\.view\|store-points\.manage\|manage_global_settings/,
+  );
+});
+
+test('database manager exposes only implemented actions and treats API failure as failure', async () => {
+  const [view, controller] = await Promise.all([
+    readFile('src/components/admin/views/DatabaseManager/view.tsx', 'utf8'),
+    readFile('../api/app/Domain/System/DatabaseManagerController.php', 'utf8'),
+  ]);
+
+  assert.doesNotMatch(
+    view,
+    /handleAction\('(reindex_transactions|vacuum_analyze|backup_snapshot)'/,
+  );
+  assert.match(view, /if \(!res\?\.success\)/);
+  assert.match(controller, /'action' => 'required\|string\|in:clear_cache'/);
+  assert.match(controller, /\$succeeded = \$status === 'success'/);
+  assert.match(controller, /\$succeeded \? 200 : 500/);
+});
+
+test('database manager reports the configured engine without claiming a fixed cloud provider', async () => {
+  const [view, controller] = await Promise.all([
+    readFile('src/components/admin/views/DatabaseManager/view.tsx', 'utf8'),
+    readFile('../api/app/Domain/System/DatabaseManagerController.php', 'utf8'),
+  ]);
+
+  assert.match(controller, /config\('database\.default'\)/);
+  assert.match(controller, /'engine' => \$engine/);
+  assert.match(view, />\s*\{engine\}\s*<\/Badge>/);
+  assert.doesNotMatch(`${view}\n${controller}`, /PostgreSQL Cloud Aiven|PostgreSQL Cloud/);
+});
+
+test('shared checkout payment accounts are permission-gated and use the admin API', async () => {
+  const [layout, api, view] = await Promise.all([
+    readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+    readFile('src/components/admin/views/CheckoutPayments/view.tsx', 'utf8'),
+  ]);
+
+  assert.match(layout, /'checkout-payments': CheckoutPaymentsView/);
+  assert.match(layout, /'checkout-payments': \['payment-accounts\.manage'\]/);
+  assert.match(api, /\/admin\/payment-accounts/);
+  assert.match(view, /apiClient\.admin\.paymentAccounts\.(list|create|update)/);
+});
+
 test('frontend uses only the modular Program contract', async () => {
   const sources = await Promise.all(files.map((file) => readFile(file, 'utf8')));
   const contract = sources.join('\n');
@@ -105,7 +242,7 @@ test('public landing shell supports reference layout without unsafe external con
     readFile('src/components/landing/CustomCodeSection.tsx', 'utf8').catch(() => ''),
   ]);
 
-  assert.match(page, /DEFAULT_SECTIONS/);
+  assert.match(page, /DEFAULT_LANDING_SECTIONS/);
   assert.match(page, /SmartActionLink/);
   assert.match(layout, /AnnouncementBar/);
   assert.match(layout, /PopupOrchestrator/);
@@ -117,6 +254,43 @@ test('public landing shell supports reference layout without unsafe external con
   assert.match(safeHtml, /javascript:/i);
   assert.match(customCode, /sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"/);
   assert.doesNotMatch(customCode, /sandbox="[^"]*allow-same-origin/);
+});
+
+test('Landing Layout hydrates the direct API payload and shares homepage defaults', async () => {
+  const [adminLayout, homepage, templates] = await Promise.all([
+    readFile('src/components/admin/views/LandingLayout/view.tsx', 'utf8'),
+    readFile('src/app/page.tsx', 'utf8'),
+    readFile('src/lib/landing-layout.ts', 'utf8').catch(() => ''),
+  ]);
+
+  assert.ok(/const payload = res\?\.data;\s*applyServerLayout\(payload\);/.test(adminLayout));
+  assert.ok(!/applyServerLayout\(payload\?\.layout\)/.test(adminLayout));
+  assert.ok(/DEFAULT_LANDING_SECTIONS/.test(adminLayout));
+  assert.ok(/DEFAULT_LANDING_SECTIONS/.test(homepage));
+  assert.ok(/export const DEFAULT_LANDING_SECTIONS/.test(templates));
+});
+
+test('Landing Layout editor gate accepts its dedicated permission', async () => {
+  const adminLayout = await readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8');
+
+  assert.match(adminLayout, /'landing-layout': \[[^\]]*'manage_landing_layout'[^\]]*\]/);
+});
+
+test('Landing Layout editor and homepage support configurable hero, banner and column blocks', async () => {
+  const [adminLayout, homepage, templates] = await Promise.all([
+    readFile('src/components/admin/views/LandingLayout/view.tsx', 'utf8'),
+    readFile('src/app/page.tsx', 'utf8'),
+    readFile('src/lib/landing-layout.ts', 'utf8').catch(() => ''),
+  ]);
+
+  assert.ok(/'content_columns'/.test(templates));
+  assert.ok(/'banner'/.test(templates));
+  assert.ok(/Hero Template/.test(adminLayout));
+  assert.ok(/Otomatis Terbaru/.test(adminLayout));
+  assert.ok(/Otomatis Terfilter/.test(adminLayout));
+  assert.ok(/Pilihan Manual/.test(adminLayout));
+  assert.ok(/section\.type === 'banner'/.test(homepage));
+  assert.ok(/section\.type === 'content_columns'/.test(homepage));
 });
 
 test('exam session uses server metadata and reference interaction shell', async () => {
@@ -151,6 +325,30 @@ test('exam session includes offline answer queue and service worker registration
   assert.match(layout, /ServiceWorkerRegistrar|serviceWorker/);
   assert.match(worker, /ams-static-v1|CACHE_NAME/);
   assert.match(offlineStore, /indexedDB|openDB|idb/i);
+});
+
+test('offline resume restores a user-scoped attempt and syncs with revisions', async () => {
+  const [session, offlineStore, api, worker, auth] = await Promise.all([
+    readFile('src/app/exams/session/[attemptId]/page.tsx', 'utf8'),
+    readFile('src/lib/exam-offline.ts', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+    readFile('public/sw.js', 'utf8'),
+    readFile('src/store/useAuthStore.ts', 'utf8'),
+  ]);
+
+  assert.match(offlineStore, /attemptSnapshots/);
+  assert.match(offlineStore, /ownerAttempt/);
+  assert.match(session, /loadExamAttemptSnapshot/);
+  assert.match(session, /getPendingExamAnswerCount/);
+  assert.match(api, /expected_revision/);
+  assert.match(api, /idempotency_key/);
+  assert.match(worker, /url\.pathname\.startsWith\('\/api\/'\)/);
+  assert.match(auth, /clearUserExamData/);
+  assert.match(offlineStore, /requiresReview/);
+  assert.match(offlineStore, /ExamAnswersNeedReviewError/);
+  assert.match(session, /resolveExamAnswerConflict/);
+  assert.match(session, /Versi lokal/);
+  assert.match(session, /Versi server/);
 });
 
 test('global alerts render informational feedback as a distinct state', async () => {

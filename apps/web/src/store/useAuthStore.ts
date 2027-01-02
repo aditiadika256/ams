@@ -9,6 +9,19 @@ import {
 } from '../lib/session';
 import { alertActions } from './useAlertStore';
 import { getErrorMessage } from '@/lib/get-error-message';
+import { clearUserExamData } from '@/lib/exam-offline';
+
+function clearExamDataOnLogout(userId?: number): void {
+  if (userId === undefined) return;
+
+  void clearUserExamData(userId).catch((error: unknown) => {
+    console.error('Exam cache cleanup failed:', error);
+    alertActions.error(
+      'Cache ujian lokal belum terhapus',
+      getErrorMessage(error, 'Cache ujian lokal gagal dihapus setelah sesi ditutup.'),
+    );
+  });
+}
 
 function clearStoredAuth(): void {
   if (typeof window === 'undefined') return;
@@ -217,6 +230,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: async (options) => {
+        const userId = get().user?.id;
         set({ isLoading: true });
         let logoutError: unknown = null;
         try {
@@ -230,6 +244,7 @@ export const useAuthStore = create<AuthState>()(
           logoutError = error;
         } finally {
           // Clear state and localStorage
+          clearExamDataOnLogout(userId);
           clearStoredAuth();
 
           set({
@@ -254,6 +269,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       clearLocalSession: () => {
+        clearExamDataOnLogout(get().user?.id);
         clearStoredAuth();
         set({
           user: null,
@@ -265,9 +281,10 @@ export const useAuthStore = create<AuthState>()(
       },
 
       fetchUser: async () => {
-        const { token } = get();
+        const { token, user } = get();
 
         if (!token) {
+          clearExamDataOnLogout(user?.id);
           clearStoredAuth();
           set({ isAuthenticated: false, user: null });
           return;
@@ -275,6 +292,7 @@ export const useAuthStore = create<AuthState>()(
 
         const browserSession = readBrowserSession() ?? startBrowserSession();
         if (Date.now() >= browserSession.expiresAt) {
+          clearExamDataOnLogout(user?.id);
           clearStoredAuth();
           set({ isAuthenticated: false, user: null });
           return;
@@ -295,6 +313,9 @@ export const useAuthStore = create<AuthState>()(
           }
         } catch (error: any) {
           // If fetch fails, clear auth state
+          if (error?.response?.status === 401 || error?.response?.status === 403) {
+            clearExamDataOnLogout(user?.id);
+          }
           clearStoredAuth();
 
           set({

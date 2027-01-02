@@ -46,7 +46,7 @@ class EvaluateProgramCompletion
                 && $component->definition->is_available,
         );
 
-        if ($certificateEnabled) {
+        if ($certificateEnabled && $access->installmentsFullyPaid()) {
             ProgramCertificate::query()->firstOrCreate(
                 ['program_access_id' => $access->id],
                 [

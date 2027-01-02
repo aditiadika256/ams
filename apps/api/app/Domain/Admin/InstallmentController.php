@@ -2,13 +2,20 @@
 
 namespace App\Domain\Admin;
 
+use App\Actions\Access\RecordAccessEvent;
+use App\Exceptions\InvalidStateTransitionException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\InstallmentDueDateUpdateRequest;
 use App\Models\EnrollmentInstallmentTracker;
 use App\Models\ProgramAccess;
+use App\Models\User;
 use App\Models\WorkspaceBookingRequest;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -43,6 +50,7 @@ class InstallmentController extends Controller
             'installmentTrackers.bypassUser:id,name',
             'batch.sessions:id,program_batch_id,status',
         ]);
+        $this->scopeToOperatorBatchBranch($query, $request->user());
 
         if ($request->filled('program_id')) {
             $query->where('program_id', $request->query('program_id'));
@@ -69,7 +77,7 @@ class InstallmentController extends Controller
         $data = [];
         foreach ($enrollments->items() as $access) {
             $trackers = $access->installmentTrackers;
-            $allPaid = $trackers->isNotEmpty() && $trackers->every(fn ($t) => in_array($t->status, ['paid', 'bypassed']));
+            $allPaid = $trackers->isNotEmpty() && $trackers->every(fn ($t) => $t->status === 'paid');
             $hasOverdue = $trackers->contains(fn ($t) => $t->status === 'overdue' || ($t->status === 'pending' && $t->due_date < now()));
             $hasScheduleComponent = $access->program?->programComponents
                 ->contains(fn ($component) => $component->is_enabled && $component->definition?->code === 'meeting') ?? false;
@@ -114,9 +122,9 @@ class InstallmentController extends Controller
                 'ends_at' => $access->ends_at?->toIso8601String(),
                 'trackers' => $trackers->map(fn ($t) => [
                     'id' => $t->id,
-                    'term_number' => $t->installment?->term_number,
-                    'title' => $t->installment?->title ?? "Termin {$t->installment?->term_number}",
-                    'amount' => (float) $t->installment?->amount,
+                    'term_number' => $t->term_number_snapshot ?? $t->installment?->term_number,
+                    'title' => $t->title_snapshot ?? $t->installment?->title ?? "Termin {$t->term_number_snapshot}",
+                    'amount' => (float) ($t->amount_due ?? $t->installment?->amount ?? 0),
                     'amount_paid' => (float) $t->amount_paid,
                     'due_date' => $t->due_date?->toIso8601String(),
                     'paid_at' => $t->paid_at?->toIso8601String(),
@@ -170,21 +178,74 @@ class InstallmentController extends Controller
             'reason' => 'required|string|max:500',
         ]);
 
-        $tracker = EnrollmentInstallmentTracker::find($trackerId);
+        $tracker = DB::transaction(function () use ($request, $trackerId, $validated): ?EnrollmentInstallmentTracker {
+            $tracker = $this->lockTrackerForOperator($trackerId, $request->user());
+            if (! $tracker) {
+                return null;
+            }
+
+            if (! in_array($tracker->status, ['pending', 'overdue'], true)) {
+                throw new InvalidStateTransitionException('installment', $tracker->status, 'bypassed');
+            }
+
+            $tracker->status = 'bypassed';
+            $tracker->bypassed_by = $request->user()->id;
+            $tracker->bypass_reason = $validated['reason'];
+            $tracker->save();
+
+            return $tracker;
+        });
         if (! $tracker) {
             return response()->json(['success' => false, 'message' => 'Installment tracker record not found'], 404);
         }
-
-        $tracker->status = 'bypassed';
-        $tracker->bypassed_by = $request->user()->id;
-        $tracker->bypass_reason = $validated['reason'];
-        $tracker->save();
 
         return response()->json([
             'success' => true,
             'message' => 'Manual bypass granted successfully. Syllabus section unlocked for student.',
             'data' => $tracker,
         ]);
+    }
+
+    public function rescheduleDueDate(
+        InstallmentDueDateUpdateRequest $request,
+        int $trackerId,
+        RecordAccessEvent $events,
+    ): JsonResponse {
+        $validated = $request->validated();
+        $tracker = DB::transaction(function () use ($request, $trackerId, $events, $validated): ?EnrollmentInstallmentTracker {
+            $tracker = $this->lockTrackerForOperator($trackerId, $request->user());
+            if (! $tracker) {
+                return null;
+            }
+
+            if (! in_array($tracker->status, ['pending', 'overdue'], true)) {
+                throw new InvalidStateTransitionException('installment', $tracker->status, 'rescheduled');
+            }
+
+            $before = ['due_date' => $tracker->due_date?->toIso8601String()];
+            $tracker->due_date = $validated['due_date'];
+            if ($tracker->status === 'overdue' && $tracker->due_date->isFuture()) {
+                $tracker->status = 'pending';
+            }
+            $tracker->save();
+            $events->handle(
+                $tracker->programAccess,
+                'installment.due_date_rescheduled',
+                $request->user(),
+                $validated['reason'],
+                $before,
+                ['due_date' => $tracker->due_date?->toIso8601String()],
+                ['tracker_id' => $tracker->id],
+            );
+
+            return $tracker;
+        });
+
+        if (! $tracker) {
+            return response()->json(['success' => false, 'message' => 'Installment tracker not found'], 404);
+        }
+
+        return $this->successResponse($tracker, 'Installment due date rescheduled successfully');
     }
 
     #[OA\Post(
@@ -209,15 +270,43 @@ class InstallmentController extends Controller
     )]
     public function markPaid(Request $request, $trackerId): JsonResponse
     {
-        $tracker = EnrollmentInstallmentTracker::with('installment')->find($trackerId);
+        $validated = $request->validate([
+            'amount_paid' => 'sometimes|numeric|min:0|decimal:0,2',
+        ]);
+
+        $tracker = DB::transaction(function () use ($request, $trackerId, $validated): ?EnrollmentInstallmentTracker {
+            $tracker = $this->lockTrackerForOperator($trackerId, $request->user());
+            if (! $tracker) {
+                return null;
+            }
+
+            if (! in_array($tracker->status, ['pending', 'overdue'], true)) {
+                throw new InvalidStateTransitionException('installment', $tracker->status, 'paid');
+            }
+
+            $tracker->load('installment');
+            $termAmount = $tracker->amount_due ?? $tracker->installment?->amount;
+            if ($termAmount === null) {
+                throw new \Illuminate\Database\Eloquent\ModelNotFoundException('Installment definition not found.');
+            }
+
+            $amountPaid = $validated['amount_paid'] ?? $termAmount;
+            if (Money::normalize((string) $amountPaid) !== Money::normalize((string) $termAmount)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'amount_paid' => 'Nominal pembayaran harus sama dengan nominal termin.',
+                ]);
+            }
+
+            $tracker->status = 'paid';
+            $tracker->paid_at = now();
+            $tracker->amount_paid = $amountPaid;
+            $tracker->save();
+
+            return $tracker;
+        });
         if (! $tracker) {
             return response()->json(['success' => false, 'message' => 'Installment tracker not found'], 404);
         }
-
-        $tracker->status = 'paid';
-        $tracker->paid_at = now();
-        $tracker->amount_paid = $request->input('amount_paid', $tracker->installment?->amount ?? 0);
-        $tracker->save();
 
         return response()->json([
             'success' => true,
@@ -236,6 +325,7 @@ class InstallmentController extends Controller
 
         $result = DB::transaction(function () use ($programAccess, $validated): array {
             $access = ProgramAccess::query()->lockForUpdate()->findOrFail($programAccess->id);
+            Gate::authorize('manageBranch', $access);
             $requested = collect($validated['quotas'])->keyBy('tracker_id');
             $trackers = EnrollmentInstallmentTracker::query()
                 ->where('program_access_id', $access->id)
@@ -280,5 +370,34 @@ class InstallmentController extends Controller
         });
 
         return $this->successResponse($result, 'Enrollment session quotas updated successfully');
+    }
+
+    private function lockTrackerForOperator(int|string $trackerId, User $user): ?EnrollmentInstallmentTracker
+    {
+        $tracker = EnrollmentInstallmentTracker::query()->lockForUpdate()->find($trackerId);
+        if (! $tracker) {
+            return null;
+        }
+
+        $access = ProgramAccess::query()->lockForUpdate()->findOrFail($tracker->program_access_id);
+        $tracker->setRelation('programAccess', $access);
+        Gate::forUser($user)->authorize('manageBranch', $access);
+
+        return $tracker;
+    }
+
+    private function scopeToOperatorBatchBranch(Builder $query, User $user): void
+    {
+        if ($user->hasRole(['superadmin', 'super_admin', 'direktur'])) {
+            return;
+        }
+
+        if ($user->branch_id === null) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->whereHas('batch', fn (Builder $batch) => $batch->where('branch_id', $user->branch_id));
     }
 }
