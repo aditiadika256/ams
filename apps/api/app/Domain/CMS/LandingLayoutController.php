@@ -3,9 +3,12 @@
 namespace App\Domain\CMS;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CMS\UpdateLandingLayoutRequest;
+use App\Http\Resources\ProgramResource;
 use App\Models\LandingLayoutSetting;
 use App\Models\LandingSection;
 use App\Models\Page;
+use App\Models\Program;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,29 +36,30 @@ class LandingLayoutController extends Controller
             'available_pages' => Page::query()->published()
                 ->orderBy('title')
                 ->get(['id', 'title', 'slug', 'status']),
-            'reserved_routes' => ['/', '/auth', '/programs', '/workspace', '/store', '/exams', '/admin'],
+            'available_programs' => ProgramResource::collection(
+                Program::query()
+                    ->visibleInCatalog()
+                    ->with(['tags' => fn ($query) => $query->active()->orderBy('sort_order')])
+                    ->orderBy('name')
+                    ->get()
+            )->resolve(),
+            'reserved_routes' => [
+                ['label' => 'Beranda', 'url' => '/'],
+                ['label' => 'Autentikasi', 'url' => '/auth'],
+                ['label' => 'Program', 'url' => '/programs'],
+                ['label' => 'Workspace', 'url' => '/workspace'],
+                ['label' => 'Store', 'url' => '/store'],
+                ['label' => 'Ujian', 'url' => '/exams'],
+                ['label' => 'Admin', 'url' => '/admin'],
+            ],
             'updated_at' => $settings?->updated_at,
             'updated_by' => $settings?->updated_by,
         ], 'Landing layout retrieved successfully');
     }
 
-    public function update(Request $request): JsonResponse
+    public function update(UpdateLandingLayoutRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'sections' => ['required', 'array', 'max:40'],
-            'sections.*.id' => ['required', 'string', 'max:80'],
-            'sections.*.type' => ['required', 'string', 'max:64'],
-            'sections.*.name' => ['required', 'string', 'max:120'],
-            'sections.*.enabled' => ['sometimes', 'boolean'],
-            'sections.*.order' => ['sometimes', 'integer', 'min:0'],
-            'sections.*.column_span' => ['sometimes', 'in:full,half,third'],
-            'sections.*.data' => ['sometimes', 'array'],
-            'announcement_bar' => ['sometimes', 'nullable', 'array'],
-            'popups' => ['sometimes', 'array', 'max:10'],
-            'branding' => ['sometimes', 'nullable', 'array'],
-            'footer' => ['sometimes', 'nullable', 'array'],
-        ]);
-
+        $validated = $request->validated();
         $layout = DB::transaction(function () use ($validated, $request): array {
             $settings = LandingLayoutSetting::query()->latest()->firstOrNew();
             $announcement = $validated['announcement_bar'] ?? $settings->announcement_bar ?? [];

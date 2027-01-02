@@ -221,6 +221,9 @@ Route::prefix('v1')->group(function () {
     Route::prefix('cms')->middleware(['auth:sanctum', 'permission:manage_cms_content|publish_cms_content|manage_global_settings'])->group(function () {
         Route::apiResource('posts', \App\Domain\CMS\PostController::class);
         Route::apiResource('pages', \App\Domain\CMS\PageController::class);
+    });
+
+    Route::prefix('cms')->middleware(['auth:sanctum', 'permission:manage_landing_layout|manage_global_settings'])->group(function () {
         Route::get('landing-layout', [\App\Domain\CMS\LandingLayoutController::class, 'show']);
         Route::put('landing-layout', [\App\Domain\CMS\LandingLayoutController::class, 'update']);
         Route::post('landing-layout/reset', [\App\Domain\CMS\LandingLayoutController::class, 'reset']);

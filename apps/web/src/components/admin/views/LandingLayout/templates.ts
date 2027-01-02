@@ -14,7 +14,9 @@ export type SectionType =
   | 'exam_cta'
   | 'benefits'
   | 'content_showcase'
-  | 'custom_code';
+  | 'custom_code'
+  | 'banner'
+  | 'content_columns';
 
 export type ColumnSpan = 'full' | 'half' | 'third';
 
@@ -227,12 +229,16 @@ export function createPresetPopup(mode: 'visual' | 'custom_code' = 'visual', ind
 export const SECTION_DESCRIPTIONS: Record<SectionType, string> = {
   hero: 'Bagian pembuka paling atas: badge, judul utama, subjudul, dan tombol aksi.',
   features: 'Deretan kartu keunggulan utama lengkap dengan tautan opsional ke Content Page.',
-  featured_programs: 'Menampilkan katalog program unggulan terbaru secara otomatis.',
+  featured_programs: 'Menampilkan 4-10 program terbaru, terfilter, atau pilihan manual.',
   exam_cta: 'Banner ajakan mengikuti ujian / sertifikasi di bagian tengah beranda.',
   benefits: 'Daftar alasan memilih Arkanin beserta 4 kartu angka statistik.',
   content_showcase: 'Blok informasi yang menarik kartu halaman langsung dari menu Content Page.',
   custom_code: 'Blok bebas HTML + CSS + JS yang dirender aman di dalam sandbox terisolasi.',
+  banner: 'Banner promosi dengan preset persegi, lanskap, atau lebar penuh.',
+  content_columns: 'Konten teks dan gambar dalam satu atau dua kolom.',
 };
+
+export { DEFAULT_LANDING_SECTIONS } from '@/lib/landing-layout';
 
 export type CustomTemplate = {
   key: string;
@@ -507,6 +513,7 @@ export function createPresetSection(type: SectionType, order: number, template?:
       order,
       column_span: 'full',
       data: {
+        template: 'centered',
         badge_text: 'Platform Belajar',
         headline: 'Judul Utama Baru',
         highlight_word: 'Arkanin',
@@ -515,6 +522,40 @@ export function createPresetSection(type: SectionType, order: number, template?:
         primary_cta: { label: 'Mulai Belajar', source_type: 'route', page_id: null, url: '/programs' },
         secondary_cta: { label: 'Daftar Akun', source_type: 'route', page_id: null, url: '/auth/register' },
         secondary_cta_auth: { label: 'Ikuti Ujian', source_type: 'route', page_id: null, url: '/exams' },
+      },
+    };
+  }
+  if (type === 'banner') {
+    return {
+      id: uid,
+      type: 'banner',
+      name: 'Banner Promosi',
+      enabled: true,
+      order,
+      column_span: 'full',
+      data: {
+        template: 'full_width',
+        title: 'Program Unggulan untuk Langkah Berikutnya',
+        description: 'Temukan kelas yang sesuai dengan target belajarmu.',
+        image_url: '',
+        cta: { label: 'Jelajahi Program', source_type: 'route', page_id: null, url: '/programs' },
+      },
+    };
+  }
+  if (type === 'content_columns') {
+    return {
+      id: uid,
+      type: 'content_columns',
+      name: 'Konten Dua Kolom',
+      enabled: true,
+      order,
+      column_span: 'full',
+      data: {
+        title: 'Informasi dari Arkanin',
+        columns: [
+          { title: 'Belajar Terarah', content: 'Materi disusun secara bertahap agar mudah diikuti.', image_url: '' },
+          { title: 'Dukungan Mentor', content: 'Dapatkan arahan dari praktisi selama proses belajar.', image_url: '' },
+        ],
       },
     };
   }

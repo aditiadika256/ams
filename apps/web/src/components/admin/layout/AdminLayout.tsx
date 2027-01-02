@@ -172,7 +172,7 @@ const ViewPermissions: Record<string, string[]> = {
   'store-catalog': ['store-catalog.view', 'store-catalog.manage', 'manage_global_settings'],
   'store-shipments': ['store-shipments.view', 'store-shipments.manage', 'manage_global_settings'],
   'cms-pages': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],
-  'landing-layout': ['manage_cms_content', 'manage_global_settings'],
+  'landing-layout': ['manage_landing_layout', 'manage_cms_content', 'manage_global_settings'],
   'component-forums': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'component-participants': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'materials-learning-topics': ['materials-topic.view', 'materials-topic.manage', 'manage_learning_content', 'manage_global_settings'],
