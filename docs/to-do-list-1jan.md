@@ -194,6 +194,7 @@ Dokumen: [roni-mentor.md](./plan/roni-mentor.md)
 | Pekerjaan | Bukti |
 | --- | --- |
 | P0 User/Mentor/Branch | 41 test / 205 assertion lulus untuk authorization, branch, user, dan mentor |
+| P1 Schedule/Room/Booking | 25 test / 218 assertion lulus pada suite Schedule, booking, dan route authorization |
 | User/Mentor/Role | Target suite lulus; bukti route dan role assignment tersedia |
 | Material/Forum | Learning menu dan forum test lulus |
 | Assessment | 29 test / 244 assertion lulus untuk authorization, branch, blueprint, dan bank |

@@ -3,7 +3,9 @@
 namespace App\Domain\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\MentorSchedule;
 use App\Models\PhysicalRoom;
+use App\Models\ScheduledClassSession;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -238,6 +240,22 @@ class PhysicalRoomController extends Controller
         $room = $query->find($id);
         if (! $room) {
             return response()->json(['success' => false, 'message' => 'Physical room not found'], 404);
+        }
+
+        $inUse = MentorSchedule::query()
+            ->where('physical_room_id', $room->id)
+            ->where('row_status', 1)
+            ->exists()
+            || ScheduledClassSession::query()
+            ->where('physical_room_id', $room->id)
+            ->where('row_status', 1)
+            ->exists();
+
+        if ($inUse) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Physical room cannot be deleted while it is used by active schedules or sessions.',
+            ], 409);
         }
 
         $room->row_status = 0;

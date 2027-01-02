@@ -33,4 +33,6 @@ Backend membatasi list dan mutation ke cabang admin. Admin lintas cabang tidak b
 
 AdminRouteAuthorizationTest membuktikan view/manage permission dan branch scope.
 
-Belum diuji: penghapusan room yang sedang dipakai, capacity race, browser, dan deployment.
+Penghapusan room aktif diblokir saat masih dipakai oleh MentorSchedule atau ScheduledClassSession (409); implementasi regresi pada ScheduleAndLinkFlowTest.
+
+Belum diuji: capacity race, browser, dan deployment.

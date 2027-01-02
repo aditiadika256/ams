@@ -2,6 +2,7 @@
 
 use App\Models\Branch;
 use App\Models\Mentor;
+use App\Models\MentorSchedule;
 use App\Models\PhysicalRoom;
 use App\Models\Program;
 use App\Models\ScheduledClassSession;
@@ -66,6 +67,52 @@ it('blocks students from admin and mentor schedule or link endpoints', function 
     $this->postJson('/api/v1/learning/class-sessions', [])->assertStatus(403);
     $this->getJson('/api/v1/learning/schedule-evaluations')->assertStatus(403);
     $this->postJson('/api/v1/learning/components/links', [])->assertStatus(403);
+});
+
+it('isolates available time lists for branch admins and prevents deleting rooms in active use', function () {
+    $branchAdmin = User::factory()->create(['branch_id' => $this->cabangB->id]);
+    $branchAdmin->assignRole('admin_cabang');
+    $branchAdmin->givePermissionTo(\Spatie\Permission\Models\Permission::findByName('schedule-available-time.view', 'web'));
+    $branchAdmin->givePermissionTo(\Spatie\Permission\Models\Permission::findByName('schedule-physical-room.manage', 'web'));
+
+    MentorSchedule::create([
+        'mentor_id' => $this->mentor->id,
+        'branch_id' => $this->pusat->id,
+        'physical_room_id' => $this->roomPusat->id,
+        'title' => 'Slot pusat',
+        'subject' => 'Matematika',
+        'start_time' => now()->addDays(3),
+        'end_time' => now()->addDays(3)->addHour(),
+        'status' => 'scheduled',
+        'slot_status' => 'available',
+        'row_status' => 1,
+    ]);
+
+    MentorSchedule::create([
+        'mentor_id' => $this->mentor->id,
+        'branch_id' => $this->cabangB->id,
+        'physical_room_id' => $this->roomCabangB->id,
+        'title' => 'Slot Bandung',
+        'subject' => 'Matematika',
+        'start_time' => now()->addDays(4),
+        'end_time' => now()->addDays(4)->addHour(),
+        'status' => 'scheduled',
+        'slot_status' => 'available',
+        'row_status' => 1,
+    ]);
+
+    Sanctum::actingAs($branchAdmin);
+
+    $this->getJson('/api/v1/learning/available-times')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.branch_id', $this->cabangB->id);
+
+    $this->deleteJson("/api/v1/admin/physical-rooms/{$this->roomPusat->id}")
+        ->assertNotFound();
+
+    $this->deleteJson("/api/v1/admin/physical-rooms/{$this->roomCabangB->id}")
+        ->assertStatus(409);
 });
 
 it('enforces same-branch guard and skips overlapping slots on bulk generate and update', function () {
