@@ -25,6 +25,7 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/otp/verify', [\App\Domain\Auth\AuthController::class, 'verifyOtp'])->middleware('auth:sanctum');
     Route::put('auth/mentor/specialization', [\App\Domain\Auth\AuthController::class, 'updateMentorSpecialization'])->middleware('auth:sanctum');
     Route::get('branches', [\App\Domain\Auth\AuthController::class, 'branches']);
+    Route::get('branches/{id}', [\App\Domain\Auth\AuthController::class, 'branch']);
     Route::get('auth/google', [\App\Domain\Auth\AuthController::class, 'googleRedirect']);
     Route::get('auth/google/callback', [\App\Domain\Auth\AuthController::class, 'googleCallback']);
 
@@ -411,8 +412,22 @@ Route::prefix('v1')->group(function () {
         Route::apiResource('programs', \App\Domain\Admin\ProgramController::class);
 
         // Users & Roles
-        Route::get('branches', [\App\Domain\Admin\UserController::class, 'branches'])
+        Route::post('branches/upload-photo', [\App\Domain\Admin\BranchController::class, 'uploadPhoto'])
+            ->middleware('permission:manage_branches');
+        Route::get('branches', [\App\Domain\Admin\BranchController::class, 'index'])
             ->middleware('permission:view_branches|manage_branches|manage_users_global|manage_users_branch');
+        Route::post('branches', [\App\Domain\Admin\BranchController::class, 'store'])
+            ->middleware('permission:manage_branches');
+        Route::get('branches/{branch}', [\App\Domain\Admin\BranchController::class, 'show'])
+            ->middleware('permission:view_branches|manage_branches|manage_users_global|manage_users_branch');
+        Route::put('branches/{branch}', [\App\Domain\Admin\BranchController::class, 'update'])
+            ->middleware('permission:manage_branches');
+        Route::delete('branches/{branch}', [\App\Domain\Admin\BranchController::class, 'destroy'])
+            ->middleware('permission:manage_branches');
+        Route::post('branches/{branch}/staff', [\App\Domain\Admin\BranchController::class, 'assignStaff'])
+            ->middleware('permission:manage_branches');
+        Route::delete('branches/{branch}/staff/{user}', [\App\Domain\Admin\BranchController::class, 'removeStaff'])
+            ->middleware('permission:manage_branches');
         Route::post('users/{id}/status', [\App\Domain\Admin\UserController::class, 'updateStatus'])
             ->middleware('permission:manage_users_global|manage_users_branch');
         Route::apiResource('users', \App\Domain\Admin\UserController::class)->middleware('permission:manage_users_global|manage_users_branch');

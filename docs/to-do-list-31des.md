@@ -17,6 +17,74 @@ Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
 - [TODO AMS Admin Menus](./plans/TODO-ams-admin-menus.md) dan checklist historis adalah sumber inventaris/referensi. Jika statusnya berbeda dari backlog ini, gunakan bukti terbaru di kode, test, dan runtime; lalu rekonsiliasi dokumen tersebut tanpa mengubah status deployment yang belum diverifikasi.
 - Pekerjaan baru dicatat di backlog ini sebelum menjadi urutan implementasi. Tandai selesai hanya setelah acceptance criteria terkait mempunyai bukti verifikasi.
 
+## Rangkuman eksekusi 2 Januari 2027
+
+Dokumen ini menjadi usulan perubahan satu urutan kerja. Urutan di bawah menggabungkan kebutuhan
+`PRD-ams-admin-menus.md`, checklist historis `to-do-list.md`, TODO admin, serta bukti lokal yang
+tercatat sampai 2 Januari 2027. Status `lulus lokal` tidak otomatis berarti siap rilis.
+
+### Keputusan yang perlu dikunci sebelum implementasi baru
+
+1. **Canonical role dan entitlement:** `member` adalah role registrasi, sedangkan hak Workspace
+   ditentukan oleh `ProgramAccess`; tentukan kapan `student` teknis diperlukan.
+2. **Branch authority:** hanya `superadmin`, `super_admin`, dan `direktur` melewati `BranchScope`;
+   pengguna cabang dibatasi ke cabangnya, dan pengguna tanpa cabang hanya melihat record tanpa branch.
+3. **Lifecycle canonical:** tetapkan state dan pemilik aksi untuk Program, Batch, Session, Access,
+   refund, archive/unpublish, serta certificate.
+4. **Source of truth jadwal:** pilih satu sumber untuk schedule tool, availability mentor,
+   schedule component, booking, sesi, dan room.
+5. **Certificate blocking:** tetapkan urutan syarat payment, seluruh installment `paid`, attendance,
+   assessment, passing grade, dan validasi sebelum sertifikat diterbitkan.
+
+Jangan mulai branch CRUD, cockpit lifecycle, atau perubahan role flow sebelum lima keputusan ini
+dicatat dan diuji.
+
+### Usulan urutan pengerjaan
+
+| Urutan | Pekerjaan | Hasil yang harus ada | Batas |
+| --- | --- | --- | --- |
+| 1 | Tutup P0 permission, ownership, dan branch scope Admin | Test 401/403/role, lintas branch, ownership, serta route duplikat/matriks API | Tidak boleh bergantung pada menu frontend sebagai kontrol otorisasi |
+| 2 | Jalankan race/state finance dan assessment pada PostgreSQL terisolasi | Bukti test concurrent, 409/422 konsisten, retry/idempotency, dan state tidak melompati ownership | Tidak menjalankan migration, restore, atau data destruktif pada deployment |
+| 3 | Selesaikan canonical lifecycle dan route jadwal | Keputusan lifecycle, source jadwal tunggal, route `/workspace/schedules` dan `/mentor/available-times`, serta test booking | Jangan membuat cockpit/UI baru sebelum source of truth disepakati |
+| 4 | Tutup cicilan dan dynamic entitlement | Preview paywall silabus, checklist enrollment, refund/retry state, dan sertifikat hanya saat seluruh termin `paid` | Overdue tidak mencabut entitlement yang sudah terbuka |
+| 5 | Validasi CBT 4-layer end-to-end | Context/Question → Blueprint → Enrollment → Attempt → Proctor → Submit → IRT/Drop → Publish → Certificate | `section_timer_minutes`, scoring lain, IRT, dan publish harus diuji, bukan hanya ditandai selesai |
+| 6 | Verifikasi CBT offline dan browser | Browser restart, stale cache, tab duplikat, partial sync, P95/P99 reconnect, serta smoke viewport 1440/1024/390/360 | Backend tetap menjadi sumber kebenaran |
+| 7 | Tutup financial hold/split, point expiry/burn, dan release operational | Ledger/settlement, atomic reversal, expiry ledger, backup/restore PostgreSQL/R2, dan runbook | Flash sale dan menu Planned tetap ditunda sampai mini-PRD dan acceptance criteria tersedia |
+
+### Batch pengerjaan implementasi
+
+**Batch A — P0 release gate**
+- Audit route Admin yang belum ditutup dan sinkronkan permission/matriks menu dengan route aktual.
+- Tambahkan feature test untuk guest, role negatif/positif, owner, cabang asing, dan resource lintas cabang.
+- Jalankan suite P0 dan race state pada PostgreSQL test terisolasi.
+
+**Batch B — P1 alur aktif**
+- Samakan payload dan route booking Workspace/mentor schedule dengan UI yang benar-benar dipakai.
+- Tutup preview katalog/paywall, matriks kelulusan, retry/refund cicilan, dan test state enrollment.
+- Uji alur CBT satu percobaan dari awal sampai sertifikat, termasuk preservation attempt historis.
+
+**Batch C — ketahanan dan operasi**
+- Uji offline recovery, reconnect, stale cache, dan target sync dengan metrik nyata.
+- Jalankan browser/responsive smoke pada route publik, login, Workspace, Admin, dan CBT.
+- Jalankan full Laravel suite, frontend contract/type-check/build, PostgreSQL, dan catat hasil aktual.
+
+**Batch D — P2 fitur finansial dan menu**
+- Sahkan dan implementasikan ledger `available/hold/disbursed`, revenue split, refund/reversal.
+- Selesaikan point burn/expiry setelah concurrency dan ledger coverage lulus.
+- Buat mini-PRD untuk Learning Topic, Forum, Classification, Topic Support, Educational Content,
+  Voucher Discount, dan Documentation Hub sebelum memperluas menu Planned.
+
+### Kriteria berhenti dan gate rilis
+
+Pekerjaan berlanjut ke Batch berikutnya hanya jika bukti batch sebelumnya tersedia: kode, migration,
+test, route, response UI/API, dan catatan environment. Jangan menyatakan fitur siap rilis sebelum:
+
+- permission/ownership P0 dan PostgreSQL race suite lulus;
+- migration deployment ditinjau dan dijalankan melalui prosedur rilis resmi;
+- browser/responsive smoke dan callback/error state utama sudah diverifikasi;
+- backup/restore diuji pada PostgreSQL dan R2 terisolasi;
+- PRD, TODO, inventory, API, dan panduan pengguna/pengembang memperbarui status dari bukti aktual.
+
 ## Aturan membaca status
 
 - **Selesai lokal** berarti ada implementasi dan hasil test lokal yang tercatat; bukan bukti deploy atau validasi terhadap database produksi.
@@ -202,6 +270,16 @@ Area utama: `WorkspaceScheduleBookingController`, `WorkspaceBookingService`, `ro
 
 Jangan mulai membangun branch CRUD, Program Lifecycle Cockpit, atau mengganti role flow hanya berdasarkan usulan di dokumen; keputusan di atas mengubah hak akses dan lifecycle bisnis.
 
+**Progress Branch 2 Januari 2027:** CRUD Branch, detail publik, upload foto, penugasan personel, dan pengajuan/perubahan cabang kini memiliki route, controller/UI, permission, dan feature test lokal. Hanya `superadmin`, `super_admin`, dan `direktur` melewati branch scope untuk CRUD; admin cabang dibatasi ke cabangnya. Pengguna non-admin dapat melihat cabang aktif dan mengajukan perpindahan melalui alur persetujuan, bukan mengubah `branch_id` langsung.
+
+- [x] Route admin `GET/POST/PUT/DELETE /api/v1/admin/branches` dan route staff/upload tersedia.
+- [x] Route publik daftar/detail cabang aktif tersedia untuk UI `/branch/[id]`.
+- [x] Pengamanan lintas cabang, field privat publik, dan staff asing tercakup oleh Pest test.
+- [x] Docker startup API menjalankan migration sebelum route cache dan server aktif.
+- [ ] Jalankan smoke browser 1440/1024/390/360 pada deployment dan verifikasi environment `NEXT_PUBLIC_API_URL`.
+- [ ] Jalankan migration pada database deployment produksi/staging melalui prosedur rilis.
+- [ ] Pisahkan wallet/point ledger historis per cabang jika bisnis mensyaratkan saldo mutlak terpisah; saat ini wallet memiliki `branch_id`, sedangkan point dihitung dari satu wallet per user dan klasifikasi user saat ini.
+
 #### 6. Selesaikan cicilan dan dynamic entitlement
 
 - **Keputusan konsep 1 Januari 2027:** Program adalah komposisi bebas; urutan top-down adalah prasyarat penyiapan data, bukan urutan runtime yang wajib linear. Definisi komponen dapat disiapkan sebelum enrollment dan memiliki instance/assignment dinamis per enrollment. Sidebar operasional mengikuti dependensi `Personal → Material Tool → Assessment Tool → Schedule Tool → Component Tool → Workspace → Monitor → Finance`; siklus dapat kembali ke tool terkait melalui trigger. Detail ada di [Program Cycle & Admin Navigation](./plans/2027-01-01-program-cycle-and-admin-navigation.md).
@@ -286,6 +364,42 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 
 #### 12. Admin menus berstatus Partial/Planned
 
+##### Daftar sidebar Admin aktual dan acceptance check
+
+Urutan berikut berasal dari seeder sidebar Admin [`MenuSeeder.php`](../../apps/api/database/seeders/MenuSeeder.php)
+dan harus tetap sinkron dengan API menu, frontend view map, permission, PRD, TODO, test, serta dokumentasi.
+Status `Ready/Partial/Planned` pada daftar di bawah adalah status produk dari PRD; status tersebut
+**bukan** status deploy atau bukti bahwa seluruh route sudah lolos release gate.
+
+| Urutan | Menu utama | Sub-menu/sidebar aktual | Route | Status PRD | Pengecekan minimum |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | Dashboard | Dashboard | `admin://view/dashboard` | 🟢 Ready | View map, guest/auth, permission route/page, data kosong/error, metrik tidak lintas cabang. |
+| 2 | Personal | Role Permission; Branch; User; Mentor | `admin://view/roles`, `branches`, `users`, `mentors` | 🟢 Ready | Uji role/permission, branch scope, data pribadi, recruitment, suspend/impersonasi/relasi orang tua. |
+| 3 | Material Tool | Learning Topic; Classification Support; Support for Learning Topic; Educational | `admin://view/materials-*` | 🟡/🔴 | Learning Topic menggunakan data CRUD aktual; gap hierarki/analitik dan ketiga menu lain memerlukan mini-PRD. |
+| 4 | Assessment Tool | Context Bank; Question Bank | `admin://view/assessment-contexts`, `assessment-questions` | 🟢 Ready | Scope konten, review/status soal, permission view/manage, upload media, dan mutasi lintas cabang. |
+| 5 | Schedule Tool | Available Time; Physical Room | `admin://view/schedule-available-time`, `schedule-physical-room` | 🟢 Ready | Strict overlap/branch, slot generator, kapasitas ruangan, guest/403, dan mutation lintas cabang. |
+| 6 | Component Tool | Media Library; Assessment Blueprint; Certificate; Forum; Participant Rules; Schedule; Link | `admin://view/media-library`, `component-*`, `component-participants` | Ready/Partial | Verifikasi catalog/usage, entitlement, forum notification gap, R2/media, participant roster, QR/PIN/reschedule, dan link HTTPS. |
+| 7 | Workspace | Component; Tag; Program; Enrollment | `admin://view/components`, `tags`, `programs`, `enrollments` | 🟢 Ready | Komposisi program, lifecycle, branch, cicilan/entitlement, grant/activate/suspend/restore/revoke/extend, dan certificate blocking. |
+| 8 | Monitor | Live Proctoring; Assessment Sessions; Assessment Result; Assessment Analysis; Certificate Validation; Schedule Evaluation | `admin://view/monitor-*`, `monitor-certificate-validation`, `monitor-schedule-evaluations` | 🟢 Ready | Proctor event, sesi/kapasitas, nilai/respons, IRT/drop/recalculate, certificate approve/revoke/restore, attendance/R2, dan audit. |
+| 9 | Finance | Voucher; Order; Invoice; Transaction; Hold Balances; Report; Rekening Pembayaran | `admin://view/finance-vouchers`, `finance-orders`, `finance-invoices`, `finance-transactions`, `finance-holds`, `finance-reports`, `checkout-payments` | Ready/Partial | Ledger/hold/split/refund/reversal, 401/403/branch, invoice, concurrent mutation, payment account, dan report PDF/period. |
+| 10 | Landing Page | Content Page; Layout Page | `admin://view/cms-pages`, `landing-layout` | 🟢 Ready | Editor/API/public render, metadata SEO, block types, custom code isolation, permission khusus, responsive browser, dan deployment. |
+| 11 | Store | E-Catalog; Point; Shipment | `admin://view/store-catalog`, `store-points`, `store-shipments` | Ready/Partial | Stok/point atomik, FIFO/expiry/refund, konvensi payment Store, shipment/resi, cancellation, concurrency, dan flash sale terpisah. |
+| 12 | System | Menu Management; Appearance; Documentation; Telescope Monitoring | `admin://view/menus`, `colorpalette`, `documentation`, `/telescope` | Ready/Partial | Seeding/pohon menu, permission, drag-order/cache, theme, docs, Telescope production access, dan daftar route aktual. |
+| 13 | Database | Data Manager; Backup & Restore | `admin://view/database-manager`, `database-backup` | 🟢/🟡 | View/execute permission terpisah, allowlist, audit, PostgreSQL/R2 isolated test, checksum, snapshot, restore, encryption-key recovery, dan runbook. |
+
+**Checklist pengecekan menu:**
+
+- [ ] Setiap root dan sub-menu sinkron dengan urutan/parent/order pada `MenuSeeder`, response `/api/v1/menus?layout=admin&section=sidebar`, dan test `AdminMenuDependencyOrderTest`.
+- [ ] Setiap `admin://view/*` ada di frontend view map, view/route Admin, controller, permission, dan test `MenuSeederTest::test_admin_seeded_views_match_the_frontend_view_map`.
+- [ ] Menu yang tidak memiliki permission tidak boleh menjadi satu-satunya kontrol akses: route API dan mutation tetap memiliki middleware/controller/Gate/Policy/Form Request.
+- [ ] Guest tidak menerima menu protected; superadmin dan role berizin menerima hanya menu yang seharusnya; role negatif/owner/cabang asing memiliki test 401/403/200 yang eksplisit.
+- [ ] `required_permission` dan label pada sidebar mencerminkan permission aktual; permission OR pada root tidak boleh memperluas mutasi pada sub-menu yang lebih sensitif.
+- [ ] Root/menu yang tidak memiliki data atau belum mempunyai view terpetakan ditandai `Partial`/`Planned` di PRD/TODO/backlog dan tidak disebut Ready hanya karena route/page kosong ada.
+- [ ] Uji desktop dan mobile 1440, 1024, 390, dan 360 px; catat klik menu, route internal, data/loading/empty/error, console, network/API failure, dan bukti reproduktif.
+- [ ] Pembaruan menu mencakup seeder/observer/cache, migration sinkronisasi bila permission berubah, test seeding, test visibility, view map, PRD/TODO, inventory, dan dokumentasi user/developer.
+- [ ] Sebelum rilis, jalankan menu smoke pada environment terisolasi dan cocokkan hasil aktual dengan tabel PRD/TODO; hasil tidak boleh memakai klaim `Ready` sebagai substitusi test/permission/deployment.
+- [ ] Menu Partial/Planned yang membutuhkan kebijakan produk (`Forum`, `Learning Topic`, `Classification`, `Topic Support`, `Educational`, `Voucher`, `Gamification`, `Telescope`, `Documentation`) dibuat mini-PRD/acceptance criteria sebelum implementasi baru.
+
 - [ ] Perbarui matriks menu berdasarkan route, permission, controller, UI, dan test aktual.
 - [x] Catat keputusan desain dan mini-PRD Layout Page, lalu implementasikan composer beranda yang dapat mengatur hero, fitur, galeri program otomatis/terfilter/manual, Content Page, banner, konten 1–2 kolom, custom code terisolasi, announcement bar, popup, branding, dan footer.
 - [x] Verifikasi lokal alur Layout Page editor → API → beranda publik; API dan web contract tests lulus. Implementasi sudah dipush ke branch `roni`; deployment belum diverifikasi.
@@ -330,9 +444,10 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 
 ## Rencana eksekusi berikutnya
 
-1. **Lanjutkan P0 permission dan ownership audit** untuk route Admin yang tersisa serta verifikasi assessment di PostgreSQL; jangan menganggap `ProtectedRoute` atau menu sidebar sebagai kontrol keamanan.
-2. **Setelah gate P0: P1 installment/dynamic entitlement dan booking/jadwal**—sahkan transisi akses/cicilan/sertifikat, audit physical-room branch scope, lalu buktikan kontrak booking, ownership, dan race pada PostgreSQL.
-3. [x] **Pertahankan kontrak batch checkout** dari redirect sampai payload order, serta gunakan harga batch yang dipilih pada checkout.
-4. **Tutup keputusan produk** tentang canonical participant/role, branch authority, lifecycle program/access, dampak refund/archive, dan source of truth jadwal sebelum membuat branch CRUD/cockpit.
-5. Jalankan browser/responsive smoke; sesudah P0 stabil, lanjutkan validasi CBT 4-layer end-to-end, termasuk scoring/IRT dan sertifikat.
-6. Berikutnya, kerjakan fase PRD secara terukur: PWA offline, hold/split kas, expiry/burn poin, lalu menu Planned setelah acceptance criteria, test, dan kapasitas rilis tersedia.
+Urutan aktif dan gate eksekusi dirangkum pada bagian **Rangkuman eksekusi 2 Januari 2027**
+di atas. Batch harus dijalankan berurutan: P0 → lifecycle/booking/jadwal → CBT end-to-end/offline →
+browser dan operasi → P2 finance/point/menu.
+
+Task dokumentasi ini belum menjalankan migration, perubahan kode, test runtime, restore, backup,
+atau operasi deployment. Bukti yang belum tersedia tetap terbuka dan tidak boleh dipromosikan
+menjadi status Ready atau selesai rilis.

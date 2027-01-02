@@ -537,9 +537,43 @@ class AuthController extends Controller
      */
     public function branches()
     {
-        $branches = \App\Models\Branch::where('is_active', true)->get(['id', 'name', 'code']);
+        $branches = \App\Models\Branch::where('is_active', true)
+            ->where('row_status', 1)
+            ->get(['id', 'name', 'code']);
 
         return $this->successResponse($branches, 'Branches retrieved successfully');
+    }
+
+    public function branch($id)
+    {
+        $branch = \App\Models\Branch::where('is_active', true)
+            ->where('row_status', 1)
+            ->find($id);
+
+        if (! $branch) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Branch not found',
+            ], 404);
+        }
+
+        return $this->successResponse([
+            'id' => $branch->id,
+            'code' => $branch->code,
+            'name' => $branch->name,
+            'type' => $branch->type,
+            'province' => $branch->province,
+            'city' => $branch->city,
+            'address' => $branch->address,
+            'maps_url' => $branch->maps_url,
+            'front_photo_url' => $branch->front_photo_url,
+            'phone' => $branch->phone,
+            'operational_whatsapp' => $branch->operational_whatsapp,
+            'operational_email' => $branch->operational_email,
+            'row_status' => $branch->row_status,
+            'is_active' => $branch->is_active,
+            'created_at' => $branch->created_at,
+        ], 'Branch retrieved successfully');
     }
 
     /**
