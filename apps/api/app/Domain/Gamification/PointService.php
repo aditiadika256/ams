@@ -46,6 +46,19 @@ class PointService
             $this->initializeWalletAllocations($locked);
             $this->expireWalletLocked($locked, now());
 
+            if ($sourceId !== null) {
+                $existing = PointTransaction::query()
+                    ->where('point_wallet_id', $locked->id)
+                    ->where('type', 'earn')
+                    ->where('source_type', $sourceType)
+                    ->where('source_id', $sourceId)
+                    ->first();
+
+                if ($existing) {
+                    return $existing;
+                }
+            }
+
             $newBalance = $locked->balance + $amount;
             $locked->update([
                 'balance' => $newBalance,

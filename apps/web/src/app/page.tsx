@@ -29,6 +29,8 @@ import { ProgramCardSkeleton } from '@/components/programs/ProgramCardSkeleton';
 import { GlassCard } from '@/components/ui/glass-card';
 import { AnimatedButton } from '@/components/ui/animated-button';
 import { CustomCodeSection } from '@/components/landing/CustomCodeSection';
+import { DEFAULT_LANDING_SECTIONS, type LandingSection } from '@/lib/landing-layout';
+import type { Program } from '@/types/sales';
 
 type PublicLink = {
   label: string;
@@ -37,100 +39,12 @@ type PublicLink = {
   is_external?: boolean;
 };
 
-type ColumnSpan = 'full' | 'half' | 'third';
-
-type LandingSection = {
-  id: string;
-  type: 'hero' | 'features' | 'featured_programs' | 'exam_cta' | 'benefits' | 'content_showcase' | 'custom_code';
-  name: string;
-  order: number;
-  column_span?: ColumnSpan;
-  data: any;
-};
-
 function formatPostDate(iso?: string): string {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 }
-
-const DEFAULT_SECTIONS: LandingSection[] = [
-  {
-    id: 'hero',
-    type: 'hero',
-    name: 'Hero Section',
-    order: 1,
-    data: {
-      badge_text: 'Platform Belajar Masa Depan',
-      headline: 'Bangun Karir Impianmu Bersama',
-      highlight_word: 'Arkanin',
-      subheadline: 'Platform edukasi terintegrasi untuk meningkatkan skill coding, desain, dan manajemenmu dengan kurikulum industri terbaik.',
-      social_proof_text: '1,000+ Siswa Bergabung',
-      primary_cta: { label: 'Mulai Belajar', url: '/programs' },
-      secondary_cta: { label: 'Daftar Akun', url: '/auth/register' },
-      secondary_cta_auth: { label: 'Ikuti Ujian', url: '/exams' },
-    },
-  },
-  {
-    id: 'features',
-    type: 'features',
-    name: 'Keunggulan Utama',
-    order: 2,
-    data: {
-      items: [
-        { icon: 'BookOpen', title: 'Kurikulum Terupdate', desc: 'Materi disusun sesuai standar industri terkini dan selalu diperbarui.', accent: 'chart-2' },
-        { icon: 'Users', title: 'Mentor Expert', desc: 'Belajar langsung dari praktisi yang berpengalaman di bidangnya.', accent: 'chart-3' },
-        { icon: 'Trophy', title: 'Sertifikat Resmi', desc: 'Dapatkan sertifikat kompetensi yang diakui setelah lulus ujian.', accent: 'chart-4' },
-      ],
-    },
-  },
-  {
-    id: 'featured_programs',
-    type: 'featured_programs',
-    name: 'Program Unggulan',
-    order: 3,
-    data: {
-      title: 'Program Unggulan',
-      subtitle: 'Pilihan terbaik untuk memulai karir profesionalmu.',
-      limit: 4,
-      cta: { label: 'Lihat Semua Program', url: '/programs' },
-    },
-  },
-  {
-    id: 'exam_cta',
-    type: 'exam_cta',
-    name: 'Banner CTA Ujian',
-    order: 4,
-    data: {
-      title: 'Uji Kemampuanmu Sekarang',
-      description: 'Ikuti ujian sertifikasi untuk memvalidasi skill yang telah kamu pelajari. Dapatkan sertifikat resmi yang diakui industri.',
-      cta: { label: 'Lihat Daftar Ujian', url: '/exams' },
-    },
-  },
-  {
-    id: 'benefits',
-    type: 'benefits',
-    name: 'Kenapa Memilih Arkanin',
-    order: 5,
-    data: {
-      title: 'Kenapa Memilih Arkanin?',
-      items: [
-        'Akses materi selamanya tanpa batas waktu',
-        'Konsultasi langsung dengan mentor',
-        'Proyek portofolio dunia nyata',
-        'Komunitas belajar yang aktif',
-        'Sertifikat kompetensi resmi',
-      ],
-      stats: [
-        { icon: 'PlayCircle', value: '50+', label: 'Kelas Premium' },
-        { icon: 'Users', value: '10k+', label: 'Member Aktif' },
-        { icon: 'Star', value: '4.9', label: 'Rating Rata-rata' },
-        { icon: 'ShieldCheck', value: '100%', label: 'Jaminan Kualitas' },
-      ],
-    },
-  },
-];
 
 function renderFeatureIcon(name?: string) {
   if (name === 'Users') return Users;
@@ -175,7 +89,7 @@ export default function HomePage() {
   const { programs, fetchPrograms, isLoading } = useSalesStore();
   const { isAuthenticated } = useAuthStore();
   const [mounted, setMounted] = useState(false);
-  const [sections, setSections] = useState<LandingSection[]>(DEFAULT_SECTIONS);
+  const [sections, setSections] = useState<LandingSection[]>(DEFAULT_LANDING_SECTIONS);
   const fetchedRef = useRef(false);
 
   useEffect(() => {
@@ -190,8 +104,12 @@ export default function HomePage() {
         .get()
         .then((res) => {
           const remoteSections = res?.data?.sections;
-          if (Array.isArray(remoteSections) && remoteSections.length > 0) {
-            setSections(remoteSections);
+          if (Array.isArray(remoteSections)) {
+            setSections(
+              remoteSections.length
+                ? remoteSections.filter((section: LandingSection) => section.enabled !== false)
+                : DEFAULT_LANDING_SECTIONS
+            );
           }
           const branding = res?.data?.branding;
           if (branding && typeof document !== 'undefined') {
@@ -213,7 +131,7 @@ export default function HomePage() {
           }
         })
         .catch(() => {
-          // Fallback gracefully to DEFAULT_SECTIONS
+          // Keep the shared default sections when the public layout is unavailable.
         });
     }
   }, [fetchPrograms]);
@@ -223,20 +141,28 @@ export default function HomePage() {
     const containerCls = isCompact ? 'w-full h-full' : 'container mx-auto max-w-full px-4 md:px-12';
 
     if (section.type === 'hero') {
+      const heroTemplate = d.template || 'centered';
+      const heroMotion = d.motion || 'fade_up';
       return (
         <section
           key={section.id}
           className={cn(
-            'relative flex flex-col items-center text-center gap-6',
+            'relative flex flex-col gap-6',
+            heroTemplate === 'split' ? 'items-start text-left' : 'items-center text-center',
+            heroTemplate === 'immersive' && 'rounded-3xl bg-gradient-to-br from-primary/15 via-background to-chart-3/10 py-10 md:py-16',
             isCompact ? 'h-full justify-center rounded-2xl border border-border bg-card p-6 md:p-8' : 'px-4'
           )}
         >
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={heroMotion === 'none' ? false : { opacity: 0, ...(heroMotion === 'slide_in' ? { x: 24 } : { y: 20 }) }}
+            animate={{ opacity: 1, x: 0, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="max-w-4xl"
+            className={cn(
+              'max-w-4xl',
+              heroTemplate === 'split' && !isCompact && 'grid items-center gap-8 md:max-w-6xl md:grid-cols-[1.2fr_0.8fr]'
+            )}
           >
+            <div className={cn(heroTemplate === 'split' && !isCompact && 'max-w-2xl')}>
             {d.badge_text && (
               <div className="mb-5 inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-semibold text-primary shadow-lg backdrop-blur-md">
                 <Sparkles className="mr-2 h-3 w-3" />
@@ -252,10 +178,10 @@ export default function HomePage() {
               {d.headline || 'Bangun Karir Impianmu Bersama'}{' '}
               {d.highlight_word && <span className="relative text-primary">{d.highlight_word}</span>}
             </h1>
-            <p className={cn('mx-auto mt-3 max-w-[700px] leading-relaxed text-muted-foreground', isCompact ? 'text-sm md:text-base' : 'text-lg md:text-xl')}>
+            <p className={cn('mt-3 max-w-[700px] leading-relaxed text-muted-foreground', heroTemplate !== 'split' && 'mx-auto', isCompact ? 'text-sm md:text-base' : 'text-lg md:text-xl')}>
               {d.subheadline}
             </p>
-            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
+            <div className={cn('mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap', heroTemplate === 'split' ? 'justify-start' : 'justify-center')}>
               {d.primary_cta?.label && (
                 <AnimatedButton size={isCompact ? 'default' : 'lg'} className={cn('rounded-full shadow-xl shadow-primary/20', isCompact ? 'h-10 px-6 text-sm' : 'h-12 px-8 text-base')} asChild>
                   <SmartActionLink link={d.primary_cta}>
@@ -289,6 +215,18 @@ export default function HomePage() {
                     ))}
                   </div>
                   <span className="ml-2">{d.social_proof_text}</span>
+                </div>
+              </div>
+            )}
+            </div>
+            {heroTemplate === 'split' && !isCompact && (
+              <div className="relative hidden min-h-72 overflow-hidden rounded-[2rem] border border-primary/20 bg-gradient-to-br from-primary/20 via-chart-3/10 to-background p-8 md:flex md:items-end">
+                <div className="absolute right-8 top-8 flex size-24 items-center justify-center rounded-3xl border border-white/30 bg-background/70 text-primary shadow-xl backdrop-blur">
+                  <Sparkles className="size-12" />
+                </div>
+                <div className="rounded-2xl border border-white/20 bg-background/80 p-5 shadow-lg backdrop-blur">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">Belajar bersama Arkanin</p>
+                  <p className="mt-2 text-xl font-bold">{d.social_proof_text || 'Bangun skill masa depan'}</p>
                 </div>
               </div>
             )}
@@ -337,8 +275,10 @@ export default function HomePage() {
     }
 
     if (section.type === 'featured_programs') {
-      const limit = Math.min(8, Math.max(2, Number(d.limit || 4)));
-      const featuredPrograms = programs.slice(0, limit);
+      const limit = Math.min(10, Math.max(4, Number(d.limit || 4)));
+      const featuredPrograms: Program[] = Array.isArray(d.programs)
+        ? d.programs.slice(0, limit)
+        : programs.slice(0, limit);
       return (
         <section key={section.id} className={containerCls}>
           <div className="mb-6 flex flex-col items-center justify-between gap-4 md:flex-row">
@@ -359,7 +299,7 @@ export default function HomePage() {
           </div>
 
           <div className={cn('grid gap-5', isCompact ? 'grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-4')}>
-            {isLoading ? (
+            {isLoading && !Array.isArray(d.programs) ? (
               [1, 2, 3, 4].slice(0, isCompact ? 2 : 4).map((n) => <ProgramCardSkeleton key={n} />)
             ) : featuredPrograms.length > 0 ? (
               featuredPrograms.map((program, index) => (
@@ -549,6 +489,61 @@ export default function HomePage() {
       );
     }
 
+    if (section.type === 'banner') {
+      const imageUrl = sanitizeSafeUrl(d.image_url, '');
+      const bannerTemplate = d.template || 'full_width';
+      return (
+        <section
+          key={section.id}
+          className={cn(
+            containerCls,
+            bannerTemplate === 'square' && 'max-w-xl',
+            'overflow-hidden rounded-3xl border border-border bg-card'
+          )}
+        >
+          <div className={cn('grid items-center', bannerTemplate === 'square' ? 'gap-0' : 'md:grid-cols-2')}>
+            {imageUrl && (
+              <img
+                src={imageUrl}
+                alt=""
+                className={cn('h-full w-full object-cover', bannerTemplate === 'square' ? 'aspect-square' : 'min-h-56')}
+              />
+            )}
+            <div className={cn('p-6 md:p-10', !imageUrl && 'md:col-span-2')}>
+              <h2 className={cn('font-bold tracking-tight', isCompact ? 'text-xl' : 'text-2xl md:text-3xl')}>{d.title}</h2>
+              {d.description && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">{d.description}</p>}
+              {d.cta?.label && (
+                <Button className="mt-5" asChild>
+                  <SmartActionLink link={d.cta}>{d.cta.label}<ArrowRight className="ml-2 size-4" /></SmartActionLink>
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    if (section.type === 'content_columns') {
+      const columns = Array.isArray(d.columns) ? d.columns.slice(0, 2) : [];
+      return (
+        <section key={section.id} className={containerCls}>
+          {d.title && <h2 className="mb-6 text-2xl font-bold tracking-tight">{d.title}</h2>}
+          <div className={cn('grid gap-5', columns.length > 1 && 'md:grid-cols-2')}>
+            {columns.map((column: any, index: number) => {
+              const imageUrl = sanitizeSafeUrl(column.image_url, '');
+              return (
+                <GlassCard key={index} className="overflow-hidden border border-border p-6">
+                  {imageUrl && <img src={imageUrl} alt="" className="mb-4 max-h-64 w-full rounded-xl object-cover" />}
+                  <h3 className="text-lg font-bold">{column.title}</h3>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{column.content}</p>
+                </GlassCard>
+              );
+            })}
+          </div>
+        </section>
+      );
+    }
+
     if (section.type === 'custom_code') {
       return (
         <CustomCodeSection
@@ -570,7 +565,7 @@ export default function HomePage() {
   // Group consecutive non-full sections into responsive 6-column rows
   const groupedBlocks: Array<{ kind: 'full'; section: LandingSection } | { kind: 'grid'; sections: LandingSection[] }> = [];
   for (const sec of sections) {
-    const span: ColumnSpan = sec.column_span === 'half' || sec.column_span === 'third' ? sec.column_span : 'full';
+    const span = sec.column_span === 'half' || sec.column_span === 'third' ? sec.column_span : 'full';
     if (span === 'full') {
       groupedBlocks.push({ kind: 'full', section: sec });
     } else {

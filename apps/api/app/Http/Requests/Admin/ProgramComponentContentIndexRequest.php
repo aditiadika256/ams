@@ -8,7 +8,8 @@ class ProgramComponentContentIndexRequest extends BaseFormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->checkPermissionTo('program-content.view', 'web') ?? false;
+        return ($this->user()?->checkPermissionTo('program-content.view', 'web') ?? false)
+            && ($this->user()?->can('branchAccess', $this->route('program')) ?? false);
     }
 
     protected function prepareForValidation(): void

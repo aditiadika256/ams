@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use App\Domain\Finance\WalletService;
+use App\Domain\Sales\OrderController;
 use App\Domain\Store\StoreController;
 use App\Exceptions\DomainConflictException;
 use App\Models\Order;
@@ -76,6 +77,26 @@ class StoreFinanceConcurrencyProbe
                 return ['ok' => false, 'code' => $exception->errorCode];
             } catch (Throwable $exception) {
                 return ['ok' => false, 'exception' => $exception::class, 'message' => $exception->getMessage()];
+            }
+        };
+    }
+
+    public static function refundProgramOrder(int $userId, int $orderId, array $connection): Closure
+    {
+        return static function () use ($userId, $orderId, $connection): array {
+            try {
+                self::connect($connection);
+                $request = Request::create(
+                    "/api/v1/orders/{$orderId}/refund",
+                    'POST',
+                    ['reason' => 'Concurrent refund test'],
+                );
+                $request->setUserResolver(fn () => User::query()->findOrFail($userId));
+                $response = app(OrderController::class)->refund($request, Order::query()->findOrFail($orderId));
+
+                return ['status' => $response->getStatusCode()];
+            } catch (Throwable $exception) {
+                return ['status' => 500, 'exception' => $exception::class, 'message' => $exception->getMessage()];
             }
         };
     }

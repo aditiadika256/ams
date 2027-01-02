@@ -11,7 +11,6 @@ use App\Models\ProgramSession;
 use App\Models\SessionAttendance;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class CertificateController extends Controller
 {
@@ -21,7 +20,12 @@ class CertificateController extends Controller
      */
     public function verify(string $certificateNumber): JsonResponse
     {
-        $certificate = ProgramCertificate::with(['programAccess.user', 'programAccess.program', 'template'])
+        $certificate = ProgramCertificate::with([
+            'programAccess.user',
+            'programAccess.program',
+            'programAccess.installmentTrackers',
+            'template',
+        ])
             ->where('certificate_number', $certificateNumber)
             ->first();
 
@@ -33,10 +37,13 @@ class CertificateController extends Controller
         }
 
         $approvalStatus = $certificate->approval_status ?? 'approved';
-        $isValid = $certificate->revoked_at === null && $approvalStatus === 'approved';
+        $installmentsFullyPaid = $certificate->programAccess?->installmentsFullyPaid() ?? false;
+        $isValid = $certificate->revoked_at === null && $approvalStatus === 'approved' && $installmentsFullyPaid;
         $statusLabel = $certificate->revoked_at !== null
             ? 'REVOKED'
-            : ($approvalStatus === 'approved' ? 'VALID' : 'PENDING_APPROVAL');
+            : (! $installmentsFullyPaid
+                ? 'PAYMENT_INCOMPLETE'
+                : ($approvalStatus === 'approved' ? 'VALID' : 'PENDING_APPROVAL'));
         $snapshot = $certificate->snapshot ?? [];
 
         return response()->json([
@@ -108,7 +115,8 @@ class CertificateController extends Controller
         $attendanceRate = $totalSessions > 0 ? round(($presentSessions / $totalSessions) * 100, 1) : 100.0;
         $attendancePassed = $attendanceRate >= $minAttendance;
 
-        $isEligible = $cbtPassed && $attendancePassed;
+        $installmentsFullyPaid = $access->installmentsFullyPaid();
+        $isEligible = $cbtPassed && $attendancePassed && $installmentsFullyPaid;
 
         // Find or Issue Certificate (pending manual validation vs immediate approved based on template)
         $certificate = ProgramCertificate::where('program_access_id', $access->id)->first();
@@ -151,6 +159,7 @@ class CertificateController extends Controller
                     'attendance_rate' => $attendanceRate,
                     'attendance_min_required' => $minAttendance,
                     'attendance_passed' => $attendancePassed,
+                    'installments_fully_paid' => $installmentsFullyPaid,
                     'total_sessions' => $totalSessions,
                     'present_sessions' => $presentSessions,
                 ],

@@ -10,7 +10,7 @@
 | **Tanggal Terbit** | 21 September 2026 |
 | **Status** | Disetujui (Approved) |
 | **Penyusun** | Tim Produk & Rekayasa Perangkat Lunak Arkanin |
-| **Referensi Konsep** | [new-concept.md](file:///d:/project/ams/docs/new-concept.md) & [2026-08-20-PRD-refactor-programs-workspace.md](file:///d:/project/ams/docs/plans/2026-08-20-PRD-refactor-programs-workspace.md) |
+| **Referensi Konsep** | [new-concept.md](../new-concept.md) & [2026-08-20-PRD-refactor-programs-workspace.md](2026-08-20-PRD-refactor-programs-workspace.md) |
 
 ---
 

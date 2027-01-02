@@ -17,7 +17,10 @@ class ProgramInstallment extends Model
         'term_number',
         'title',
         'amount',
+        'amount_mode',
+        'amount_percentage',
         'due_days_offset',
+        'session_quota_unlock',
         'milestone_section_id',
         'row_status',
         'created_by',
@@ -27,9 +30,16 @@ class ProgramInstallment extends Model
     protected $casts = [
         'term_number' => 'integer',
         'amount' => 'decimal:2',
+        'amount_percentage' => 'decimal:4',
         'due_days_offset' => 'integer',
+        'session_quota_unlock' => 'integer',
         'row_status' => 'integer',
     ];
+
+    public function scopeActive($query)
+    {
+        return $query->where('row_status', 1);
+    }
 
     public function program(): BelongsTo
     {
@@ -41,8 +51,8 @@ class ProgramInstallment extends Model
         return $this->hasMany(EnrollmentInstallmentTracker::class, 'program_installment_id');
     }
 
-    public function scopeActive($query)
+    public function batchOverrides(): HasMany
     {
-        return $query->where('row_status', 1);
+        return $this->hasMany(ProgramBatchInstallmentOverride::class);
     }
 }

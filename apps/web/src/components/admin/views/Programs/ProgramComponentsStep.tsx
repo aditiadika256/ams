@@ -917,6 +917,33 @@ export function ProgramComponentsStep({ state, setState, definitions, programId 
 
                     {/* Content Source Type Selector */}
                     <div className="mt-4 grid gap-4">
+                      {state.installments.length > 0 && (
+                        <div className="grid gap-2 rounded-xl border border-border bg-card p-4">
+                          <label
+                            htmlFor={`installment-term-${component.instanceKey}`}
+                            className="text-xs font-semibold text-foreground"
+                          >
+                            Akses setelah termin cicilan
+                          </label>
+                          <select
+                            id={`installment-term-${component.instanceKey}`}
+                            value={String(config.installment_term ?? 1)}
+                            onChange={(event) => handleContentConfigChange(component.instanceKey, {
+                              installment_term: Number(event.target.value),
+                            })}
+                            className="h-10 rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                          >
+                            {state.installments.map((term) => (
+                              <option key={term.term_number} value={term.term_number}>
+                                Termin {term.term_number}{term.title ? ` — ${term.title}` : ''}
+                              </option>
+                            ))}
+                          </select>
+                          <p className="text-xs text-muted-foreground">
+                            Siswa yang memilih pembayaran penuh tetap langsung mendapat akses.
+                          </p>
+                        </div>
+                      )}
                       <div>
                         <label className="text-xs font-semibold text-foreground mb-2 block">
                           Jenis Materi / Sumber Konten

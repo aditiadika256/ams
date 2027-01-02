@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ams-static-v1';
+const CACHE_NAME = 'ams-static-v2';
 const SHELL = ['/', '/exams'];
 
 self.addEventListener('install', (event) => {
@@ -22,6 +22,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(request)

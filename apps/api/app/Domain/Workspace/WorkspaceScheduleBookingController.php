@@ -6,6 +6,7 @@ use App\Enums\WalletType;
 use App\Http\Controllers\Controller;
 use App\Models\Mentor;
 use App\Models\MentorSchedule;
+use App\Models\User;
 use App\Models\WorkspaceBookingRequest;
 use App\Models\WorkspaceScheduleNote;
 use App\Models\WorkspaceSchedulePreference;
@@ -13,6 +14,7 @@ use App\Models\WorkspaceScheduleQuota;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class WorkspaceScheduleBookingController extends Controller
 {
@@ -208,6 +210,7 @@ class WorkspaceScheduleBookingController extends Controller
                 'scheduled_end' => 'nullable|date|after_or_equal:scheduled_start',
                 'payload' => 'sometimes|array',
             ]);
+            $this->ensureMentorUser(isset($validated['mentor_id']) ? (int) $validated['mentor_id'] : null);
 
             $booking = WorkspaceBookingRequest::create([
                 'user_id' => $request->user()->id,
@@ -242,6 +245,7 @@ class WorkspaceScheduleBookingController extends Controller
             'student_note' => 'nullable|string|max:2000',
             'pin' => 'required|digits:6',
         ]);
+        $this->ensureMentorUser(isset($validated['mentor_id']) ? (int) $validated['mentor_id'] : null);
 
         $booking = $this->bookingService->create($request->user(), $validated);
 
@@ -375,6 +379,7 @@ class WorkspaceScheduleBookingController extends Controller
             'mentor_fee' => 'nullable|numeric|min:0|max:9999999999.99',
             'admin_note' => 'nullable|string|max:2000',
         ]);
+        $this->ensureMentorUser(isset($validated['mentor_id']) ? (int) $validated['mentor_id'] : null);
 
         $booking = $this->bookingService->review($request->user(), $id, $validated);
 
@@ -480,5 +485,23 @@ class WorkspaceScheduleBookingController extends Controller
                 'reason' => $booking->walletHold->reason,
             ] : null,
         ];
+    }
+
+    private function ensureMentorUser(?int $mentorId): void
+    {
+        if ($mentorId === null) {
+            return;
+        }
+
+        $isMentor = User::query()
+            ->whereKey($mentorId)
+            ->whereHas('roles', fn ($query) => $query->where('name', 'mentor_utama'))
+            ->exists();
+
+        if (! $isMentor) {
+            throw ValidationException::withMessages([
+                'mentor_id' => ['The selected user is not a mentor.'],
+            ]);
+        }
     }
 }

@@ -23,7 +23,7 @@ graph TD
 
 ## 2. Backend Laravel: `CloudflareMediaService`
 
-Layanan inti terletak pada [`App\Support\Media\CloudflareMediaService`](file:///d:/project/ams/apps/api/app/Support/Media/CloudflareMediaService.php):
+Layanan inti terletak pada [`App\Support\Media\CloudflareMediaService`](../../apps/api/app/Support/Media/CloudflareMediaService.php):
 
 ### Metode Utama
 
@@ -65,7 +65,7 @@ COMPONENT_MEDIA_DISK=cloudflare-r2-private
 
 ## 3. Frontend Next.js: Reusable Library `@/lib/media.ts`
 
-Pustaka ini dapat diimpor dan digunakan kembali di seluruh aplikasi web [`apps/web/src/lib/media.ts`](file:///d:/project/ams/apps/web/src/lib/media.ts):
+Pustaka ini dapat diimpor dan digunakan kembali di seluruh aplikasi web [`apps/web/src/lib/media.ts`](../../apps/web/src/lib/media.ts):
 
 ### Fungsi-Fungsi Utama
 
@@ -88,7 +88,7 @@ Pustaka ini dapat diimpor dan digunakan kembali di seluruh aplikasi web [`apps/w
 
 ## 4. Komponen Antarmuka: `MediaContentViewer.tsx`
 
-Komponen UI modular bergaya **Minimalist Editorial** [`apps/web/src/components/shared/MediaContentViewer.tsx`](file:///d:/project/ams/apps/web/src/components/shared/MediaContentViewer.tsx):
+Komponen UI modular bergaya **Minimalist Editorial** [`apps/web/src/components/shared/MediaContentViewer.tsx`](../../apps/web/src/components/shared/MediaContentViewer.tsx):
 
 ### Props
 
@@ -115,6 +115,6 @@ interface MediaContentViewerProps {
 
 ## 5. Integrasi Siswa: `ComponentContentRenderer.tsx`
 
-Pada [`ComponentContentRenderer.tsx`](file:///d:/project/ams/apps/web/src/components/workspace/ComponentContentRenderer.tsx), sistem memeriksa secara otomatis:
+Pada [`ComponentContentRenderer.tsx`](../../apps/web/src/components/workspace/ComponentContentRenderer.tsx), sistem memeriksa secara otomatis:
 - Jika `external_url` adalah Google Drive atau PDF langsung, atau jika terdapat `media_asset` bertipe PDF/Video, komponen secara cerdas beralih dari tombol tautan biasa menjadi **MediaContentViewer interaktif**.
 - Siswa tidak lagi dialihkan keluar dari aplikasi web saat ingin membaca materi atau melihat slide.

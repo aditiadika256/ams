@@ -66,11 +66,13 @@ const ComponentLinksView = lazyView(() => import('../views/ComponentLinks/view')
 const MonitorScheduleEvaluationsView = lazyView(() => import('../views/MonitorScheduleEvaluations/view'));
 const DatabaseManagerView = lazyView(() => import('../views/DatabaseManager/view'));
 const FinanceHoldsView = lazyView(() => import('../views/FinanceHolds/view'));
+const CheckoutPaymentsView = lazyView(() => import('../views/CheckoutPayments/view'));
 const FinanceTransactions = lazyView(() => import('../views/finance/FinanceTransactions'));
 const FinanceInvoices = lazyView(() => import('../views/finance/FinanceInvoices'));
 const FinanceReports = lazyView(() => import('../views/finance/FinanceReports'));
 const FinanceOrdersView = lazyView(() => import('../views/FinanceOrders/view'));
 const StoreCatalogView = lazyView(() => import('../views/StoreCatalog/view'));
+const StorePointsView = lazyView(() => import('../views/StorePoints/view'));
 const StoreShipmentsView = lazyView(() => import('../views/StoreShipments/view'));
 const MediaLibraryView = lazyView(() => import('../views/MediaLibrary/view'));
 const ContentPagesView = lazyView(() => import('../views/ContentPages/view'));
@@ -119,7 +121,9 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'finance-transactions': FinanceTransactions,
   'finance-reports': FinanceReports,
   'finance-holds': FinanceHoldsView,
+  'checkout-payments': CheckoutPaymentsView,
   'store-catalog': StoreCatalogView,
+  'store-points': StorePointsView,
   'store-shipments': StoreShipmentsView,
   'roles': RolesPermissionsView,
   'cms-pages': ContentPagesView,
@@ -166,10 +170,11 @@ const ViewPermissions: Record<string, string[]> = {
   'finance-transactions': ['finance-transaction.view', 'finance-transaction.approve', 'view_finance_analytics'],
   'finance-reports': ['finance-report.view', 'finance-report.export', 'view_finance_reports'],
   'finance-holds': ['view_finance_analytics', 'manage_global_settings'],
+  'checkout-payments': ['payment-accounts.manage'],
   'store-catalog': ['store-catalog.view', 'store-catalog.manage', 'manage_global_settings'],
   'store-shipments': ['store-shipments.view', 'store-shipments.manage', 'manage_global_settings'],
   'cms-pages': ['manage_cms_content', 'publish_cms_content', 'manage_global_settings'],
-  'landing-layout': ['manage_cms_content', 'manage_global_settings'],
+  'landing-layout': ['manage_landing_layout', 'manage_cms_content', 'manage_global_settings'],
   'component-forums': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'component-participants': ['component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'materials-learning-topics': ['materials-topic.view', 'materials-topic.manage', 'manage_learning_content', 'manage_global_settings'],
@@ -177,7 +182,7 @@ const ViewPermissions: Record<string, string[]> = {
   'materials-topic-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-educational': ['manage_learning_content', 'manage_global_settings'],
   'finance-vouchers': ['view_finance_analytics', 'manage_global_settings'],
-  'store-points': ['store-catalog.view', 'manage_global_settings'],
+  'store-points': ['store-points.view', 'store-points.manage', 'manage_global_settings'],
   'documentation': ['manage_global_settings'],
   'telescope-monitoring': ['manage_global_settings'],
   'database-backup': ['manage_global_settings'],

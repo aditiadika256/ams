@@ -34,6 +34,16 @@ class AdminProgramResource extends ProgramResource
                 'sort_order' => $child->pivot->sort_order,
                 'is_required' => $child->pivot->is_required,
             ])->values()),
+            'installments' => $this->whenLoaded('installments', fn () => $this->installments->map(fn ($term): array => [
+                'id' => $term->id,
+                'term_number' => $term->term_number,
+                'title' => $term->title,
+                'amount_mode' => $term->amount_mode,
+                'amount' => $term->amount,
+                'amount_percentage' => $term->amount_percentage,
+                'due_days_offset' => $term->due_days_offset,
+                'session_quota_unlock' => $term->session_quota_unlock,
+            ])->values()),
         ];
     }
 }

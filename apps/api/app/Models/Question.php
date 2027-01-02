@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\QuestionType;
+use App\Traits\HasBranchScope;
 use App\Traits\UserStamps;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,13 +12,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Question extends Model
 {
-    use HasFactory, UserStamps;
+    use HasBranchScope, HasFactory, UserStamps;
 
     protected $hidden = [
         'answer_key',
     ];
 
     protected $fillable = [
+        'branch_id',
         'context_id',
         'bank_id',
         'type',

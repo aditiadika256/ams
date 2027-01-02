@@ -22,7 +22,7 @@ flowchart TD
 ```
 
 ### Lapisan 1: Gate Authorization Universal (`Gate::before`)
-Didefinisikan pada [`AppServiceProvider.php`](file:///d:/project/ams/apps/api/app/Providers/AppServiceProvider.php#L26):
+Didefinisikan pada [`AppServiceProvider.php`](../../apps/api/app/Providers/AppServiceProvider.php#L26):
 ```php
 Gate::before(function ($user, $ability) {
     if ($user->hasRole(['superadmin', 'super_admin', 'direktur'])
@@ -37,7 +37,7 @@ Gate::before(function ($user, $ability) {
 Setiap pengecekan `$user->can(...)` atau `@can(...)` pada policy dan controller akan langsung mengembalikan nilai `true` untuk Super Admin.
 
 ### Lapisan 2: Database Persistence & Spatie Auto-Sync (`MenuObserver`)
-Diimplementasikan pada [`MenuObserver.php`](file:///d:/project/ams/apps/api/app/Observers/MenuObserver.php):
+Diimplementasikan pada [`MenuObserver.php`](../../apps/api/app/Observers/MenuObserver.php):
 Saat model `Menu` disimpan (`created` / `updated`):
 1. Kolom `required_permission` diparsing (mendukung multi-permission dengan tanda pipe `|`).
 2. Record `Permission` otomatis dibuat jika belum ada di database untuk guard `web` dan `sanctum`.
@@ -48,7 +48,7 @@ Saat model `Menu` disimpan (`created` / `updated`):
 
 ## 2. Struktur Seeder Permissions Per Fitur (PRD 2.0.0)
 
-Semua permission fitur didefinisikan secara terstruktur di [`RolesSeeder.php`](file:///d:/project/ams/apps/api/database/seeders/RolesSeeder.php), mencakup 13 kategori utama menu AMS:
+Semua permission fitur didefinisikan secara terstruktur di [`RolesSeeder.php`](../../apps/api/database/seeders/RolesSeeder.php), mencakup 13 kategori utama menu AMS:
 
 | Kategori Utama | Prefix / Nama Permission | Contoh Permission |
 | :--- | :--- | :--- |

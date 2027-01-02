@@ -6,6 +6,7 @@ use App\Actions\Audit\RecordDomainAudit;
 use App\Enums\BatchStatus;
 use App\Models\Program;
 use App\Models\ProgramBatch;
+use App\Models\ProgramInstallment;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -27,9 +28,44 @@ class SaveProgramBatch
                 : ProgramBatch::query()->lockForUpdate()->findOrFail($batch->id);
             $before = $batch->exists ? $batch->getAttributes() : [];
             $reason = $data['reason'] ?? null;
+            $syncOverrides = array_key_exists('installment_overrides', $data);
+            $overrides = $data['installment_overrides'] ?? [];
 
-            $batch->fill(Arr::except($data, ['reason']));
+            $batch->fill(Arr::except($data, ['reason', 'installment_overrides']));
             $batch->save();
+
+            if ($syncOverrides) {
+                $termIds = [];
+                foreach ($overrides as $override) {
+                    $term = ProgramInstallment::query()
+                        ->where('program_id', $program->id)
+                        ->findOrFail($override['program_installment_id']);
+                    $termIds[] = $term->id;
+                    $attributes = Arr::only($override, [
+                        'amount_mode',
+                        'amount',
+                        'amount_percentage',
+                        'due_days_offset',
+                        'session_quota_unlock',
+                    ]);
+                    if (($attributes['amount_mode'] ?? null) === 'fixed') {
+                        $attributes['amount_percentage'] = null;
+                    } elseif (($attributes['amount_mode'] ?? null) === 'percentage') {
+                        $attributes['amount'] = null;
+                    }
+
+                    $batch->installmentOverrides()->updateOrCreate(
+                        ['program_installment_id' => $term->id],
+                        $attributes,
+                    );
+                }
+
+                $overridesQuery = $batch->installmentOverrides();
+                if ($termIds !== []) {
+                    $overridesQuery->whereNotIn('program_installment_id', $termIds);
+                }
+                $overridesQuery->delete();
+            }
 
             $this->audit->handle(
                 $batch,
@@ -40,7 +76,7 @@ class SaveProgramBatch
                 $batch->getAttributes(),
             );
 
-            return $batch;
+            return $batch->load('installmentOverrides');
         });
     }
 }

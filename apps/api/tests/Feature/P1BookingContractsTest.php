@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\WalletType;
+use App\Models\Branch;
 use App\Models\ComponentDefinition;
 use App\Models\EnrollmentInstallmentTracker;
 use App\Models\Mentor;
@@ -18,6 +19,7 @@ use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 
 uses(RefreshDatabase::class);
 
@@ -263,6 +265,7 @@ it('returns per-program quotas and creates a wallet-backed booking from the work
         ->assertJsonPath('data.platform_margin', 20000);
 
     $otherMentor = User::factory()->create();
+    $otherMentor->assignRole('mentor_utama');
     Sanctum::actingAs($otherMentor);
     $this->postJson("/api/v1/mentor/booking-requests/{$bookingId}/respond", [
         'decision' => 'approve',
@@ -301,7 +304,8 @@ it('returns per-program quotas and creates a wallet-backed booking from the work
 
 it('unlocks installment session quotas only after payment and lets authorized admins configure them', function (): void {
     $program = Program::factory()->published()->create();
-    $batch = ProgramBatch::factory()->for($program)->create();
+    $branch = Branch::create(['name' => 'Cabang Installment', 'code' => 'CINS', 'is_active' => true]);
+    $batch = ProgramBatch::factory()->for($program)->create(['branch_id' => $branch->id]);
     $access = ProgramAccess::factory()->active()->create([
         'user_id' => $this->student->id,
         'program_id' => $program->id,
@@ -350,7 +354,7 @@ it('unlocks installment session quotas only after payment and lets authorized ad
         'paid_at' => now(),
         'session_quota_unlock' => 2,
     ]);
-    $admin = User::factory()->create();
+    $admin = User::factory()->create(['branch_id' => $branch->id]);
     $admin->assignRole('admin_keuangan');
 
     Sanctum::actingAs($this->student);
@@ -466,4 +470,77 @@ it('returns UI-shaped mentor slots and reserves each slot for one booking', func
 
     $this->postJson('/api/v1/workspace/booking-requests', $payload)
         ->assertStatus(409);
+});
+
+it('denies booking review routes to users without an existing review permission', function (): void {
+    Sanctum::actingAs($this->student);
+
+    $booking = $this->postJson('/api/v1/workspace/booking-requests', [
+        'subject' => 'Matematika',
+        'mentor_id' => $this->mentor->id,
+    ])->assertCreated();
+    $bookingId = $booking->json('data.id');
+
+    $this->getJson('/api/v1/admin/booking-requests')->assertForbidden();
+    $this->postJson("/api/v1/admin/booking-requests/{$bookingId}/review", [
+        'decision' => 'approve',
+    ])->assertForbidden();
+
+    expect(WorkspaceBookingRequest::findOrFail($bookingId)->status)->toBe('pending');
+
+    $reviewer = User::factory()->create();
+    $reviewer->assignRole(Role::findByName('admin_operasional', 'web'));
+    $reviewer->assignRole(Role::findByName('admin_operasional', 'sanctum'));
+    Sanctum::actingAs($reviewer);
+
+    $this->getJson('/api/v1/admin/booking-requests')->assertOk();
+    $this->postJson("/api/v1/admin/booking-requests/{$bookingId}/review", [
+        'decision' => 'approve',
+        'mentor_id' => $this->mentor->id,
+    ])->assertOk();
+    expect(WorkspaceBookingRequest::findOrFail($bookingId)->status)->toBe('approved');
+});
+
+it('requires the mentor role to access mentor booking operations', function (): void {
+    $booking = WorkspaceBookingRequest::create([
+        'user_id' => $this->student->id,
+        'mentor_id' => $this->student->id,
+        'subject' => 'Matematika',
+        'status' => 'pending',
+    ]);
+
+    Sanctum::actingAs($this->student);
+
+    $this->getJson('/api/v1/mentor/booking-requests')->assertForbidden();
+    $this->postJson("/api/v1/mentor/booking-requests/{$booking->id}/respond", [
+        'decision' => 'approve',
+    ])->assertForbidden();
+
+    $assignedBooking = WorkspaceBookingRequest::create([
+        'user_id' => $this->student->id,
+        'mentor_id' => $this->mentor->id,
+        'subject' => 'Aljabar',
+        'status' => 'pending',
+    ]);
+
+    Sanctum::actingAs($this->mentor);
+
+    $this->getJson('/api/v1/mentor/booking-requests')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $assignedBooking->id);
+    $this->postJson("/api/v1/mentor/booking-requests/{$assignedBooking->id}/respond", [
+        'decision' => 'approve',
+    ])->assertOk();
+    expect($assignedBooking->fresh()->status)->toBe('approved');
+});
+
+it('rejects booking requests assigned to a non-mentor user', function (): void {
+    Sanctum::actingAs($this->student);
+
+    $this->postJson('/api/v1/workspace/booking-requests', [
+        'subject' => 'Matematika',
+        'mentor_id' => $this->student->id,
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('mentor_id');
 });

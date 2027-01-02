@@ -17,6 +17,9 @@ class EnrollmentInstallmentTracker extends Model
         'status',
         'due_date',
         'paid_at',
+        'amount_due',
+        'term_number_snapshot',
+        'title_snapshot',
         'amount_paid',
         'session_quota_unlock',
         'bypassed_by',
@@ -29,6 +32,8 @@ class EnrollmentInstallmentTracker extends Model
     protected $casts = [
         'due_date' => 'datetime',
         'paid_at' => 'datetime',
+        'amount_due' => 'decimal:2',
+        'term_number_snapshot' => 'integer',
         'amount_paid' => 'decimal:2',
         'session_quota_unlock' => 'integer',
         'row_status' => 'integer',

@@ -141,9 +141,11 @@ class ExamBlueprintController extends Controller
         ]);
 
         $blueprint = DB::transaction(function () use ($validated) {
-            $this->lockActiveBanks($validated['sections']);
-            $this->validateSelectedQuestions($validated['sections']);
+            $branchId = $this->branchForNewPackage();
+            $this->lockActiveBanks($validated['sections'], $branchId);
+            $this->validateSelectedQuestions($validated['sections'], $branchId);
             $package = ExamPackage::create([
+                'branch_id' => $branchId,
                 'name' => $validated['name'],
                 'visual_mode' => $validated['visual_mode'] ?? 'standard',
                 'scoring_mode' => $validated['scoring_mode'] ?? 'same_weight',
@@ -245,8 +247,8 @@ class ExamBlueprintController extends Controller
                 ->findOrFail($package->id);
 
             if (isset($validated['sections'])) {
-                $this->lockActiveBanks($validated['sections']);
-                $this->validateSelectedQuestions($validated['sections']);
+                $this->lockActiveBanks($validated['sections'], $package->branch_id);
+                $this->validateSelectedQuestions($validated['sections'], $package->branch_id);
             }
 
             $package->update(Arr::except($validated, ['sections']));
@@ -265,7 +267,7 @@ class ExamBlueprintController extends Controller
         ]);
     }
 
-    private function lockActiveBanks(array $sections): void
+    private function lockActiveBanks(array $sections, ?int $branchId): void
     {
         $bankIds = collect($sections)
             ->pluck('bank_id')
@@ -284,15 +286,15 @@ class ExamBlueprintController extends Controller
         foreach ($sections as $index => $section) {
             $bank = $banks->get((int) $section['bank_id']);
 
-            if (! $bank || $bank->row_status !== 1) {
+            if (! $bank || $bank->row_status !== 1 || ! $this->sameBranch($bank->branch_id, $branchId)) {
                 throw ValidationException::withMessages([
-                    "sections.{$index}.bank_id" => 'The selected bank is archived and cannot be assigned to a blueprint.',
+                    "sections.{$index}.bank_id" => 'The selected bank must be active and belong to the blueprint branch.',
                 ]);
             }
         }
     }
 
-    private function validateSelectedQuestions(array $sections): void
+    private function validateSelectedQuestions(array $sections, ?int $branchId): void
     {
         foreach ($sections as $index => $section) {
             $validQuestionIds = Question::query()
@@ -300,6 +302,11 @@ class ExamBlueprintController extends Controller
                 ->lockForUpdate()
                 ->where('status', 'approved')
                 ->where('bank_id', $section['bank_id'])
+                ->when(
+                    $branchId === null,
+                    fn ($query) => $query->whereNull('branch_id'),
+                    fn ($query) => $query->where('branch_id', $branchId)
+                )
                 ->whereIn('id', $section['question_ids'])
                 ->pluck('id')
                 ->map(fn ($id) => (int) $id)
@@ -311,6 +318,25 @@ class ExamBlueprintController extends Controller
                 ]);
             }
         }
+    }
+
+    private function branchForNewPackage(): ?int
+    {
+        $user = request()->user();
+        if (! $user || $user->hasRole(['superadmin', 'super_admin', 'direktur'])) {
+            return null;
+        }
+
+        return $user->branch_id === null ? null : (int) $user->branch_id;
+    }
+
+    private function sameBranch(mixed $firstBranchId, mixed $secondBranchId): bool
+    {
+        if ($firstBranchId === null || $secondBranchId === null) {
+            return $firstBranchId === null && $secondBranchId === null;
+        }
+
+        return (int) $firstBranchId === (int) $secondBranchId;
     }
 
     private function syncSections(ExamPackage $package, array $sections): void

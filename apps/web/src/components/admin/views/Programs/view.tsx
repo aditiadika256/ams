@@ -242,6 +242,26 @@ export default function ProgramsView() {
       })
     );
 
+    const installmentResponse = await apiClient.admin.programs.syncInstallments(
+      program.id,
+      payload.installments,
+      payload.reason,
+    );
+    const installmentIdsByNumber = new Map(
+      (installmentResponse.data?.installments ?? []).map((term) => [term.term_number, term.id]),
+    );
+    const batchPayloads = payload.batches.map((batch) => ({
+      ...batch,
+      reason: payload.reason,
+      installment_overrides: batch.installment_overrides.map(({ term_number, ...override }) => {
+        const program_installment_id = installmentIdsByNumber.get(term_number);
+        if (!program_installment_id) {
+          throw new Error(`Termin ${term_number} tidak ditemukan setelah menyimpan rencana cicilan.`);
+        }
+        return { program_installment_id, ...override };
+      }),
+    }));
+
     const [, syncedComponentsRes] = await Promise.all([
       apiClient.admin.programs.syncTags(program.id, validTagIds, payload.reason),
       apiClient.admin.programs.syncComponents(program.id, processedComponents, payload.reason),
@@ -249,7 +269,7 @@ export default function ProgramsView() {
     ]);
 
     await Promise.all([
-      ...payload.batches.map((batch) =>
+      ...batchPayloads.map((batch) =>
         batch.id
           ? apiClient.admin.programs.batches.update(program.id, batch.id, batch)
           : apiClient.admin.programs.batches.create(program.id, batch)

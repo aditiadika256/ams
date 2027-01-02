@@ -3,9 +3,13 @@
 namespace App\Domain\CMS;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\ProgramResource;
 use App\Models\LandingLayoutSetting;
 use App\Models\LandingSection;
 use App\Models\Page;
+use App\Models\Program;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -74,7 +78,7 @@ class PublicLandingController extends Controller
                 'order' => $section->sort_order,
                 'column_span' => $section->column_span,
                 'enabled' => $section->is_enabled,
-                'data' => $section->data ?? [],
+                'data' => $this->resolveSectionData($section),
             ]),
             'announcement_bar' => $announcement,
             'popups' => $popups,
@@ -92,6 +96,104 @@ class PublicLandingController extends Controller
                 'show_bottom_bar' => true,
             ],
         ], 'Public landing layout retrieved successfully');
+    }
+
+    private function resolveSectionData(LandingSection $section): array
+    {
+        $data = $section->data ?? [];
+
+        return match ($section->type) {
+            'content_showcase' => [...$data, 'pages' => $this->contentPages($data)],
+            'featured_programs' => [...$data, 'programs' => $this->featuredPrograms($data)],
+            default => $data,
+        };
+    }
+
+    private function contentPages(array $data): array
+    {
+        $limit = min(12, max(1, (int) ($data['limit'] ?? 6)));
+        $query = Page::query()
+            ->published()
+            ->select(['id', 'title', 'slug', 'excerpt', 'created_at', 'updated_at']);
+
+        if (($data['source_mode'] ?? 'latest') === 'manual') {
+            $ids = collect($data['page_ids'] ?? [])
+                ->map(fn ($id): int => (int) $id)
+                ->filter(fn (int $id): bool => $id > 0)
+                ->unique()
+                ->take($limit)
+                ->values();
+
+            $pages = $query->whereIn('id', $ids)->get()->keyBy('id');
+
+            return $ids->map(fn (int $id) => $pages->get($id))
+                ->filter()
+                ->values()
+                ->toArray();
+        }
+
+        return $query->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get()
+            ->toArray();
+    }
+
+    private function featuredPrograms(array $data): array
+    {
+        $limit = min(10, max(4, (int) ($data['limit'] ?? 4)));
+        $query = Program::query()
+            ->visibleInCatalog()
+            ->with(['tags' => fn (BelongsToMany $tags) => $tags
+                ->active()
+                ->select(['tags.id', 'tags.code', 'tags.name'])
+                ->orderBy('sort_order')
+                ->orderBy('id')]);
+        $selectionMode = $data['selection_mode'] ?? 'latest';
+
+        if ($selectionMode === 'manual') {
+            $ids = collect($data['program_ids'] ?? [])
+                ->map(fn ($id): int => (int) $id)
+                ->filter(fn (int $id): bool => $id > 0)
+                ->unique()
+                ->take($limit)
+                ->values();
+
+            $programs = $query->whereIn('id', $ids)
+                ->get(['id', 'name', 'slug', 'short_description', 'description', 'thumbnail_url', 'cover_url', 'base_price', 'currency', 'visibility', 'status', 'published_at'])
+                ->keyBy('id');
+
+            return ProgramResource::collection(
+                $ids->map(fn (int $id) => $programs->get($id))->filter()->values()
+            )->resolve();
+        }
+
+        if ($selectionMode === 'filtered' && ! empty($data['tag_ids'])) {
+            $tagIds = collect($data['tag_ids'])
+                ->map(fn ($id): int => (int) $id)
+                ->filter(fn (int $id): bool => $id > 0)
+                ->unique()
+                ->all();
+
+            $query->whereHas('tags', fn (Builder $tags) => $tags->active()->whereIn('tags.id', $tagIds));
+        }
+
+        if (($data['sort_by'] ?? 'newest') === 'popular') {
+            $query->withCount([
+                'orderItems as paid_order_items_count' => fn (Builder $items) => $items->whereHas(
+                    'order',
+                    fn (Builder $orders) => $orders->withoutGlobalScopes()->where('orders.status', 'paid')
+                ),
+            ])->orderByDesc('paid_order_items_count');
+        }
+
+        $programs = $query
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->limit($limit)
+            ->get(['id', 'name', 'slug', 'short_description', 'description', 'thumbnail_url', 'cover_url', 'base_price', 'currency', 'visibility', 'status', 'published_at']);
+
+        return ProgramResource::collection($programs)->resolve();
     }
 
     private function isWithinSchedule(?string $startsAt, ?string $endsAt): bool

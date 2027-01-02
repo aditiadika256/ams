@@ -118,6 +118,15 @@ class ProgramAccess extends Model
         return $this->hasMany(EnrollmentInstallmentTracker::class, 'program_access_id');
     }
 
+    public function installmentsFullyPaid(): bool
+    {
+        $trackers = $this->relationLoaded('installmentTrackers')
+            ? $this->installmentTrackers->where('row_status', 1)
+            : $this->installmentTrackers()->active()->get(['status']);
+
+        return $trackers->every(fn (EnrollmentInstallmentTracker $tracker): bool => $tracker->status === 'paid');
+    }
+
     public function scopeForUser(Builder $query, int $userId): Builder
     {
         return $query->where('user_id', $userId);

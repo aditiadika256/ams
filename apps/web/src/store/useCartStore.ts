@@ -13,6 +13,7 @@ export interface CartItem {
   category_type?: string | null;
   delivery_mode?: string | null;
   thumbnail_url?: string | null;
+  installments?: Program['installments'];
   selected?: boolean;
   added_at: string;
 }
@@ -93,6 +94,7 @@ export const useCartStore = create<CartState>()(
           category_type: program.category_type ?? null,
           delivery_mode: program.delivery_mode ?? null,
           thumbnail_url: program.thumbnail_url ?? null,
+          installments: program.installments,
           selected: true,
           added_at: new Date().toISOString(),
         };

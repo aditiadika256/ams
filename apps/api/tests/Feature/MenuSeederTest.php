@@ -56,7 +56,7 @@ class MenuSeederTest extends TestCase
         ]);
         $this->assertDatabaseHas('menus', [
             'seed_key' => 'admin.sidebar.component',
-            'name' => 'Component',
+            'name' => 'Component Tool',
             'icon' => 'Blocks',
             'url' => 'admin://view/components',
             'order' => 6,
@@ -89,6 +89,7 @@ class MenuSeederTest extends TestCase
             'assessment-contexts',
             'assessment-questions',
             'branches',
+            'checkout-payments',
             'cms-pages',
             'colorpalette',
             'component-assessments',

@@ -41,6 +41,7 @@ class UserResource extends BaseResource
             ] : null,
             'mentor' => $this->mentor ? [
                 'id' => $this->mentor->id,
+                'branch_id' => $this->mentor->branch_id,
                 'specialization' => $this->mentor->specialization,
                 'bio' => $this->mentor->bio,
                 'experience_years' => $this->mentor->experience_years,
@@ -61,4 +62,3 @@ class UserResource extends BaseResource
         return [];
     }
 }
-

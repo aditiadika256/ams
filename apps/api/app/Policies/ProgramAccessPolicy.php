@@ -15,7 +15,8 @@ class ProgramAccessPolicy
     public function view(User $user, ProgramAccess $access): bool
     {
         return $access->user_id === $user->id
-            || $user->checkPermissionTo('program-access.view', 'web');
+            || ($this->manageBranch($user, $access)
+                && $user->checkPermissionTo('program-access.view', 'web'));
     }
 
     public function grant(User $user): bool
@@ -25,12 +26,13 @@ class ProgramAccessPolicy
 
     public function activate(User $user, ProgramAccess $access): bool
     {
-        return $this->grant($user);
+        return $this->manageBranch($user, $access) && $this->grant($user);
     }
 
     public function suspend(User $user, ProgramAccess $access): bool
     {
-        return $user->checkPermissionTo('program-access.suspend', 'web');
+        return $this->manageBranch($user, $access)
+            && $user->checkPermissionTo('program-access.suspend', 'web');
     }
 
     public function restore(User $user, ProgramAccess $access): bool
@@ -40,12 +42,14 @@ class ProgramAccessPolicy
 
     public function revoke(User $user, ProgramAccess $access): bool
     {
-        return $user->checkPermissionTo('program-access.revoke', 'web');
+        return $this->manageBranch($user, $access)
+            && $user->checkPermissionTo('program-access.revoke', 'web');
     }
 
     public function extend(User $user, ProgramAccess $access): bool
     {
-        return $user->checkPermissionTo('program-access.extend', 'web');
+        return $this->manageBranch($user, $access)
+            && $user->checkPermissionTo('program-access.extend', 'web');
     }
 
     public function archive(User $user, ProgramAccess $access): bool
@@ -56,5 +60,18 @@ class ProgramAccessPolicy
     public function restoreArchive(User $user, ProgramAccess $access): bool
     {
         return $this->archive($user, $access);
+    }
+
+    public function manageBranch(User $user, ProgramAccess $access): bool
+    {
+        if ($user->hasRole(['superadmin', 'super_admin', 'direktur'])) {
+            return true;
+        }
+
+        if ($user->branch_id === null || $access->program_batch_id === null) {
+            return false;
+        }
+
+        return (int) $access->batch()->withoutGlobalScopes()->value('branch_id') === (int) $user->branch_id;
     }
 }

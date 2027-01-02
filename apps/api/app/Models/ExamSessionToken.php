@@ -3,15 +3,17 @@
 namespace App\Models;
 
 use App\Traits\UserStamps;
+use App\Traits\HasBranchScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ExamSessionToken extends Model
 {
-    use HasFactory, UserStamps;
+    use HasBranchScope, HasFactory, UserStamps;
 
     protected $fillable = [
+        'branch_id',
         'session_id',
         'package_id',
         'token_code',

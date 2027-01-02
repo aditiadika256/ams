@@ -12,8 +12,8 @@
 | **Versi To-Do** | 2.0 (Ekosistem & Mekanisme Baru) |
 | **Tanggal Pembaruan** | 21 September 2026 |
 | **Target Host** | `lms.arkanin.my.id` (Single Entry Portal) |
-| **Referensi PRD Utama** | [2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md](file:///d:/project/ams/docs/plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
-| **Referensi Arsitektur** | [2026-08-20-PRD-refactor-programs-workspace.md](file:///d:/project/ams/docs/plans/2026-08-20-PRD-refactor-programs-workspace.md) |
+| **Referensi PRD Utama** | [2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md](plans/2026-09-21-PRD-ekosistem-dan-mekanisme-baru.md) |
+| **Referensi Arsitektur** | [2026-08-20-PRD-refactor-programs-workspace.md](plans/2026-08-20-PRD-refactor-programs-workspace.md) |
 
 ---
 

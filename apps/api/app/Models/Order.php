@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Order extends Model
 {
@@ -22,6 +23,10 @@ class Order extends Model
         'currency',
         'payment_provider',
         'payment_reference',
+        'payment_account_id',
+        'payment_account_snapshot',
+        'payment_received_by',
+        'payment_received_at',
         'snap_token',
         'meta',
         'paid_at',
@@ -32,6 +37,8 @@ class Order extends Model
     protected $casts = [
         'total' => 'decimal:2',
         'meta' => 'array',
+        'payment_account_snapshot' => 'array',
+        'payment_received_at' => 'datetime',
         'paid_at' => 'datetime',
     ];
 
@@ -43,6 +50,21 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function paymentAccount(): BelongsTo
+    {
+        return $this->belongsTo(PaymentAccount::class);
+    }
+
+    public function paymentReceivedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payment_received_by');
+    }
+
+    public function paymentAttempts(): MorphMany
+    {
+        return $this->morphMany(PaymentAttempt::class, 'payable');
     }
 
     public function programs(): BelongsToMany

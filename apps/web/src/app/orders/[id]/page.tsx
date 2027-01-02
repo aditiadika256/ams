@@ -12,7 +12,6 @@ import {
   PlayCircle,
   RotateCcw,
   ShieldAlert,
-  Wallet,
   XCircle,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -81,10 +80,20 @@ function getHeaderCopy(status: ProgramStatusKey, rawStatus: string): {
         title: 'Pembayaran Lunas',
         subtitle: 'Terima kasih! Akses program belajar Anda sudah aktif dan siap digunakan.',
       };
+    case 'refund_requested':
+      return {
+        title: 'Pengajuan Refund',
+        subtitle: 'Pengajuan Anda sedang ditinjau. Akses program tetap aktif sampai ada keputusan.',
+      };
+    case 'payment_reversed':
+      return {
+        title: 'Pembayaran Perlu Rekonsiliasi',
+        subtitle: 'Penyedia pembayaran melaporkan pembalikan transaksi. Tim Finance akan meninjau status pesanan ini.',
+      };
     case 'refunded':
       return {
-        title: 'Pengembalian Dana',
-        subtitle: 'Pengajuan pengembalian dana untuk pesanan ini sedang diproses atau telah selesai.',
+        title: 'Status Refund',
+        subtitle: 'Status refund tercatat. Hubungi tim keuangan untuk konfirmasi penyelesaian dana.',
       };
     case 'cancelled':
       if (rawStatus === 'expired') {
@@ -114,7 +123,19 @@ function renderStatusIcon(status: ProgramStatusKey) {
           <CheckCircle2 className="size-8" />
         </div>
       );
+    case 'payment_reversed':
+      return (
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-violet-500/12 text-violet-600 dark:text-violet-400">
+          <RotateCcw className="size-8" />
+        </div>
+      );
     case 'pending':
+      return (
+        <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
+          <Clock className="size-8" />
+        </div>
+      );
+    case 'refund_requested':
       return (
         <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
           <Clock className="size-8" />
@@ -139,7 +160,11 @@ function renderStatusBadgeIcon(status: ProgramStatusKey) {
   switch (status) {
     case 'paid':
       return <CheckCircle2 className="mr-1.5 size-3.5" />;
+    case 'payment_reversed':
+      return <RotateCcw className="mr-1.5 size-3.5" />;
     case 'pending':
+      return <Clock className="mr-1.5 size-3.5" />;
+    case 'refund_requested':
       return <Clock className="mr-1.5 size-3.5" />;
     case 'refunded':
       return <RotateCcw className="mr-1.5 size-3.5" />;
@@ -171,6 +196,8 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
   // Load Snap JS
   useEffect(() => {
+    if (!currentOrder?.snap_token) return;
+
     const snapScriptUrl =
       process.env.NEXT_PUBLIC_MIDTRANS_SNAP_URL || 'https://app.sandbox.midtrans.com/snap/snap.js';
     const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || '';
@@ -184,7 +211,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     } else {
       setSnapLoaded(true);
     }
-  }, []);
+  }, [currentOrder?.snap_token]);
 
   const reconcilePaymentStatus = async (
     expectedStatus: 'paid' | 'pending',
@@ -231,6 +258,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
     }
 
     const paymentGeneration = reconciliationGeneration.current;
+    if (currentOrder.payment_url) {
+      window.location.assign(currentOrder.payment_url);
+      return;
+    }
+
     if (currentOrder?.snap_token && window.snap) {
       window.snap.pay(currentOrder.snap_token, {
         onSuccess: async () => {
@@ -442,17 +474,32 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           </CardHeader>
 
           <CardContent className="space-y-6 px-6 py-7 md:px-10">
-            {/* Dedicated Callout for Refunded / Cancelled */}
-            {normalizedStatus === 'refunded' && (
-              <div className="rounded-xl border border-violet-500/30 bg-violet-500/8 p-4 text-sm">
+            {(normalizedStatus === 'refund_requested' || normalizedStatus === 'refunded') && (
+              <div
+                className={`rounded-xl p-4 text-sm ${
+                  normalizedStatus === 'refund_requested'
+                    ? 'border border-amber-500/30 bg-amber-500/8'
+                    : 'border border-violet-500/30 bg-violet-500/8'
+                }`}
+              >
                 <div className="flex items-start gap-3">
-                  <RotateCcw className="mt-0.5 size-5 shrink-0 text-violet-600 dark:text-violet-400" />
+                  {normalizedStatus === 'refund_requested' ? (
+                    <Clock className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  ) : (
+                    <RotateCcw className="mt-0.5 size-5 shrink-0 text-violet-600 dark:text-violet-400" />
+                  )}
                   <div className="space-y-1">
-                    <p className="font-semibold text-foreground">Status Pengembalian Dana</p>
+                    <p className="font-semibold text-foreground">
+                      {normalizedStatus === 'refund_requested'
+                        ? 'Status Pengajuan Refund'
+                        : 'Status Refund'}
+                    </p>
                     <p className="text-xs leading-relaxed text-muted-foreground">
                       {typeof metaObj.refund_status === 'string'
                         ? metaObj.refund_status
-                        : 'Pengajuan pengembalian dana Anda telah tercatat dan sedang ditinjau tim keuangan Arkanin.'}
+                        : normalizedStatus === 'refund_requested'
+                          ? 'Pengajuan Anda tercatat dan sedang ditinjau tim keuangan Arkanin. Akses program tetap aktif selama proses ini.'
+                          : 'Status refund tercatat. Hubungi tim keuangan bila pengembalian dana belum diterima.'}
                     </p>
                     {refundReason && (
                       <p className="pt-1 text-xs text-foreground">
@@ -489,7 +536,63 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
 
+            {normalizedStatus === 'payment_reversed' && (
+              <div className="rounded-xl border border-violet-500/30 bg-violet-500/8 p-4 text-sm">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="mt-0.5 size-5 shrink-0 text-violet-600 dark:text-violet-400" />
+                  <div className="space-y-1">
+                    <p className="font-semibold text-foreground">Pesanan Perlu Ditinjau</p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      Pembayaran dibalik oleh penyedia. Akses tidak diubah otomatis; hubungi Finance untuk rekonsiliasi.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Metadata Grid */}
+            {currentOrder.payment_provider === 'manual_transfer' && currentOrder.payment_account_snapshot && (
+              <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                <div>
+                  <h3 className="font-semibold text-foreground">Instruksi Transfer</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Selesaikan transfer ke rekening berikut. Pesanan aktif setelah pembayaran diverifikasi Finance.
+                  </p>
+                </div>
+                <dl className="grid gap-2 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Bank</dt>
+                    <dd className="font-medium text-foreground">{currentOrder.payment_account_snapshot.bank_name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Nomor Rekening</dt>
+                    <dd className="font-mono font-medium text-foreground">
+                      {currentOrder.payment_account_snapshot.account_number}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs text-muted-foreground">Atas Nama</dt>
+                    <dd className="font-medium text-foreground">{currentOrder.payment_account_snapshot.account_holder}</dd>
+                  </div>
+                </dl>
+              </div>
+            )}
+
+            {currentOrder.payment_provider === 'cash_at_counter' && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/8 p-4 text-sm">
+                <p className="font-semibold text-foreground">Pembayaran Tunai di Kantor/Cabang</p>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  Bayar langsung kepada petugas Finance. Status pesanan dan akses Program akan diperbarui setelah petugas mengonfirmasi penerimaan.
+                </p>
+              </div>
+            )}
+
+            {currentOrder.payment_url && (
+              <div className="rounded-xl border border-sky-500/25 bg-sky-500/5 p-4 text-sm text-muted-foreground">
+                Selesaikan pembayaran melalui halaman aman penyedia pembayaran. Status pesanan akan diperbarui otomatis setelah konfirmasi.
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/20 p-4 text-xs sm:grid-cols-2">
               <div>
                 <p className="text-muted-foreground">No. Referensi</p>
@@ -515,14 +618,20 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <p className="text-muted-foreground">
                   {normalizedStatus === 'paid'
                     ? 'Tanggal Lunas'
-                    : normalizedStatus === 'refunded'
-                      ? 'Terakhir Diperbarui'
-                      : 'Status Pembayaran'}
+                    : normalizedStatus === 'refund_requested'
+                      ? 'Tanggal Pengajuan'
+                      : normalizedStatus === 'refunded'
+                        ? 'Status Diperbarui'
+                        : 'Status Pembayaran'}
                 </p>
                 <p className="mt-0.5 font-medium text-foreground">
                   {normalizedStatus === 'paid'
                     ? formatDate(currentOrder.paid_at || currentOrder.updated_at)
-                    : statusMeta.label}
+                    : normalizedStatus === 'refund_requested'
+                      ? formatDate(metaObj.refund_requested_at || currentOrder.updated_at)
+                      : normalizedStatus === 'refunded'
+                        ? formatDate(currentOrder.updated_at)
+                        : statusMeta.label}
                 </p>
               </div>
             </div>
@@ -575,7 +684,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                 <p className="text-xs text-muted-foreground">
                   {activeAction === 'cancel'
                     ? 'Tulis alasan pembatalan (opsional). Setelah dibatalkan, Anda perlu membuat pesanan baru bila ingin mendaftar kembali.'
-                    : 'Jelaskan alasan pengajuan pengembalian dana Anda agar tim kami dapat segera memverifikasi.'}
+                    : 'Jelaskan alasan pengajuan pengembalian dana Anda (wajib) agar tim kami dapat segera memverifikasi.'}
                 </p>
                 <Textarea
                   value={reason}
@@ -605,7 +714,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                     type="button"
                     size="sm"
                     variant={activeAction === 'cancel' ? 'destructive' : 'default'}
-                    disabled={submitting}
+                    disabled={submitting || (activeAction === 'refund' && !reason.trim())}
                     onClick={activeAction === 'cancel' ? handleCancelOrder : handleRequestRefund}
                   >
                     {submitting && <Spinner size="sm" variant="white" className="mr-2" />}
@@ -619,30 +728,34 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
           <CardFooter className="flex flex-col gap-3 border-t border-border bg-muted/20 px-6 py-6 md:px-10">
             {normalizedStatus === 'pending' && (
               <>
-                <Button
-                  className="h-12 w-full rounded-xl text-sm font-semibold"
-                  onClick={handlePayment}
-                  disabled={!snapLoaded || isLoading}
-                >
-                  {!snapLoaded || isLoading ? (
-                    <>
-                      <Spinner size="sm" variant="white" className="mr-2" />
-                      Memuat Pembayaran...
-                    </>
-                  ) : (
-                    <>
-                      <CreditCard className="mr-2 size-4" />
-                      Bayar Sekarang
-                    </>
-                  )}
-                </Button>
+                {(currentOrder.payment_url || currentOrder.snap_token) && (
+                  <>
+                    <Button
+                      className="h-12 w-full rounded-xl text-sm font-semibold"
+                      onClick={handlePayment}
+                      disabled={isLoading || (!currentOrder.payment_url && !snapLoaded)}
+                    >
+                      {isLoading || (!currentOrder.payment_url && !snapLoaded) ? (
+                        <>
+                          <Spinner size="sm" variant="white" className="mr-2" />
+                          Memuat Pembayaran...
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard className="mr-2 size-4" />
+                          {currentOrder.payment_url ? 'Lanjutkan Pembayaran' : 'Bayar Sekarang'}
+                        </>
+                      )}
+                    </Button>
 
-                <div className="relative my-1 w-full text-center">
-                  <span className="relative z-10 bg-muted/20 px-3 text-[11px] uppercase tracking-wider text-muted-foreground">
-                    atau
-                  </span>
-                  <Separator className="-mt-2" />
-                </div>
+                    <div className="relative my-1 w-full text-center">
+                      <span className="relative z-10 bg-muted/20 px-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+                        atau
+                      </span>
+                      <Separator className="-mt-2" />
+                    </div>
+                  </>
+                )}
 
                 <PayWithWalletModal
                   orderId={currentOrder.id}
@@ -697,13 +810,30 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               </div>
             )}
 
+            {normalizedStatus === 'refund_requested' && (
+              <div className="grid w-full gap-2.5 sm:grid-cols-2">
+                <Button className="h-11 rounded-xl" asChild>
+                  <Link href="/dashboard">
+                    <PlayCircle className="mr-2 size-4" />
+                    Lanjutkan Belajar
+                  </Link>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-11 rounded-xl"
+                  type="button"
+                  onClick={() => window.print()}
+                >
+                  <Download className="mr-2 size-4" />
+                  Unduh Invoice
+                </Button>
+              </div>
+            )}
+
             {normalizedStatus === 'refunded' && (
               <div className="grid w-full gap-2.5 sm:grid-cols-2">
                 <Button variant="outline" className="h-11 rounded-xl" asChild>
-                  <Link href="/wallet">
-                    <Wallet className="mr-2 size-4" />
-                    Lihat Saldo Wallet
-                  </Link>
+                  <Link href="/orders">Kembali ke Riwayat Order</Link>
                 </Button>
                 <Button className="h-11 rounded-xl" asChild>
                   <Link href="/programs">Cari Program Lain</Link>

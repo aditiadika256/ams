@@ -24,7 +24,7 @@ class ProgramController extends Controller
 {
     public function index(ProgramIndexRequest $request, AdminProgramQuery $query): JsonResponse
     {
-        $data = AdminProgramResource::collection($query->paginate($request->validated()))
+        $data = AdminProgramResource::collection($query->paginate($request->validated(), $request->user()))
             ->response()
             ->getData(true);
 

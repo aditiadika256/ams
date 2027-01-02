@@ -328,7 +328,7 @@ Semua endpoint orders membutuhkan auth: `Bearer <token>`.
 
 **Query params (opsional):**
 
-- `status`: `pending | paid | expired | failed`
+- `status`: `pending | paid | refund_requested | refunded | expired | failed`
 - `page`, `per_page`: pagination
 
 **Contoh hit di Postman:**
@@ -468,6 +468,22 @@ Jika ada program yang tidak valid atau tidak aktif, response akan seperti:
   }
 }
 ```
+
+### 3.4 Ajukan Refund Order Program
+
+- Method: `POST`
+- URL: `/orders/{id}/refund`
+- Auth: `Bearer <token>`
+- Body: `reason` wajib, string maksimal 255 karakter
+
+Order harus berstatus `paid` dan hanya pemilik order yang dapat mengajukan refund.
+Pengajuan mengubah status menjadi `refund_requested` dan menyimpan
+`meta.refund_requested_at` serta `meta.refund_reason`. Ini **belum** mengembalikan
+dana atau mencabut akses program; akses tetap aktif selama pengajuan menunggu
+keputusan tim keuangan.
+
+Permintaan yang tidak memenuhi state tersebut mendapat `409 Conflict`, dan
+order milik pengguna lain mendapat `403 Forbidden`.
 
 ## 4. Saran Setup Postman
 

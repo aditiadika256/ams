@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use OpenApi\Attributes as OA;
 
 #[OA\Tag(
@@ -27,6 +28,15 @@ class DatabaseManagerController extends Controller
     )]
     public function metrics(Request $request): JsonResponse
     {
+        $connectionName = config('database.default');
+        $engine = match (config("database.connections.{$connectionName}.driver")) {
+            'pgsql' => 'PostgreSQL',
+            'mysql' => 'MySQL',
+            'sqlite' => 'SQLite',
+            'sqlsrv' => 'SQL Server',
+            default => 'Database',
+        };
+
         $tables = [
             'users',
             'programs',
@@ -70,7 +80,7 @@ class DatabaseManagerController extends Controller
             'success' => true,
             'message' => 'Database metrics retrieved successfully',
             'data' => [
-                'engine' => 'PostgreSQL (Cloud Aiven)',
+                'engine' => $engine,
                 'tables' => $tableStats,
                 'recent_logs' => $logs,
                 'timestamp' => now()->toIso8601String(),
@@ -80,7 +90,7 @@ class DatabaseManagerController extends Controller
 
     #[OA\Post(
         path: '/api/v1/admin/database/execute',
-        summary: 'Execute a maintenance routine (clear_cache, reindex, vacuum, backup_snapshot)',
+        summary: 'Clear application cache',
         tags: ['System - Database Manager'],
         security: [['bearerAuth' => []]],
         requestBody: new OA\RequestBody(
@@ -88,12 +98,13 @@ class DatabaseManagerController extends Controller
             content: new OA\JsonContent(
                 required: ['action'],
                 properties: [
-                    new OA\Property(property: 'action', type: 'string', enum: ['clear_cache', 'reindex_transactions', 'vacuum_analyze', 'backup_snapshot']),
+                    new OA\Property(property: 'action', type: 'string', enum: ['clear_cache']),
                 ]
             )
         ),
         responses: [
-            new OA\Response(response: 200, description: 'Maintenance routine completed successfully'),
+            new OA\Response(response: 200, description: 'Application cache cleared'),
+            new OA\Response(response: 500, description: 'Maintenance action failed'),
         ]
     )]
     public function executeAction(Request $request): JsonResponse
@@ -117,7 +128,11 @@ class DatabaseManagerController extends Controller
             }
         } catch (\Exception $e) {
             $status = 'failed';
-            $output = ['error' => $e->getMessage()];
+            $output = ['error' => 'Aksi pemeliharaan gagal dijalankan.'];
+            Log::error('Database maintenance action failed.', [
+                'action' => $action,
+                'exception' => $e,
+            ]);
         }
 
         $durationMs = (int) round((microtime(true) - $startTime) * 1000);
@@ -131,10 +146,14 @@ class DatabaseManagerController extends Controller
             'row_status' => 1,
         ]);
 
+        $succeeded = $status === 'success';
+
         return response()->json([
-            'success' => $status === 'success',
-            'message' => "Maintenance action '{$action}' executed in {$durationMs} ms",
+            'success' => $succeeded,
+            'message' => $succeeded
+                ? "Maintenance action '{$action}' executed in {$durationMs} ms"
+                : "Maintenance action '{$action}' failed.",
             'data' => $log,
-        ]);
+        ], $succeeded ? 200 : 500);
     }
 }

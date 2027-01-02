@@ -20,6 +20,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useExamStore } from '@/store/useExamStore';
+import { useAuthStore } from '@/store/useAuthStore';
 import { apiClient } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,8 +40,53 @@ import { SafeHtmlRenderer } from '@/lib/safe-html';
 import { cn } from '@/lib/utils';
 import { alertActions } from '@/store/useAlertStore';
 import { getErrorMessage } from '@/lib/get-error-message';
-import { enqueueExamAnswer, flushExamAnswers } from '@/lib/exam-offline';
+import {
+  adoptLegacyExamAnswers,
+  applyQueuedExamAnswers,
+  cacheExamAttemptSnapshot,
+  clearExamAttempt,
+  ExamAnswersNeedReviewError,
+  enqueueExamAnswer,
+  flushExamAnswers,
+  getQueuedExamAnswers,
+  getPendingExamAnswerCount,
+  getRemainingExamSeconds,
+  loadExamAttemptSnapshot,
+  resolveExamAnswerConflict,
+  type QueuedExamAnswer,
+  type SyncedExamAnswer,
+} from '@/lib/exam-offline';
 import type { ExamMeta, Question } from '@/types/cbt';
+
+type ExamAnswerConflict = {
+  entry: QueuedExamAnswer;
+  serverQuestion: Question;
+};
+
+function findAnswerConflicts(
+  questions: Question[],
+  entries: QueuedExamAnswer[],
+): ExamAnswerConflict[] {
+  return entries.flatMap((entry) => {
+    const serverQuestion = questions.find((question) => question.question_id === entry.questionId);
+    if (!serverQuestion || (!entry.requiresReview && entry.expectedRevision === serverQuestion.revision)) {
+      return [];
+    }
+    return [{ entry, serverQuestion }];
+  });
+}
+
+function displayAnswer(answer: unknown): string {
+  if (answer === null || answer === undefined) return 'Belum dijawab';
+  return typeof answer === 'string' ? answer : JSON.stringify(answer, null, 2) ?? String(answer);
+}
+
+function getHttpStatus(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null || !('response' in error)) return undefined;
+  const response = error.response;
+  if (typeof response !== 'object' || response === null || !('status' in response)) return undefined;
+  return typeof response.status === 'number' ? response.status : undefined;
+}
 
 function isAnswerFilled(val: any): boolean {
   if (val === undefined || val === null) return false;
@@ -87,6 +133,7 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
   const { attemptId: attemptIdStr } = use(params);
   const router = useRouter();
   const attemptId = parseInt(attemptIdStr, 10);
+  const userId = useAuthStore((state) => state.user?.id);
 
   const {
     questions,
@@ -97,6 +144,7 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
     setMeta,
     setCurrentQuestionIndex,
     setAnswer,
+    setQuestionRevision,
     toggleFlag,
     timeLeft,
     elapsedSeconds,
@@ -107,6 +155,9 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
   } = useExamStore();
 
   const [isLoading, setIsLoading] = useState(true);
+  const [isOnline, setIsOnline] = useState(true);
+  const [answerConflicts, setAnswerConflicts] = useState<ExamAnswerConflict[]>([]);
+  const [isResolvingConflict, setIsResolvingConflict] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitDialogOpen, setSubmitDialogOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,34 +169,95 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
   const lastExtraTimeRef = useRef<number>(0);
   const submittedRef = useRef(false);
 
-  // Fetch questions & real package meta
   useEffect(() => {
+    const updateOnlineState = () => setIsOnline(navigator.onLine);
+    updateOnlineState();
+    window.addEventListener('online', updateOnlineState);
+    window.addEventListener('offline', updateOnlineState);
+    return () => {
+      window.removeEventListener('online', updateOnlineState);
+      window.removeEventListener('offline', updateOnlineState);
+    };
+  }, []);
+
+  // Fetch questions online or restore the authorized attempt snapshot offline.
+  useEffect(() => {
+    let cancelled = false;
     const fetchQuestions = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
         const res = await apiClient.cbt.getQuestions(attemptId);
-        if (res.success && Array.isArray(res.data)) {
-          const examMeta: ExamMeta | null = res.meta ?? null;
-          setAttemptId(attemptId);
-          setQuestions(res.data);
-          setMeta(examMeta);
-          setCurrentQuestionIndex(0);
-          setIsPausedByProctor(Boolean(examMeta?.paused_at || examMeta?.proctor_status === 'paused'));
-          const baseSeconds = Number(examMeta?.duration_minutes ?? 60) * 60;
-          const extraSeconds = Number(examMeta?.extra_time_seconds ?? 0);
-          lastExtraTimeRef.current = extraSeconds;
-          setTimeLeft(baseSeconds + extraSeconds);
-        } else {
-          setError(res.message || 'Gagal memuat soal');
+        if (!res.success || !Array.isArray(res.data) || !res.meta) {
+          throw new Error(res.message || 'Metadata attempt tidak tersedia.');
         }
-      } catch (err: any) {
-        setError(getErrorMessage(err, 'Terjadi kesalahan saat memuat soal'));
+
+        const examMeta: ExamMeta = res.meta;
+        let currentQuestions = res.data;
+        let currentConflicts: ExamAnswerConflict[] = [];
+        if (userId) {
+          try {
+            await adoptLegacyExamAnswers(userId, attemptId, res.data);
+            const queuedAnswers = await getQueuedExamAnswers(userId, attemptId);
+            currentQuestions = applyQueuedExamAnswers(res.data, queuedAnswers);
+            currentConflicts = findAnswerConflicts(res.data, queuedAnswers);
+            await cacheExamAttemptSnapshot(userId, attemptId, res.data, examMeta);
+          } catch (storageError) {
+            alertActions.error(
+              'Cadangan offline tidak tersedia',
+              getErrorMessage(storageError, 'Soal dimuat, tetapi cache lokal gagal disimpan.'),
+            );
+          }
+        }
+
+        if (cancelled) return;
+        setAttemptId(attemptId);
+        setQuestions(currentQuestions);
+        setAnswerConflicts(currentConflicts);
+        setMeta(examMeta);
+        setCurrentQuestionIndex(0);
+        setIsPausedByProctor(Boolean(examMeta.paused_at || examMeta.proctor_status === 'paused'));
+        lastExtraTimeRef.current = Number(examMeta.extra_time_seconds ?? 0);
+        setTimeLeft(getRemainingExamSeconds({ meta: examMeta, cachedAt: Date.now() }));
+      } catch (requestError) {
+        if (cancelled) return;
+        if (getHttpStatus(requestError) !== undefined || !userId) {
+          setError(getErrorMessage(requestError, 'Terjadi kesalahan saat memuat soal'));
+          return;
+        }
+
+        try {
+          const snapshot = await loadExamAttemptSnapshot(userId, attemptId);
+          if (!snapshot) {
+            setError(getErrorMessage(requestError, 'Tidak ada cache attempt untuk melanjutkan offline.'));
+            return;
+          }
+          const currentQuestions = applyQueuedExamAnswers(
+            snapshot.questions,
+            await getQueuedExamAnswers(userId, attemptId),
+          );
+          if (cancelled) return;
+          setAttemptId(attemptId);
+          setQuestions(currentQuestions);
+          setAnswerConflicts([]);
+          setMeta(snapshot.meta);
+          setCurrentQuestionIndex(0);
+          setIsPausedByProctor(Boolean(snapshot.meta.paused_at || snapshot.meta.proctor_status === 'paused'));
+          lastExtraTimeRef.current = Number(snapshot.meta.extra_time_seconds ?? 0);
+          setTimeLeft(getRemainingExamSeconds(snapshot));
+        } catch (storageError) {
+          setError(getErrorMessage(storageError, getErrorMessage(requestError, 'Gagal memulihkan attempt offline.')));
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 
     void fetchQuestions();
-  }, [attemptId, setAttemptId, setQuestions, setMeta, setCurrentQuestionIndex, setTimeLeft]);
+    return () => {
+      cancelled = true;
+    };
+  }, [attemptId, userId, setAttemptId, setQuestions, setMeta, setCurrentQuestionIndex, setTimeLeft]);
 
   const isNoLimit = meta?.timer_mode === 'no_limit';
   const security = meta?.security_checklist || {};
@@ -281,14 +393,146 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
     };
   }, [attemptId, isLoading, error, router, security.block_tab_switch, security.disable_copy_paste, security.fullscreen_lock, setTimeLeft]);
 
+  const refreshAnswerConflicts = useCallback(async () => {
+    if (!userId) throw new Error('Sesi pengguna tidak tersedia untuk menyelesaikan konflik.');
+    const [response, entries] = await Promise.all([
+      apiClient.cbt.getQuestions(attemptId),
+      getQueuedExamAnswers(userId, attemptId),
+    ]);
+    if (!response.success || !Array.isArray(response.data)) {
+      throw new Error(response.message || 'Versi jawaban server tidak dapat dimuat.');
+    }
+
+    const conflicts = findAnswerConflicts(response.data, entries);
+    if (conflicts.length === 0) return false;
+    setSubmitDialogOpen(false);
+    setAnswerConflicts(conflicts);
+    return true;
+  }, [attemptId, userId]);
+
+  const syncQueuedAnswers = useCallback(async () => {
+    if (!userId || !navigator.onLine) return [];
+
+    let synced: SyncedExamAnswer[];
+    try {
+      synced = await flushExamAnswers(userId, attemptId, async (entry) => {
+        const change = {
+          expectedRevision: entry.expectedRevision,
+          idempotencyKey: entry.idempotencyKey,
+          ...(Object.prototype.hasOwnProperty.call(entry, 'answer') ? { answer: entry.answer } : {}),
+          ...(Object.prototype.hasOwnProperty.call(entry, 'flagged') ? { flagged: entry.flagged } : {}),
+        };
+        const response = await apiClient.cbt.saveAnswer(attemptId, entry.questionId, change);
+        if (!response.success || !response.data) {
+          throw new Error(response.message || 'Jawaban belum tersinkron.');
+        }
+        return { questionId: entry.questionId, revision: response.data.revision };
+      });
+    } catch (syncError) {
+      if (
+        syncError instanceof ExamAnswersNeedReviewError ||
+        getHttpStatus(syncError) === 409
+      ) {
+        if (await refreshAnswerConflicts()) return null;
+      }
+      throw syncError;
+    }
+
+    synced.forEach(({ questionId, revision }) => setQuestionRevision(questionId, revision));
+    return synced;
+  }, [attemptId, refreshAnswerConflicts, setQuestionRevision, userId]);
+
+  const resolveAnswerConflict = useCallback(async (
+    conflict: ExamAnswerConflict,
+    keepLocal: boolean,
+  ) => {
+    if (!userId || !navigator.onLine) return;
+
+    setIsResolvingConflict(true);
+    try {
+      const response = await apiClient.cbt.getQuestions(attemptId);
+      if (!response.success || !Array.isArray(response.data)) {
+        throw new Error(response.message || 'Versi jawaban server tidak dapat dimuat.');
+      }
+      const serverQuestion = response.data.find(
+        (question) => question.question_id === conflict.entry.questionId,
+      );
+      if (!serverQuestion) throw new Error('Soal konflik tidak ditemukan pada server.');
+
+      await resolveExamAnswerConflict(
+        userId,
+        attemptId,
+        conflict.entry.questionId,
+        serverQuestion,
+        keepLocal,
+      );
+      const queuedAnswers = await getQueuedExamAnswers(userId, attemptId);
+      setQuestions(applyQueuedExamAnswers(
+        useExamStore.getState().questions.map((question) =>
+          question.question_id === serverQuestion.question_id ? serverQuestion : question,
+        ),
+        queuedAnswers,
+      ));
+
+      const remainingConflicts = answerConflicts.filter(
+        (item) => item.entry.questionId !== conflict.entry.questionId,
+      );
+      setAnswerConflicts(remainingConflicts);
+      if (remainingConflicts.length === 0) await syncQueuedAnswers();
+    } catch (resolutionError) {
+      alertActions.error(
+        'Konflik jawaban belum terselesaikan',
+        getErrorMessage(resolutionError, 'Periksa koneksi lalu pilih kembali versi jawaban.'),
+      );
+    } finally {
+      setIsResolvingConflict(false);
+    }
+  }, [answerConflicts, attemptId, setQuestions, syncQueuedAnswers, userId]);
+
+  useEffect(() => {
+    if (!isOnline || !userId) return;
+    void syncQueuedAnswers().catch((syncError) => {
+      alertActions.error(
+        'Sinkronisasi jawaban tertunda',
+        getErrorMessage(syncError, 'Draft lokal tetap tersimpan dan akan dicoba kembali.'),
+      );
+    });
+  }, [isOnline, syncQueuedAnswers, userId]);
+
   const executeSubmit = useCallback(async () => {
     if (submittedRef.current) return;
+    if (!isOnline || !navigator.onLine) {
+      alertActions.error('Koneksi internet dibutuhkan', 'Sambungkan internet untuk mengumpulkan ujian.');
+      return;
+    }
+    if (!userId) {
+      alertActions.error('Sesi pengguna tidak tersedia', 'Login kembali sebelum mengumpulkan ujian.');
+      return;
+    }
+
     submittedRef.current = true;
     setIsSubmitting(true);
     setSubmitDialogOpen(false);
     try {
+      const syncResult = await syncQueuedAnswers();
+      if (syncResult === null) {
+        submittedRef.current = false;
+        return;
+      }
+      if (await getPendingExamAnswerCount(userId, attemptId)) {
+        throw new Error('Masih ada jawaban yang belum tersinkron. Selesaikan konflik sebelum mengumpulkan ujian.');
+      }
+
       const res = await apiClient.cbt.submitExam(attemptId);
       if (res.success) {
+        try {
+          await clearExamAttempt(userId, attemptId);
+        } catch (storageError) {
+          alertActions.error(
+            'Cache lokal belum terhapus',
+            getErrorMessage(storageError, 'Ujian sudah terkirim, tetapi cache lokal gagal dihapus.'),
+          );
+        }
         reset();
         alertActions.success(
           'Ujian berhasil dikumpulkan',
@@ -301,78 +545,89 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
         submittedRef.current = false;
         alertActions.error('Gagal mengumpulkan ujian', res.message || 'Jawaban ujian gagal dikirim.');
       }
-    } catch (err: any) {
+    } catch (submitError) {
       submittedRef.current = false;
       alertActions.error(
         'Gagal mengumpulkan ujian',
-        getErrorMessage(err, 'Terjadi kesalahan saat mengirim jawaban.')
+        getErrorMessage(submitError, 'Terjadi kesalahan saat mengirim jawaban.')
       );
     } finally {
       setIsSubmitting(false);
     }
-  }, [attemptId, reset, router]);
-
-  useEffect(() => {
-    const syncQueuedAnswers = () => {
-      if (!navigator.onLine) return;
-      void flushExamAnswers(
-        attemptId,
-        (id, questionId, answer, flagged) =>
-          apiClient.cbt.saveAnswer(id, questionId, answer, flagged).then(() => undefined),
-      ).catch(() => {
-        // The queue remains in IndexedDB for the next online event.
-      });
-    };
-
-    window.addEventListener('online', syncQueuedAnswers);
-    syncQueuedAnswers();
-    return () => window.removeEventListener('online', syncQueuedAnswers);
-  }, [attemptId]);
+  }, [attemptId, isOnline, reset, router, syncQueuedAnswers, userId]);
 
   // Auto-submit when countdown hits zero
   useEffect(() => {
-    if (!isNoLimit && timeLeft === 0 && !isLoading && !error && questions.length > 0 && !submittedRef.current) {
+    if (isOnline && !isNoLimit && timeLeft === 0 && !isLoading && !error && questions.length > 0 && !submittedRef.current) {
       void executeSubmit();
     }
-  }, [isNoLimit, timeLeft, isLoading, error, questions.length, executeSubmit]);
+  }, [isOnline, isNoLimit, timeLeft, isLoading, error, questions.length, executeSubmit]);
 
   const handleAnswerChange = useCallback(
     async (answer: any) => {
       const currentQ = questions[currentQuestionIndex];
-      if (!currentQ) return;
+      if (!currentQ || (!isNoLimit && timeLeft === 0)) return;
+      if (!userId) {
+        alertActions.error('Sesi pengguna tidak tersedia', 'Login kembali sebelum menjawab.');
+        return;
+      }
       setAnswer(currentQ.id, answer);
       setIsSaving(true);
+      let queued = false;
       try {
-        await apiClient.cbt.saveAnswer(attemptId, currentQ.question_id, answer);
-      } catch (err) {
         await enqueueExamAnswer({
+          userId,
           attemptId,
           questionId: currentQ.question_id,
+          expectedRevision: currentQ.revision,
           answer,
         });
-        console.error('Autosave failed', err);
+        queued = true;
+        if (navigator.onLine) await syncQueuedAnswers();
+      } catch (syncError) {
+        alertActions.error(
+          queued ? 'Jawaban belum tersinkron' : 'Jawaban belum tersimpan',
+          getErrorMessage(
+            syncError,
+            queued
+              ? 'Draft tetap tersimpan di perangkat dan akan dicoba kembali.'
+              : 'Perangkat tidak dapat menyimpan draft lokal. Jangan tutup halaman.',
+          ),
+        );
       } finally {
         setIsSaving(false);
       }
     },
-    [attemptId, questions, currentQuestionIndex, setAnswer]
+    [attemptId, currentQuestionIndex, isNoLimit, questions, setAnswer, syncQueuedAnswers, timeLeft, userId]
   );
 
   const handleToggleFlag = useCallback(async () => {
     const currentQ = questions[currentQuestionIndex];
-    if (!currentQ) return;
+    if (!currentQ || (!isNoLimit && timeLeft === 0)) return;
+    if (!userId) {
+      alertActions.error('Sesi pengguna tidak tersedia', 'Login kembali sebelum menandai soal.');
+      return;
+    }
     const nextFlagged = !currentQ.flagged;
     toggleFlag(currentQ.id);
+    let queued = false;
     try {
-      await apiClient.cbt.saveAnswer(attemptId, currentQ.question_id, undefined, nextFlagged);
-    } catch {
       await enqueueExamAnswer({
+        userId,
         attemptId,
         questionId: currentQ.question_id,
+        expectedRevision: currentQ.revision,
         flagged: nextFlagged,
       });
+      queued = true;
+      if (navigator.onLine) await syncQueuedAnswers();
+    } catch (syncError) {
+      alertActions.error(
+        queued ? 'Penanda belum tersinkron' : 'Penanda belum tersimpan',
+        getErrorMessage(syncError, 'Perangkat tidak dapat menyimpan perubahan penanda.'),
+      );
     }
-  }, [attemptId, questions, currentQuestionIndex, toggleFlag]);
+  }, [attemptId, currentQuestionIndex, isNoLimit, questions, syncQueuedAnswers, timeLeft, toggleFlag, userId]);
 
   const navigateToIndex = (targetIdx: number) => {
     if (targetIdx < 0 || targetIdx >= questions.length) return;
@@ -806,6 +1061,19 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
         security.disable_copy_paste && 'select-none'
       )}
     >
+      {!isOnline ? (
+        <div
+          role="status"
+          className="fixed inset-x-4 top-4 z-50 mx-auto flex max-w-2xl items-start gap-3 rounded-lg border border-amber-500/40 bg-background p-3 text-sm shadow-lg"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <p>
+            <strong>Mode offline.</strong> Jawaban disimpan di perangkat dan akan disinkronkan saat tersambung.
+            Pengumpulan ujian memerlukan koneksi internet.
+          </p>
+        </div>
+      ) : null}
+
       {/* Sidebar — Question Navigation */}
       <aside className="hidden w-64 shrink-0 flex-col border-r bg-muted/20 md:flex">
         <div className="border-b p-4">
@@ -1018,13 +1286,83 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
         </div>
       </main>
 
+      <Dialog open={answerConflicts.length > 0} onOpenChange={() => {}}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Periksa Konflik Jawaban</DialogTitle>
+            <DialogDescription>
+              Jawaban lokal berbeda dari versi server atau berasal dari antrean lama. Pilih versi untuk setiap soal;
+              jawaban lokal tidak akan dikirim sebelum Anda menyetujuinya.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            {answerConflicts.map((conflict) => {
+              const questionNumber = questions.findIndex(
+                (question) => question.question_id === conflict.entry.questionId,
+              ) + 1;
+              const localHasAnswer = Object.prototype.hasOwnProperty.call(conflict.entry, 'answer');
+              const localHasFlag = Object.prototype.hasOwnProperty.call(conflict.entry, 'flagged');
+              return (
+                <section key={conflict.entry.questionId} className="space-y-3 rounded-lg border p-4">
+                  <div>
+                    <h3 className="font-semibold">Soal {questionNumber || conflict.entry.questionId}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {conflict.entry.requiresReview
+                        ? 'Draft versi lama belum memiliki revision yang dapat diverifikasi.'
+                        : 'Jawaban soal ini berubah di server sejak draft lokal dibuat.'}
+                    </p>
+                  </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div className="min-w-0 rounded-md bg-muted/60 p-3">
+                      <h4 className="mb-2 text-sm font-semibold">Versi lokal</h4>
+                      <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words text-sm">
+                        {localHasAnswer ? displayAnswer(conflict.entry.answer) : 'Jawaban tidak diubah'}
+                      </pre>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Penanda ragu: {localHasFlag ? (conflict.entry.flagged ? 'Ya' : 'Tidak') : 'tidak diubah'}
+                      </p>
+                    </div>
+                    <div className="min-w-0 rounded-md border p-3">
+                      <h4 className="mb-2 text-sm font-semibold">Versi server</h4>
+                      <pre className="max-h-36 overflow-auto whitespace-pre-wrap break-words text-sm">
+                        {displayAnswer(conflict.serverQuestion.user_answer)}
+                      </pre>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        Penanda ragu: {conflict.serverQuestion.flagged ? 'Ya' : 'Tidak'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={!isOnline || isResolvingConflict}
+                      onClick={() => void resolveAnswerConflict(conflict, false)}
+                    >
+                      Gunakan versi server
+                    </Button>
+                    <Button
+                      type="button"
+                      disabled={!isOnline || isResolvingConflict}
+                      onClick={() => void resolveAnswerConflict(conflict, true)}
+                    >
+                      Pertahankan versi lokal
+                    </Button>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Submit Confirmation Dialog (no window.confirm) */}
       <Dialog open={submitDialogOpen} onOpenChange={setSubmitDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Kumpulkan Ujian?</DialogTitle>
             <DialogDescription>
-              Pastikan semua jawaban sudah diperiksa. Setelah dikumpulkan, jawaban tidak dapat diubah.
+              Pastikan semua jawaban sudah diperiksa. Pengumpulan memerlukan internet dan jawaban yang tersinkron.
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-3 gap-2 py-2 text-center">
@@ -1045,9 +1383,13 @@ export default function ExamSessionPage({ params }: { params: Promise<{ attemptI
             <Button variant="outline" onClick={() => setSubmitDialogOpen(false)} disabled={isSubmitting}>
               Batal
             </Button>
-            <Button variant="destructive" onClick={() => void executeSubmit()} disabled={isSubmitting}>
+            <Button
+              variant="destructive"
+              onClick={() => void executeSubmit()}
+              disabled={isSubmitting || !isOnline}
+            >
               {isSubmitting ? <Spinner size="sm" variant="white" className="mr-1.5" /> : null}
-              Ya, Kumpulkan Sekarang
+              {isOnline ? 'Ya, Kumpulkan Sekarang' : 'Menunggu koneksi'}
             </Button>
           </DialogFooter>
         </DialogContent>

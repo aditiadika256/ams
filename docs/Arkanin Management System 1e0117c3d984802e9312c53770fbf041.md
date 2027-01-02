@@ -29,6 +29,15 @@
     
     📌Satu pintu masuk melalui **lms.arkanin.my.id**
     
+    - **Keputusan Konsep Program & Navigasi Admin (1 Januari 2027)**
+
+        Kesepakatan terbaru tentang komposisi Program, urutan persiapan menu, siklus runtime, dan cicilan dicatat pada [Program Cycle & Admin Navigation](plans/2027-01-01-program-cycle-and-admin-navigation.md). Catatan tersebut menjadi acuan terbaru jika berbeda dengan uraian historis di bawah.
+
+        Program adalah komposisi bebas dari nol atau lebih komponen; daftar tipe Program pada dokumen ini hanya contoh. Urutan top-down menunjukkan prasyarat penyiapan data, bukan alur runtime yang wajib linear. Definisi komponen dapat disiapkan sebelum enrollment, sementara data/assignment per enrollment dapat muncul belakangan dan memicu proses kembali ke tool terkait.
+
+        Sidebar mengikuti urutan prasyarat operasional: **Dashboard → Personal → Material Tool → Assessment Tool → Schedule Tool → Component Tool → Workspace → Monitor → Finance**, kemudian Landing Page, Store, System, dan Database. Assessment Tool dan Schedule Tool bersifat opsional sesuai komponen yang dipakai Program.
+
+        Kebijakan cicilan lama di bagian bawah dokumen yang menyebut penguncian ulang saat overdue telah digantikan: termin yang lunas memberi entitlement sesuai kuota; overdue tidak menutup kembali entitlement yang sudah terbuka. Pembayaran penuh tetap tersedia; jumlah termin, nilai tetap/persentase, jatuh tempo, dan entitlement per termin diatur Admin Program. Tidak ada jumlah termin baku untuk Program tanpa Batch. Jatuh tempo tetap berpatokan pada checkout meski pembayaran terlambat, tetapi Admin dapat mengubah tanggal tracker tertentu secara manual; tanggal termin lain tidak ikut bergeser.
 
 ---
 
@@ -109,6 +118,8 @@
         - **Komponen:** `Partisipant`, `Schedule` *(Collection)*, `Media Library` *(Opsional)*, `Assessment` *(Opsional)*, `Link` *(Opsional)*, `Forum`, `Certificate`
         - **Syarat Kelulusan:** Disesuaikan oleh Admin (misal: verifikasi presensi *Scan QR* / *Tentor*).
     - **Terdapat jenis program lainnya,** misalnya hanya terdiri dari Assessment saja, atau hanya terdiri dari Schedule saja
+
+    > Daftar di atas adalah contoh kombinasi, bukan pilihan `Program Type` yang wajib atau tertutup. Program boleh menggunakan kombinasi lain, termasuk hanya komponen Link tanpa materi, Assessment, atau pertemuan.
 - 
 - Langkah Pengembangan
     
@@ -764,7 +775,7 @@
         
         ### *Fallback Mechanism* & Pengelolaan Penjadwalan Ulang (*Reschedule*)
         
-        Pada Tipe Program 3 (Online) dan Tipe 4 (Offline), interaksi jadwal sangat dinamis. Buat aturan penanganan kondisi darurat (*edge cases*):
+        Pada Program yang menggunakan sesi online atau offline, interaksi jadwal dapat bersifat dinamis. Buat aturan penanganan kondisi darurat (*edge cases*):
         
         - **Mentor Halangan / Sakit:** Sediakan alur bagi admin di menu *Enrollment/Schedule* untuk mentransfer sesi siswa ke mentor lain yang sedang *Available* di *Sub Composer*, atau mengajukan *reschedule* otomatis ke siswa.
         - **Pembatalan dari Siswa:** Atur kebijakan *reschedule* di tingkat *Component* (misal: "Siswa hanya bisa mengajukan pindah jadwal maksimal H-1 sesi sebanyak 1 kali").
@@ -1050,7 +1061,7 @@
                 - Ini penting terutama untuk Tipe 1 & 2 (Self Learning), agar sumber daya server (*Media Library*) dan akses kuis tidak disalahgunakan atau diakses selamanya jika sistem Anda menggunakan model langganan/berbayar per periode.
         - **Tab 1: Basic Information**
             - Judul Program, Slug URL, Deskripsi Singkat & Lengkap, Banner/Thumbnail Image.
-            - Pemilihan **Program Type**: *Self Learning*, *Self Learning + Assessment*, *Online Live*, atau *Offline*.
+            - Pemilihan komponen sesuai kebutuhan Program; contoh komposisi *Self Learning*, *Self Learning + Assessment*, *Online Live*, dan *Offline* bukan enum Program yang wajib.
             - Penetapan **Tag**: Menghubungkan tag yang sudah dibuat.
             - Harga (*Pricing*): Free / Paid, Harga Coret (Diskon), Sistem Pembayaran (Sekali Bayar / Cicilan).**Tab 2: Section Builder (Struktur Kurikulum)**
             - Menambah **Section** (contoh: *Section 1: Dasar-dasar*, *Section 2: Evaluasi Sesi 1*).
@@ -1069,44 +1080,42 @@
         Di tab **Pricing**, admin mengaktifkan toggle **Allow Installment** dan menentukan skema cicilan:
         
         - **Jumlah Term/Termin:** (Misal: 2x atau 3x cicilan).
-        - **Nominal per Termin / DP (Down Payment):** (Misal: Termin 1 = Rp 500.000, Termin 2 = Rp 500.000).
+        - **Nominal per Termin:** pembayaran pertama adalah Termin 1 saat checkout, bukan DP terpisah. Nilai termin dapat di-override per Batch.
         - **Jatuh Tempo (Due Date Trigger):**
-            - *Based on Time:* Tiap tanggal tertentu atau X hari setelah Termin 1.
-            - *Based on Milestone/Section:* Sebelum masuk ke *Section 2* atau sebelum pertemuan/sesi ke-N.
+            - Tanggal jatuh tempo ditentukan eksplisit per termin dan dapat di-override per Batch.
         
         ### 2. Komponen yang Terpengaruh oleh Sistem Cicilan
         
         Agar sistem cicilan berjalan otomatis tanpa perlu dicek manual oleh admin, berikut adalah bagaimana **Component** dan **Sub Component** merespons pembayaran cicilan:
         
-        - A. **Access Control / Drip Component (Pencegat Materi)**
-            - **Fungsi:** Mengunci *Section* atau *Media Library* tertentu jika cicilan berikutnya belum dilunasi.
+        - A. **Component Entitlement**
+            - **Fungsi:** Memberi akses bertahap ke komponen atau kuota pertemuan sesuai termin yang telah dibayar.
             - **Penerapan:**
-                - Pembayaran DP/Termin 1 membuka **Section 1 & Sesi Pertemuan 1–3**.
-                - Jika tanggal jatuh tempo Termin 2 tiba dan siswa belum bayar, **Section 2 ke atas otomatis terkunci** (berstatus *"Locked - Installment Due"*).
+                - Pembayaran Termin 1 membuka entitlement awal yang dikonfigurasi, misalnya materi awal dan 4 dari 12 pertemuan.
+                - Termin berikutnya yang dibayar menambahkan kuota/komponen berikutnya. Jika overdue, entitlement masa depan tetap belum terbuka; komponen yang telah dibuka tidak dikunci ulang.
         - B. **Schedule Component & Available Time (Pencegat Presensi/Sesi)**
-            - **Fungsi:** Mencegah siswa memilih jadwal mentor atau masuk ke ruang bimbel/zoom jika ada tunggakan.
+            - **Fungsi:** Membatasi pemilihan jadwal pada kuota sesi yang sudah menjadi entitlement.
             - **Penerapan:**
-                - **Tipe 3 (Online):** Link Zoom/Google Meet di komponen *Link/Schedule* otomatis tersembunyi (*hidden*) atau tidak bisa diklik jika status Termin $N$ belum Lunas (*Unpaid/Overdue*).
-                - **Tipe 4 (Offline):** QR Code presensi atau slot di *Physical Room* dibekukan sementara. Mentor/Tentor saat mengabsen akan melihat status siswa *"Pending Payment"* sehingga tidak diizinkan masuk kelas offline.
+                - Hanya sesi yang termasuk kuota terbuka yang dapat dipilih/diikuti. Overdue tidak membatalkan atau mengunci ulang sesi yang sudah terbuka.
         - C. **Assessment & Certificate Component (Pencegat Kelulusan)**
-            - **Fungsi:** Mengunci hasil akhir/sertifikat.
+            - **Fungsi:** Memisahkan akses belajar dari kelayakan penerbitan sertifikat.
             - **Penerapan:**
-                - Siswa tetap boleh ikut kuis/ujian, tetapi **Certificate Component** tidak akan ter-generate otomatis selama status pembayaran di menu *Enrollment* belum *Full Paid* (Lunas 100%), meskipun semua syarat kelulusan nilai dan kehadiran sudah terpenuhi.
+                - `bypassed` dapat memberi akses, tetapi tidak dihitung lunas untuk sertifikat. Sertifikat mensyaratkan seluruh termin berstatus `paid` dan kriteria akademik Program terpenuhi.
         
         ### 3. Pengelolaan di Menu `Workspace > Enrollment`
         
         Di menu *Enrollment*, admin dapat memantau dan mengelola siklus cicilan tiap siswa:
         
-        - **Payment Status Tracker:** `Paid (DP)` $\rightarrow$ `Overdue` $\rightarrow$ `Fully Paid`.
+        - **Payment Status Tracker:** status setiap termin, termasuk `paid`, `due/overdue`, dan status pelunasan keseluruhan.
         - **Automated Reminders:** WhatsApp/Email otomatis H-3 sebelum jatuh tempo cicilan berikutnya.
         - **Manual Payment Approval / Bypass:** Opsi bagi admin untuk memberikan kelonggaran (misal: "Beri perpanjangan akses 3 hari meski cicilan ke-2 terlambat").
         - Ringkasan Alur Sistem Cicilan
             
-            $$\text{Konfigurasi Skema Cicilan di Program} \longrightarrow \text{Siswa Bayar DP/Termin 1} \longrightarrow \text{Komponen Sesi 1 Unlocked}$$
+            $$\text{Konfigurasi Skema Cicilan di Program} \longrightarrow \text{Siswa Bayar Termin 1 saat Checkout} \longrightarrow \text{Entitlement Awal Terbuka}$$
             
             $$\downarrow$$
             
-            $$\text{Jatuh Tempo Termin 2} \longrightarrow \begin{cases} \text{Jika Lunas} \rightarrow \text{Akses Sesi \& Section Lanjutan Terbuka} \\ \text{Jika Belum} \rightarrow \text{Schedule \& Link Terkunci Otomatis} \end{cases}$$
+            $$\text{Termin Berikutnya} \longrightarrow \begin{cases} \text{Jika Lunas} \rightarrow \text{Entitlement/Kuota Berikutnya Ditambahkan} \\ \text{Jika Belum} \rightarrow \text{Entitlement Masa Depan Tetap Belum Terbuka; Akses yang Sudah Ada Dipertahankan} \end{cases}$$
             
             **Pre-requisite / Prasyarat Program**
             
@@ -1121,7 +1130,7 @@
         
         **Integrasi Notifikasi Pasca-Enrollment:**
         
-        - Karena Tipe 3 (Online) dan Tipe 4 (Offline) membutuhkan pemilihan jadwal/sesi setelah siswa *enroll*, sering kali siswa lupa untuk memilih jadwal atau hadir di sesi tersebut.
+        - Karena Program dengan komponen Schedule (online atau offline) membutuhkan pemilihan jadwal/sesi setelah siswa *enroll*, siswa dapat lupa memilih jadwal atau hadir di sesi tersebut.
         - Tambahkan modul *Notification Trigger* di sistem yang mengirimkan WhatsApp/Email otomatis:
             - *Trigger 1:* "Selamat! Pembelian berhasil. Klik link ini untuk memilih jadwal mentor Anda."
             - *Trigger 2 (H-1 Sesi):* "Pengingat: Sesi offline Anda besok pukul 14.00 di Ruang A, Cabang Bimbel X."

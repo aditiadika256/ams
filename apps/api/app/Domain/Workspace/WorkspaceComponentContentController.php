@@ -24,7 +24,12 @@ class WorkspaceComponentContentController extends Controller
     ): JsonResponse {
         [$access, $component] = $this->resolveAccessAndComponent($programAccess, $programComponent);
 
-        if (! $componentGate->allowsRead(request()->user(), $access, $component->definition->code)) {
+        if (! $componentGate->allowsRead(
+            request()->user(),
+            $access,
+            $component->definition->code,
+            $component->id,
+        )) {
             throw new DomainAuthorizationException(
                 'COMPONENT_ACCESS_DENIED',
                 'Isi component tidak tersedia untuk enrollment ini.',

@@ -80,6 +80,7 @@ import { cn } from '@/lib/utils';
 import { alertActions } from '@/store/useAlertStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import { UserForm } from './form';
+import { BranchChangeRequestsPanel } from './BranchChangeRequestsPanel';
 import {
   buildWhatsappUrl,
   copyTextToClipboard,
@@ -138,6 +139,8 @@ const EMPTY_STATS: UsersStats = {
 export default function UsersView() {
   const router = useRouter();
   const authUser = useAuthStore((state) => state.user);
+  const hasPermission = useAuthStore((state) => state.hasPermission);
+  const canReviewBranchChanges = hasPermission(['manage_branches', 'manage_users_branch']);
 
   const clientIsBranchScoped = Boolean(
     authUser && !isSuperAdminUser(authUser.roles) && authUser.branch_id
@@ -789,6 +792,8 @@ export default function UsersView() {
           </Button>
         </div>
       </header>
+
+      {canReviewBranchChanges && <BranchChangeRequestsPanel />}
 
       {/* Collapsible KPI Summary Strip (6 cards global / 5 cards branch-scoped) */}
       <Card className="overflow-hidden border-border bg-card">
