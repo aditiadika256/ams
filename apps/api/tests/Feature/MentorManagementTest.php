@@ -170,6 +170,27 @@ class MentorManagementTest extends TestCase
         $this->assertTrue($candidate->refresh()->hasRole('student'));
     }
 
+    public function test_mentor_status_route_updates_is_active(): void
+    {
+        $manager = User::factory()->create();
+        $manager->assignRole('mentor_utama');
+        $mentorUser = User::factory()->create();
+        $mentor = Mentor::create([
+            'user_id' => $mentorUser->id,
+            'specialization' => 'Backend Development',
+            'is_active' => true,
+        ]);
+
+        Sanctum::actingAs($manager);
+
+        $this->postJson("/api/v1/learning/mentors/{$mentor->id}/status", [
+            'is_active' => false,
+        ])->assertOk()
+            ->assertJsonPath('is_active', false);
+
+        $this->assertFalse($mentor->refresh()->is_active);
+    }
+
     public function test_creating_a_mentor_invalidates_the_cached_mentor_list(): void
     {
         $manager = User::factory()->create();

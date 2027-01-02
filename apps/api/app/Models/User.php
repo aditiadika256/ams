@@ -31,6 +31,9 @@ class User extends Authenticatable
         'avatar_url',
         'branch_id',
         'status',
+        'is_verified',
+        'profile_verified_at',
+        'last_login_at',
         'pin_hash',
         'pin_failed_attempts',
         'pin_locked_until',
@@ -119,6 +122,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'pin_locked_until' => 'datetime',
+            'is_verified' => 'boolean',
+            'profile_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
             'pin_failed_attempts' => 'integer',
         ];
     }

@@ -39,16 +39,18 @@ class UserController extends Controller
      */
     public function index(Request $request)
     {
-        $query = User::with(['roles', 'branch']);
+        $query = User::with(['roles', 'branch', 'profile']);
+        $actor = $request->user();
 
         // Filter by Branch (Scoping)
         if ($request->has('branch_id')) {
             $query->where('branch_id', $request->branch_id);
         }
 
-        // If current user is Branch Manager, enforce branch scope
-        if ($request->user()->hasRole('manajer_cabang') && ! $request->user()->hasRole('superadmin')) {
-            $query->where('branch_id', $request->user()->branch_id);
+        if (! $this->isGlobalAdmin($actor) && $actor->branch_id) {
+            $query->where('branch_id', $actor->branch_id);
+        } elseif (! $this->isGlobalAdmin($actor)) {
+            $query->whereNull('branch_id');
         }
 
         // Filter by Role
@@ -64,6 +66,34 @@ class UserController extends Controller
                     ->orWhere('email', 'like', "%{$search}%");
             });
         }
+
+        if ($request->filled('status') && in_array($request->string('status')->toString(), ['active', 'suspend', 'non_active'], true)) {
+            $query->where('status', $request->string('status')->toString());
+        }
+
+        if ($request->filled('verified') && in_array($request->string('verified')->toString(), ['verified', 'unverified'], true)) {
+            $query->where(fn ($builder) => $request->string('verified')->toString() === 'verified'
+                ? $builder->where('is_verified', true)->orWhereNotNull('profile_verified_at')
+                : $builder->where('is_verified', false)->whereNull('profile_verified_at'));
+        }
+
+        if ($request->boolean('inactive_6m')) {
+            $query->where('status', 'active')
+                ->where(function ($builder) {
+                    $builder->whereNull('last_login_at')
+                        ->orWhere('last_login_at', '<=', now()->subMonths(6));
+                });
+        }
+
+        match ($request->string('sort')->toString()) {
+            'name_asc' => $query->orderBy('name'),
+            'name_desc' => $query->orderByDesc('name'),
+            'id_desc' => $query->orderByDesc('id'),
+            'id_asc' => $query->orderBy('id'),
+            'created_desc' => $query->latest(),
+            'created_asc' => $query->oldest(),
+            default => $query->latest(),
+        };
 
         if ($request->has('fields')) {
             $fields = collect(explode(',', $request->query('fields')))
@@ -122,17 +152,23 @@ class UserController extends Controller
             ],
             'branch_id' => 'nullable|exists:branches,id',
             'status' => ['sometimes', 'string', Rule::in(['active', 'suspend', 'non_active'])],
+            'is_verified' => ['sometimes', 'boolean'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
 
-        // Branch Manager restriction
-        if ($request->user()->hasRole('manajer_cabang') && ! $request->user()->hasRole('superadmin')) {
+        if (! $this->isGlobalAdmin($request->user())) {
             $validated['branch_id'] = $request->user()->branch_id;
         }
 
+        $phone = $validated['phone'] ?? null;
+        unset($validated['phone']);
         $validated['password'] = Hash::make($validated['password']);
 
         $user = User::create($validated);
         $user->assignRole(Role::findByName($validated['role'], 'web'));
+        if ($phone !== null) {
+            $user->profile()->updateOrCreate(['user_id' => $user->id], ['phone' => $phone]);
+        }
 
         return $this->successResponse($user->load('roles', 'branch'), 'User created successfully', 201);
     }
@@ -153,11 +189,8 @@ class UserController extends Controller
     {
         $user = User::with(['roles', 'branch'])->findOrFail($id);
 
-        // Branch Manager restriction
-        if (request()->user()->hasRole('manajer_cabang') && ! request()->user()->hasRole('superadmin')) {
-            if ($user->branch_id !== request()->user()->branch_id) {
-                return response()->json(['message' => 'Unauthorized to view user from another branch'], 403);
-            }
+        if (! $this->canAccessUser(request()->user(), $user)) {
+            return response()->json(['message' => 'Unauthorized to view user from another branch'], 403);
         }
 
         return $this->successResponse($user, 'User details retrieved successfully');
@@ -193,11 +226,8 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        // Branch Manager restriction
-        if ($request->user()->hasRole('manajer_cabang') && ! $request->user()->hasRole('superadmin')) {
-            if ($user->branch_id !== $request->user()->branch_id) {
-                return response()->json(['message' => 'Unauthorized to update user from another branch'], 403);
-            }
+        if (! $this->canAccessUser($request->user(), $user)) {
+            return response()->json(['message' => 'Unauthorized to update user from another branch'], 403);
         }
 
         $validated = $request->validate([
@@ -210,26 +240,36 @@ class UserController extends Controller
             ],
             'branch_id' => 'prohibited',
             'status' => ['sometimes', 'string', Rule::in(['active', 'suspend', 'non_active'])],
+            'is_verified' => ['sometimes', 'boolean'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
 
         $status = $validated['status'] ?? null;
         unset($validated['status']);
+        $phone = array_key_exists('phone', $validated) ? $validated['phone'] : null;
+        $phoneSubmitted = array_key_exists('phone', $validated);
+        unset($validated['phone']);
 
         if (isset($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
-        }
-
-        // Branch Manager restriction
-        if ($request->user()->hasRole('manajer_cabang') && ! $request->user()->hasRole('superadmin')) {
-            if (isset($validated['branch_id']) && $validated['branch_id'] != $request->user()->branch_id) {
-                return response()->json(['message' => 'Unauthorized to assign user to another branch'], 403);
-            }
         }
 
         $user->update($validated);
 
         if ($status !== null) {
             $user = $this->changeStatus($user, $status, $request->user(), $transition);
+        }
+
+        if ($phoneSubmitted) {
+            $user->profile()->updateOrCreate(['user_id' => $user->id], ['phone' => $phone]);
+        }
+
+        if (array_key_exists('is_verified', $validated)) {
+            $validated['profile_verified_at'] = $validated['is_verified'] ? now() : null;
+            $user->update([
+                'is_verified' => $validated['is_verified'],
+                'profile_verified_at' => $validated['profile_verified_at'],
+            ]);
         }
 
         if (isset($validated['role'])) {
@@ -268,8 +308,7 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if ($request->user()->hasRole('manajer_cabang') && ! $request->user()->hasRole('superadmin')
-            && $user->branch_id !== $request->user()->branch_id) {
+        if (! $this->canAccessUser($request->user(), $user)) {
             return response()->json(['message' => 'Unauthorized to update user from another branch'], 403);
         }
 
@@ -325,6 +364,71 @@ class UserController extends Controller
         });
     }
 
+    private function isGlobalAdmin(User $actor): bool
+    {
+        return $actor->hasAnyRole(['superadmin', 'super_admin', 'direktur']);
+    }
+
+    private function canAccessUser(User $actor, User $target): bool
+    {
+        if ($this->isGlobalAdmin($actor)) {
+            return true;
+        }
+
+        if ($actor->branch_id) {
+            return $target->branch_id === $actor->branch_id;
+        }
+
+        return $target->branch_id === null;
+    }
+
+    public function updateVerification(Request $request, int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+        if (! $this->canAccessUser($request->user(), $user)) {
+            return response()->json(['message' => 'Unauthorized to verify user from another branch'], 403);
+        }
+
+        $validated = $request->validate([
+            'is_verified' => ['required', 'boolean'],
+        ]);
+
+        $user->update([
+            'is_verified' => $validated['is_verified'],
+            'profile_verified_at' => $validated['is_verified'] ? now() : null,
+        ]);
+
+        return $this->successResponse(
+            $user->fresh(['roles', 'branch', 'profile']),
+            $validated['is_verified'] ? 'User profile verified' : 'User profile verification removed'
+        );
+    }
+
+    public function resetPassword(Request $request, int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+        if (! $this->canAccessUser($request->user(), $user)) {
+            return response()->json(['message' => 'Unauthorized to reset password for user from another branch'], 403);
+        }
+
+        $validated = $request->validate([
+            'use_default' => ['sometimes', 'boolean'],
+            'password' => ['required_unless:use_default,true', 'nullable', 'string', 'min:8'],
+        ]);
+
+        $password = ($validated['use_default'] ?? true)
+            ? '12345678'
+            : $validated['password'];
+
+        $user->update(['password' => Hash::make($password)]);
+        $user->tokens()->delete();
+
+        return $this->successResponse(
+            ['password_reset' => true],
+            'Password reset successfully'
+        );
+    }
+
     /**
      * @OA\Delete(
      *     path="/api/v1/admin/users/{id}",
@@ -341,11 +445,8 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
-        // Branch Manager restriction
-        if (request()->user()->hasRole('manajer_cabang') && ! request()->user()->hasRole('superadmin')) {
-            if ($user->branch_id !== request()->user()->branch_id) {
-                return response()->json(['message' => 'Unauthorized to delete user from another branch'], 403);
-            }
+        if (! $this->canAccessUser(request()->user(), $user)) {
+            return response()->json(['message' => 'Unauthorized to delete user from another branch'], 403);
         }
 
         // Prevent deleting self

@@ -1,5 +1,10 @@
 # Backlog Perbaikan AMS — 31 Desember 2026
 
+> **STATUS: EXPIRED / HISTORIS**
+>
+> Dokumen ini tidak lagi menjadi backlog operasional aktif. Gunakan
+> [to-do-list-1jan.md](./to-do-list-1jan.md) sebagai acuan terkini.
+
 > **Pembaruan status terakhir: 2 Januari 2027.**
 
 Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
@@ -143,6 +148,112 @@ Referensi: [inventory verifikasi](./frontend-sync-inventory.md#verification-run-
 ## Prioritas kerja
 
 ### P0 — Izin, ownership, dan integritas data
+
+#### Audit Admin User dan alur member/student/mentor — 2 Januari 2027
+
+Dokumen detail dan urutan eksekusi: [Roni User Admin Audit](./plan/roni-user.md).
+
+- [ ] Tutup branch scope UserController untuk semua role berizin user cabang, bukan hanya `manajer_cabang`.
+- [ ] Hapus `branch_id` dari payload edit detail Admin User; pemindahan cabang tetap lewat approval Branch Change Request.
+- [ ] Implementasikan dan lindungi route verifikasi profil Admin User dan reset password.
+- [ ] Sinkronkan penyimpanan phone, profil tambahan, dan status verifikasi pada backend serta resource frontend.
+- [ ] Putuskan hard delete versus soft delete dan sinkronkan label UI, model, migration, dan test.
+- [ ] Implementasikan filter status, verifikasi, inactive 6 bulan, sorting, statistik, dan scope pada endpoint list.
+- [ ] Tambah browser smoke untuk superadmin, admin cabang, member, student, dan mentor pada viewport 1440/1024/390/360.
+- [ ] Catat hasil PostgreSQL dan deployment hanya setelah dijalankan pada environment terisolasi.
+
+#### Audit Admin Mentor dan alur pengajar — 2 Januari 2027
+
+Dokumen detail dan urutan eksekusi: [Roni Mentor Admin Audit](./plan/roni-mentor.md).
+
+- [ ] Sinkronkan filter search/status/topic/branch/sort/pagination Mentor pada backend.
+- [ ] Sinkronkan specialization, topic, employment role, phone, CV, branch, dan status pada create/edit Mentor.
+- [ ] Implementasikan route status Mentor atau hilangkan kontrak `/learning/mentors/{id}/status` dari frontend.
+- [ ] Putuskan hard delete versus soft delete dan sinkronkan label UI, model, migration, dan test.
+- [ ] Tutup lifecycle rekrutmen guest dan registered sampai role mentor dan workspace tersedia.
+- [ ] Uji upload CV, sertifikat, dan video mentor untuk MIME, ukuran, storage, dan akses berkas.
+- [ ] Tambah browser smoke untuk superadmin, admin cabang, member, student, mentor utama, dan mentor harian.
+- [ ] Verifikasi branch scope, ownership, booking, attendance, payslip, dan PostgreSQL Mentor.
+
+#### Audit Admin Material Tool — 2 Januari 2027
+
+Dokumen detail dipisahkan sesuai empat child menu:
+
+- [Learning Topic](./plan/roni-material-learning-topic.md) — CRUD aktif lokal; browser dan PostgreSQL masih terbuka.
+- [Classification Support](./plan/roni-material-classification-support.md) — placeholder, belum ada UI/API fungsional.
+- [Support for Learning Topic](./plan/roni-material-topic-support.md) — placeholder, belum ada UI/API fungsional.
+- [Educational](./plan/roni-material-educational.md) — placeholder, belum ada UI/API fungsional.
+
+- [ ] Pertahankan Learning Topic sebagai implementation aktif dan tutup test browser serta dataset besar.
+- [ ] Buat mini-PRD Classification Support sebelum menambah hierarki atau klasifikasi.
+- [ ] Buat mini-PRD Support for Learning Topic sebelum menentukan bentuk support dan entitlements.
+- [ ] Buat mini-PRD Educational sebelum implementasi content, publish, dan entitlement.
+- [ ] Tambah view component pada `AdminLayout` dan route/API untuk ketiga child placeholder.
+- [ ] Uji permission member/student/mentor/admin pada setiap child Material Tool.
+
+#### Audit Admin Assessment Tool — 2 Januari 2027
+
+Dokumen detail dipisahkan sesuai dua child menu:
+
+- [Context Bank](./plan/roni-assessment-context-bank.md) — CRUD aktif lokal; payload topic/content format, media text, relation filter, dan stats masih terbuka.
+- [Question Bank](./plan/roni-assessment-question-bank.md) — CRUD, bank, review, approve/reject, bulk review, dan branch isolation aktif lokal; filter topic/tag dan separasi submit-review masih terbuka.
+
+- [ ] Sinkronkan payload Context Bank untuk topic, content format, dan media text.
+- [ ] Implementasikan filter topic/relation dan stats pada Context Bank.
+- [ ] Implementasikan filter Learning Topic dan Tag pada Question Bank.
+- [ ] Pisahkan permission submit-review dari permission approve/reject/bulk-review.
+- [ ] Tambah test reward mentor dan browser smoke seluruh wizard/review/action.
+- [ ] Verifikasi answer key hanya tersedia pada attempt Student yang sah.
+- [ ] Uji viewport 1440/1024/390/360 serta PostgreSQL untuk Context dan Question Bank.
+
+#### Audit Admin Schedule Tool — 2 Januari 2027
+
+Dokumen detail dipisahkan sesuai dua child menu:
+
+- [Available Time](./plan/roni-schedule-available-time.md) — aktif lokal; bulk generate, overlap, dan branch guard teruji.
+- [Physical Room](./plan/roni-schedule-physical-room.md) — aktif lokal; CRUD dan branch isolation teruji pada route.
+
+- [ ] Satukan source of truth Available Time, mentor schedule, booking, schedule component, dan room.
+- [ ] Tambah browser smoke bulk generate/edit/delete dan room CRUD.
+- [ ] Uji kapasitas room, room yang sedang dipakai, dan race booking pada PostgreSQL.
+- [ ] Verifikasi viewport 1440/1024/390/360 dan deployment.
+
+#### Audit Admin Component Tool — 2 Januari 2027
+
+Dokumen detail dipisahkan sesuai tujuh child menu:
+
+- [Media Library](./plan/roni-component-media-library.md) — aktif lokal; upload, MIME, size, reference guard, dan workspace download teruji.
+- [Assessment Blueprint](./plan/roni-component-assessment-blueprint.md) — aktif lokal; blueprint dan approved-question guard teruji.
+- [Certificate](./plan/roni-component-certificate.md) — aktif lokal; issuance gate dan browser/PDF perlu verifikasi.
+- [Forum](./plan/roni-component-forum.md) — aktif lokal; student options dan HTTPS link teruji.
+- [Participant Rules](./plan/roni-component-participant-rules.md) — aktif lokal; group/rule/permission teruji.
+- [Schedule](./plan/roni-component-schedule.md) — aktif lokal; lifecycle/attendance/reschedule teruji sebagian.
+- [Link](./plan/roni-component-link.md) — aktif lokal; URL/soft delete teruji.
+
+- [ ] Tutup certificate blocking untuk payment, attendance, assessment, passing grade, dan installment.
+- [ ] Tambah browser smoke semua tombol CRUD dan action pada tujuh child Component.
+- [ ] Verifikasi upload media/storage production, PDF certificate, QR/PIN, dan external link.
+- [ ] Uji concurrency participant, room, and schedule pada PostgreSQL.
+
+#### Audit Admin Workspace, Monitor, Finance, Landing, Store, System, dan Database — 2 Januari 2027
+
+Dokumen child tersimpan pada `docs/plan/roni-<kategori>-<child>.md`.
+
+Kategori dan dokumentasi:
+
+- Workspace: [Component](./plan/roni-workspace-component.md), [Tag](./plan/roni-workspace-tags.md), [Program](./plan/roni-workspace-program.md), [Enrollment](./plan/roni-workspace-enrollment.md).
+- Monitor: [Live Proctoring](./plan/roni-monitor-live-proctoring.md), [Assessment Sessions](./plan/roni-monitor-assessment-sessions.md), [Assessment Result](./plan/roni-monitor-assessment-result.md), [Assessment Analysis](./plan/roni-monitor-assessment-analysis.md), [Certificate Validation](./plan/roni-monitor-certificate-validation.md), [Schedule Evaluation](./plan/roni-monitor-schedule-evaluation.md).
+- Finance: [Voucher](./plan/roni-finance-voucher.md), [Order](./plan/roni-finance-order.md), [Invoice](./plan/roni-finance-invoice.md), [Transaction](./plan/roni-finance-transaction.md), [Hold Balances](./plan/roni-finance-hold-balance.md), [Report](./plan/roni-finance-report.md), [Rekening Pembayaran](./plan/roni-finance-payment-account.md).
+- Landing Page: [Content Page](./plan/roni-landing-content-page.md), [Layout Page](./plan/roni-landing-layout-page.md).
+- Store: [E-Catalog](./plan/roni-store-catalog.md), [Point](./plan/roni-store-point.md), [Shipment](./plan/roni-store-shipment.md).
+- System: [Menu Management](./plan/roni-system-menu-management.md), [Color Palette](./plan/roni-system-color-palette.md), [Documentation](./plan/roni-system-documentation.md), [Telescope](./plan/roni-system-telescope.md).
+- Database: [Data Manager](./plan/roni-database-data-manager.md), [Backup & Restore](./plan/roni-database-backup-restore.md).
+
+- [ ] Tutup browser smoke untuk semua child Workspace, Monitor, Finance, Landing, Store, System, dan Database.
+- [ ] Verifikasi PostgreSQL untuk order, hold, point, voucher, settlement, backup, and assessment live load.
+- [ ] Selesaikan canonical lifecycle dan source of truth sebelum cockpit baru.
+- [ ] Jaga semua destructive Database/backup action tanpa menjalankan operasi deployment tanpa persetujuan.
+- [ ] Perbaiki Voucher/Documentation sebagai area belum mempunyai mini-PRD atau lifecycle final.
 
 #### 1. Tutup dan uji otorisasi endpoint administratif
 

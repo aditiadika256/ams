@@ -154,6 +154,7 @@ class AuthController extends Controller
 
         $user = Auth::user();
         /** @var User $user */
+        $user->update(['last_login_at' => now()]);
         $issuedToken = $this->issueToken($user);
 
         // Load user roles and permissions for resource

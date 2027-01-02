@@ -33,6 +33,10 @@ class UserResource extends BaseResource
             }, []),
             'avatar_url' => $this->avatar_url,
             'provider' => $this->provider,
+            'status' => $this->status,
+            'is_verified' => (bool) $this->is_verified,
+            'profile_verified_at' => $this->profile_verified_at?->toIso8601String(),
+            'last_login_at' => $this->last_login_at?->toIso8601String(),
             'branch_id' => $this->branch_id,
             'branch' => $this->branch ? [
                 'id' => $this->branch->id,

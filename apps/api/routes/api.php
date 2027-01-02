@@ -430,6 +430,10 @@ Route::prefix('v1')->group(function () {
             ->middleware('permission:manage_branches');
         Route::post('users/{id}/status', [\App\Domain\Admin\UserController::class, 'updateStatus'])
             ->middleware('permission:manage_users_global|manage_users_branch');
+        Route::post('users/{id}/verify', [\App\Domain\Admin\UserController::class, 'updateVerification'])
+            ->middleware('permission:manage_users_global|manage_users_branch');
+        Route::post('users/{id}/reset-password', [\App\Domain\Admin\UserController::class, 'resetPassword'])
+            ->middleware('permission:manage_users_global|manage_users_branch');
         Route::apiResource('users', \App\Domain\Admin\UserController::class)->middleware('permission:manage_users_global|manage_users_branch');
         Route::get('branch-change-requests', [\App\Domain\Admin\BranchChangeRequestController::class, 'index'])
             ->middleware('permission:manage_branches|manage_users_branch');
@@ -511,6 +515,8 @@ Route::prefix('v1')->group(function () {
             ->only(['index', 'show']);
         Route::apiResource('mentors', \App\Domain\Learning\MentorController::class)
             ->only(['store', 'update', 'destroy'])
+            ->middleware('permission:manage_learning_content');
+        Route::post('mentors/{mentor}/status', [\App\Domain\Learning\MentorController::class, 'updateStatus'])
             ->middleware('permission:manage_learning_content');
 
         // Schedules

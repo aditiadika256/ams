@@ -7,6 +7,7 @@ use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -148,6 +149,35 @@ it('does not allow users without the superadmin role into global consolidation w
     Sanctum::actingAs($member);
 
     $this->getJson('/api/v1/admin/ams/consolidation')->assertForbidden();
+});
+
+it('protects admin user verification and password reset routes', function (): void {
+    $target = User::factory()->create();
+
+    $this->postJson("/api/v1/admin/users/{$target->id}/verify", ['is_verified' => true])
+        ->assertUnauthorized();
+
+    $member = User::factory()->create();
+    Sanctum::actingAs($member);
+
+    $this->postJson("/api/v1/admin/users/{$target->id}/verify", ['is_verified' => true])
+        ->assertForbidden();
+    $this->postJson("/api/v1/admin/users/{$target->id}/reset-password")
+        ->assertForbidden();
+
+    $manager = User::factory()->create();
+    $manager->givePermissionTo(Permission::findByName('manage_users_global', 'web'));
+    Sanctum::actingAs($manager);
+
+    $this->postJson("/api/v1/admin/users/{$target->id}/verify", ['is_verified' => true])
+        ->assertOk()
+        ->assertJsonPath('data.is_verified', true);
+    $this->postJson("/api/v1/admin/users/{$target->id}/reset-password", [
+        'use_default' => false,
+        'password' => 'NewPassword123!',
+    ])->assertOk();
+
+    $this->assertTrue(Hash::check('NewPassword123!', $target->refresh()->password));
 });
 
 it('returns the global monthly revenue trend on the configured database driver', function (): void {
