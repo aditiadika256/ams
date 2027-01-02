@@ -113,7 +113,7 @@ class MenuSeeder extends Seeder
         // --- 15. Admin: Database ---
         $database = $this->createMenu('admin.sidebar.database', 'Database', 'Database', 'admin://view/database-manager', 'admin', 'sidebar', null, 13, 'database-manager.view|database-backup.view|manage_global_settings');
         $this->createMenu('admin.sidebar.database.manager', 'Data Manager', 'HardDrive', 'admin://view/database-manager', 'admin', 'sidebar', $database->id, 1, 'database-manager.view|manage_global_settings');
-        $this->createMenu('admin.sidebar.database.backup', 'Backup', 'Archive', 'admin://view/database-backup', 'admin', 'sidebar', $database->id, 2, 'database-backup.view|manage_global_settings');
+        $this->createMenu('admin.sidebar.database.backup', 'Backup & Restore', 'Archive', 'admin://view/database-backup', 'admin', 'sidebar', $database->id, 2, 'database-backup.view|manage_global_settings');
 
         // --- 16. Admin: Header ---
         $this->createMenu('admin.header.dashboard', 'Dashboard', 'LayoutDashboard', 'admin://view/dashboard', 'admin', 'header', null, 1);

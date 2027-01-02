@@ -174,6 +174,8 @@ class RolesSeeder extends Seeder
             'database-manager.execute',
             'database-backup.view',
             'database-backup.create',
+            'database-backup.download',
+            'database-backup.delete',
             'database-backup.restore',
 
             // --- Legacy Compatibility Keys ---
@@ -365,6 +367,7 @@ class RolesSeeder extends Seeder
                 'database-manager.execute',
                 'database-backup.view',
                 'database-backup.create',
+                'database-backup.download',
                 'view_profile',
                 'edit_profile',
             ],

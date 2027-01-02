@@ -67,6 +67,70 @@ type PaginatedApiResponse<T> = ApiResponse<T> & {
   };
 };
 
+export type DatabaseMaintenanceAction = 'clear_cache' | 'reindex_transactions' | 'vacuum_analyze';
+
+export interface DatabaseManagerTableMetric {
+  table_name: string;
+  row_count: number | null;
+  row_count_estimated: boolean;
+  size_bytes: number | null;
+  status: string;
+  changes_since_analyze?: number;
+  last_analyzed_at?: string | null;
+}
+
+export interface DatabaseMaintenanceLog {
+  id: number;
+  action: string;
+  execution_time_ms: number;
+  status: string;
+  output_details: { message?: string; error?: string } | null;
+  triggered_user?: { id: number; name: string };
+  created_at: string;
+}
+
+export interface DatabaseManagerMetrics {
+  engine: string;
+  connection: { status: string; latency_ms: number };
+  maintenance_supported: boolean;
+  tables: DatabaseManagerTableMetric[];
+  recent_logs: DatabaseMaintenanceLog[];
+}
+
+export interface DatabaseBackup {
+  id: number;
+  type: string;
+  status: string;
+  file_name: string;
+  database_driver: string;
+  size_bytes: number | null;
+  sha256: string | null;
+  verified_at: string | null;
+  deleted_at: string | null;
+  created_at: string | null;
+  created_by: { id: number; name: string } | null;
+  source_backup_id: number | null;
+}
+
+export interface DatabaseBackupIndex {
+  backups: DatabaseBackup[];
+  history: DatabaseMaintenanceLog[];
+  engine: string;
+}
+
+export type DatabaseSpreadsheetEntity = 'users' | 'branches';
+
+export interface DatabaseSpreadsheetPreview {
+  entity: DatabaseSpreadsheetEntity;
+  file_sha256: string;
+  preview_token: string;
+  total_rows: number;
+  valid_rows: number;
+  error_count: number;
+  errors: { line: number; message: string }[];
+  preview: { line: number; status: string; changed_fields: string[] }[];
+}
+
 export interface PaymentAccount {
   id: number;
   bank_name: string;
@@ -2960,11 +3024,81 @@ export const apiClient = {
   // Database Manager
   databaseManager: {
     getMetrics: async () => {
-      const response = await api.get<ApiResponse<any>>('/admin/database/metrics');
+      const response = await api.get<ApiResponse<DatabaseManagerMetrics>>('/admin/database/metrics');
       return response.data;
     },
-    executeAction: async (action: string) => {
-      const response = await api.post<ApiResponse<any>>('/admin/database/execute', { action });
+    executeAction: async (action: DatabaseMaintenanceAction) => {
+      const response = await api.post<ApiResponse<DatabaseMaintenanceLog>>('/admin/database/execute', { action });
+      return response.data;
+    },
+  },
+
+  databaseBackup: {
+    index: async () => {
+      const response = await api.get<ApiResponse<DatabaseBackupIndex>>('/admin/database/backups');
+      return response.data;
+    },
+    create: async () => {
+      const response = await api.post<ApiResponse<Pick<
+        DatabaseBackup,
+        'id' | 'type' | 'status' | 'file_name' | 'database_driver' | 'size_bytes' | 'sha256' | 'verified_at' | 'created_at'
+      >>>('/admin/database/backups', {
+        confirmation: 'CREATE BACKUP',
+      });
+      return response.data;
+    },
+    download: async (id: number) => {
+      const response = await api.get<Blob>(`/admin/database/backups/${id}/download`, {
+        responseType: 'blob',
+      });
+      return response.data;
+    },
+    restore: async (id: number) => {
+      const response = await api.post<ApiResponse>(`/admin/database/backups/${id}/restore`, {
+        confirmation: `RESTORE ${id}`,
+      });
+      return response.data;
+    },
+    delete: async (id: number) => {
+      const response = await api.delete<ApiResponse>(`/admin/database/backups/${id}`, {
+        data: { confirmation: `DELETE ${id}` },
+      });
+      return response.data;
+    },
+  },
+
+  databaseSpreadsheet: {
+    export: async (entity: DatabaseSpreadsheetEntity) => {
+      const response = await api.get<Blob>(`/admin/database/spreadsheets/${entity}/export`, {
+        responseType: 'blob',
+      });
+      return response.data;
+    },
+    preview: async (entity: DatabaseSpreadsheetEntity, file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await api.post<ApiResponse<DatabaseSpreadsheetPreview>>(
+        `/admin/database/spreadsheets/${entity}/preview`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
+      return response.data;
+    },
+    apply: async (
+      entity: DatabaseSpreadsheetEntity,
+      file: File,
+      preview: DatabaseSpreadsheetPreview,
+    ) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('file_sha256', preview.file_sha256);
+      formData.append('preview_token', preview.preview_token);
+      formData.append('confirmation', 'APPLY IMPORT');
+      const response = await api.post<ApiResponse<{ total_rows: number; updated: number }>>(
+        `/admin/database/spreadsheets/${entity}/apply`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } },
+      );
       return response.data;
     },
   },

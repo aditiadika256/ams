@@ -229,8 +229,8 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 | **12. System** | Menu Management | `admin://view/menus` | 🟢 Ready | `Menu` | Pengaturan pohon hierarki menu admin/user, layout placement (Sidebar, Topbar, BottomNav), dan urutan drag-and-drop. |
 | | Appearance & Theme | `admin://view/colorpalette` | 🟢 Ready | `ColorPalette` | Pengaturan token tema visual (Minimalist Warm Monochrome, Light/Dark Mode, palet warna primer/aksen). |
 | | Documentation Hub | `admin://view/documentation` | 🟡 Partial | `SystemDocumentation` | Pusat panduan operasional pengguna (*user-guide*), panduan pengembang (*dev-guide*), dan spesifikasi API Markdown. |
-| **13. Database** | Data Manager | `admin://view/database-manager` | 🟡 Partial | `DatabaseMaintenanceLog`, metrik tabel | UI metrik dan cache clear tersedia; aksi re-index/vacuum masih mencatat respons tanpa menjalankan operasi database. |
-| | Backup & Snapshot | `admin://view/database-backup` | 🔴 Planned | `DatabaseBackupSnapshot` | Pencadangan otomatis terenkripsi harian/mingguan ke penyimpanan cloud (S3) dan pemulihan darurat (*disaster recovery*). Tombol `backup_snapshot` pada Data Manager saat ini hanya mencatat ID sintetis, bukan membuat berkas backup. |
+| **13. Database** | Data Manager | `admin://view/database-manager` | 🟢 Ready | `DatabaseMaintenanceLog`, metrik tabel | Status koneksi, statistik katalog PostgreSQL, targeted cache invalidation, re-index concurrent, vacuum/analyze, audit log, dan pemisahan izin view/execute tersedia. Verifikasi deployment tetap terbuka. |
+| | Backup & Restore | `admin://view/database-backup` | 🟡 Partial | `DatabaseBackup` | Backup PostgreSQL terenkripsi, indeks privat, verifikasi checksum/arsip, pre-restore snapshot, restore transaksional, serta transfer CSV Users/Branches tersedia lokal; restore PostgreSQL nyata, R2, dan deployment belum diverifikasi. |
 
 ---
 
@@ -241,8 +241,9 @@ Implementasi dibandingkan dengan `MenuSeeder`, `AdminLayout` (`ViewMap`), routes
 - **Participant Rules** kini mempunyai schema, API berscope Program/Batch, RBAC, UI Admin, dan proyeksi nama grup/peran untuk enrollment milik sendiri di Workspace.
 - **Learning Topic dan Forum Link** memiliki UI serta API CRUD. Forum masih dikelola manual; pembuatan antrean otomatis setelah enrollment dan pengiriman notifikasi belum tersedia.
 - **Landing Layout** memiliki UI admin dan endpoint baca/ubah/reset; alur simpan editor hingga render publik serta kontrak API telah diverifikasi lokal. Deployment belum diverifikasi.
-- **Masih placeholder/belum tersedia di `ViewMap`**: Classification Support, Support for Learning Topic, Educational Content, Voucher Discount, Documentation Hub, dan Backup & Snapshot.
-- **Database Manager dan Backup & Snapshot belum selesai penuh**: aksi re-index/vacuum hanya mengembalikan pesan; tombol backup pada Data Manager tidak menyimpan snapshot database atau menyediakan restore/cloud retention.
+- **Masih placeholder/belum tersedia di `ViewMap`**: Classification Support, Support for Learning Topic, Educational Content, Voucher Discount, dan Documentation Hub.
+- **Data Manager** memiliki UI, endpoint berizin, statistik PostgreSQL, targeted cache invalidation, re-index concurrent, vacuum/analyze, serta audit hasil. Implementasi dan tes lokal tidak membuktikan deployment.
+- **Backup & Restore** berstatus Partial: halaman, API backup terenkripsi, pemeriksaan integritas, snapshot pra-restore, restore satu transaksi, dan CSV Users/Branches tersedia; uji PostgreSQL/R2 dan deployment tetap terbuka. Retensi dihapus manual; backup tetap terpisah dari Data Manager.
 - **Gamification Point tetap Partial**: masa berlaku/FIFO/refund tersedia; Flash Sale tetap ditunda dan bukan bagian implementasi ini.
 - Roster peserta tetap ditentukan oleh `ProgramAccess` aktif pada batch, bukan role akun. Mentor tidak memperoleh roster cohort dari role mentor; akses mentor tetap mengikuti assignment sesi.
 

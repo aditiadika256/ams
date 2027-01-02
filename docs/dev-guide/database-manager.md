@@ -1,32 +1,26 @@
-# Developer Guide: Database Manager (System & Maintenance)
+# Developer Guide: Data Manager
 # Arkanin Management System (AMS)
 
-Panduan teknis dan operasional untuk modul **Database Manager & System Maintenance**.
+## API and authorization
 
----
+- `GET /api/v1/admin/database/metrics` requires `database-manager.view` or `database-manager.execute`; `manage_global_settings` remains an override.
+- `POST /api/v1/admin/database/execute` requires `database-manager.execute` or `manage_global_settings`.
+- Actions are allowlisted in `DatabaseManagerController`; clients cannot supply table names or SQL.
 
-## 1. Skema Database & Relasi Eloquent
+## Metrics
 
-Tabel: `database_maintenance_logs`
-- `action`: Jenis rutinitas yang dijalankan (`clear_cache`, `reindex_transactions`, `vacuum_analyze`, `backup_snapshot`).
-- `execution_time_ms`: Durasi eksekusi dalam milidetik.
-- `status`: Enum status (`success`, `failed`, `running`).
-- `output_details`: JSON detail log keluaran.
-- `triggered_by`: Foreign key ke user aktor admin.
-- Standar Kolom Audit: `created_at`, `created_by`, `updated_at`, `updated_by`, dan `row_status` dikelola otomatis oleh `App\Traits\UserStamps`.
+`DatabaseManagerService::metrics()` probes the configured connection and returns latency and recent audit records. PostgreSQL table estimates and relation sizes come from `pg_stat_user_tables`, `pg_class`, and `pg_total_relation_size` for the active schema. These are catalog estimates, not exact counts. Other drivers retain metrics for the fixed core-table list and do not support PostgreSQL maintenance actions.
 
----
+## Maintenance safety
 
-## 2. PostgreSQL Cloud Optimizations
+- `clear_cache` rotates the menu, program-catalog, and mentor cache versions and forgets the active theme cache. It deliberately does not flush the shared cache store, so authentication tokens and unrelated applications' keys remain untouched.
+- `reindex_transactions` runs `REINDEX TABLE CONCURRENTLY "wallet_transactions"`; `vacuum_analyze` runs `VACUUM (ANALYZE) "wallet_transactions"`. Both are PostgreSQL-only, use fixed identifiers, and run outside a transaction.
+- A cache-backed lock rejects simultaneous Data Manager actions, and a PostgreSQL session-level advisory lock serializes long PostgreSQL maintenance without expiring mid-operation. Each accepted action records actor, duration, status, and a sanitized result in `database_maintenance_logs`; internal exception details go to the server log.
+- Backup and restore use a separate module; see the [Backup & Restore developer guide](./database-backup-restore.md).
 
-Semua query tabel metrics menggunakan optimasi non-blocking:
-- Perhitungan row count cepat menggunakan PostgreSQL catalog view atau counting terisolasi.
-- Seluruh eksekusi pemeliharaan tercatat di audit trail permanen untuk kepatuhan tata kelola data.
+The focused feature tests run with:
 
----
-
-## 3. Frontend Architecture
-
-- Tampilan Admin: `apps/web/src/components/admin/views/DatabaseManager/view.tsx`
-- Layout Key: `'database-manager'`
-- Menampilkan metrik grid dengan status pulse, action toolbar cepat, dan log timeline eksekusi.
+```bash
+cd apps/api
+composer test -- tests/Feature/DatabaseManagerTest.php
+```

@@ -1,71 +1,60 @@
-# Dokumentasi API: Database Manager (System & Maintenance)
+# Dokumentasi API: Data Manager
+# Arkanin Management System (AMS)
 
-Spesifikasi endpoint backend untuk pemantauan metrik database, pembersihan cache usang, pemicu indeks ulang (*reindexing*), dan pencatatan snapshot cadangan sistem.
+Base path: `/api/v1/admin/database`
 
----
+## Otorisasi
 
-## 1. Database Tools (`/api/v1/admin/database`)
+- Autentikasi menggunakan Sanctum.
+- `GET /metrics` memerlukan `database-manager.view` atau `database-manager.execute`.
+- `POST /execute` memerlukan `database-manager.execute`.
+- `manage_global_settings` tetap menjadi izin global untuk kedua endpoint.
 
-### 1.1 Get Database Metrics
-Mengambil ringkasan jumlah record tabel, status integritas data, dan log pemeliharaan terakhir.
+## `GET /metrics`
 
-- **URL**: `GET /api/v1/admin/database/metrics`
-- **Authentication**: `Bearer Token` (Sanctum)
-- **Permissions**: `manage_global_settings`
+Mengembalikan driver, hasil pemeriksaan koneksi, statistik tabel, dukungan maintenance, dan sepuluh log terbaru.
 
-**Contoh Response `200 OK`**:
+Contoh bentuk response:
+
 ```json
 {
   "success": true,
   "message": "Database metrics retrieved successfully",
   "data": {
-    "engine": "PostgreSQL (Cloud Aiven)",
+    "engine": "PostgreSQL",
+    "connection": { "status": "connected", "latency_ms": 3 },
+    "maintenance_supported": true,
     "tables": [
-      { "table_name": "users", "row_count": 1250, "status": "HEALTHY" },
-      { "table_name": "programs", "row_count": 48, "status": "HEALTHY" },
-      { "table_name": "questions", "row_count": 3400, "status": "HEALTHY" },
-      { "table_name": "exam_item_responses", "row_count": 45000, "status": "HEALTHY" }
+      {
+        "table_name": "wallet_transactions",
+        "row_count": 1200,
+        "row_count_estimated": true,
+        "size_bytes": 196608,
+        "changes_since_analyze": 14,
+        "last_analyzed_at": "2027-01-02T01:00:00.000000Z",
+        "status": "AVAILABLE"
+      }
     ],
-    "recent_logs": [ ... ],
-    "timestamp": "2026-10-26T12:00:00Z"
+    "recent_logs": [],
+    "timestamp": "2027-01-02T10:00:00+08:00"
   }
 }
 ```
 
----
+PostgreSQL mengembalikan tabel pada schema aktif dan estimasi katalog, bukan `COUNT(*)` yang memindai tabel. Driver selain PostgreSQL mengembalikan statistik tabel inti yang tersedia; `maintenance_supported` bernilai `false`.
 
-### 1.2 Execute Maintenance Routine
-Mengeksekusi aksi pemeliharaan database langsung dari dashboard admin.
+## `POST /execute`
 
-- **URL**: `POST /api/v1/admin/database/execute`
-- **Authentication**: `Bearer Token` (Sanctum)
-- **Permissions**: `manage_global_settings`
-- **Request Body**:
+Request body hanya menerima salah satu aksi berikut; kolom tabel dan SQL tidak diterima dari klien:
+
 ```json
-{
-  "action": "clear_cache"
-}
+{ "action": "reindex_transactions" }
 ```
 
-Aksi yang didukung:
-- `clear_cache`: Menghapus cache kedaluwarsa di Redis dan database internal.
-- `reindex_transactions`: Mengoptimalkan ulang indeks kueri buku besar keuangan.
-- `vacuum_analyze`: Menganalisis statistik perencana kueri PostgreSQL.
-- `backup_snapshot`: Membuat penanda snapshot darurat pemulihan data.
+- `clear_cache`: invalidate cache menu, katalog program, daftar mentor, dan tema; tidak melakukan flush seluruh cache store.
+- `reindex_transactions`: `REINDEX TABLE CONCURRENTLY` pada `wallet_transactions` (PostgreSQL saja).
+- `vacuum_analyze`: `VACUUM (ANALYZE)` pada `wallet_transactions` (PostgreSQL saja).
 
-**Contoh Response `200 OK`**:
-```json
-{
-  "success": true,
-  "message": "Maintenance action 'clear_cache' executed in 45 ms",
-  "data": {
-    "id": 1,
-    "action": "clear_cache",
-    "execution_time_ms": 45,
-    "status": "success",
-    "output_details": {
-      "message": "Application and Redis cache flushed successfully."
-    }
-  }
-}
-```
+Status response: `200` jika berhasil, `409` jika aksi lain sedang berjalan, `422` jika aksi PostgreSQL dipanggil pada driver lain, dan `500` jika aksi gagal. Setiap aksi yang diterima dicatat pada `database_maintenance_logs`; error internal tidak dikirimkan ke client.
+
+Backup, snapshot, dan restore dikelola terpisah pada endpoint [Backup & Restore](./database-backup.md).

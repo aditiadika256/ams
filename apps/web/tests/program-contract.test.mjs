@@ -178,32 +178,65 @@ test('Store Points navigation allows roles authorized to view the policy API', a
   );
 });
 
-test('database manager exposes only implemented actions and treats API failure as failure', async () => {
-  const [view, controller] = await Promise.all([
+test('database manager confirms and audits its allowlisted maintenance actions', async () => {
+  const [view, controller, service, routes, api, layout] = await Promise.all([
     readFile('src/components/admin/views/DatabaseManager/view.tsx', 'utf8'),
     readFile('../api/app/Domain/System/DatabaseManagerController.php', 'utf8'),
+    readFile('../api/app/Domain/System/DatabaseManagerService.php', 'utf8'),
+    readFile('../api/routes/api.php', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+    readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8'),
   ]);
 
-  assert.doesNotMatch(
-    view,
-    /handleAction\('(reindex_transactions|vacuum_analyze|backup_snapshot)'/,
-  );
-  assert.match(view, /if \(!res\?\.success\)/);
-  assert.match(controller, /'action' => 'required\|string\|in:clear_cache'/);
-  assert.match(controller, /\$succeeded = \$status === 'success'/);
-  assert.match(controller, /\$succeeded \? 200 : 500/);
+  assert.match(view, /window\.confirm\(actionConfirmations\[action\]\)/);
+  assert.match(view, /database-manager\.execute/);
+  assert.match(view, /getErrorMessage\(error/);
+  assert.match(api, /DatabaseMaintenanceAction = 'clear_cache' \| 'reindex_transactions' \| 'vacuum_analyze'/);
+  assert.match(layout, /'database-manager': \['database-manager\.view', 'manage_global_settings'\]/);
+  assert.match(controller, /in:clear_cache,reindex_transactions,vacuum_analyze/);
+  assert.match(routes, /permission:database-manager\.view\|database-manager\.execute\|manage_global_settings/);
+  assert.match(service, /REINDEX TABLE CONCURRENTLY "wallet_transactions"/);
+  assert.match(service, /VACUUM \(ANALYZE\) "wallet_transactions"/);
+  assert.match(service, /DatabaseMaintenanceLog::create/);
+  assert.doesNotMatch(service, /Cache::flush/);
+  assert.match(routes, /permission:database-manager\.execute\|manage_global_settings/);
 });
 
 test('database manager reports the configured engine without claiming a fixed cloud provider', async () => {
-  const [view, controller] = await Promise.all([
+  const [view, service] = await Promise.all([
     readFile('src/components/admin/views/DatabaseManager/view.tsx', 'utf8'),
-    readFile('../api/app/Domain/System/DatabaseManagerController.php', 'utf8'),
+    readFile('../api/app/Domain/System/DatabaseManagerService.php', 'utf8'),
   ]);
 
-  assert.match(controller, /config\('database\.default'\)/);
-  assert.match(controller, /'engine' => \$engine/);
-  assert.match(view, />\s*\{engine\}\s*<\/Badge>/);
-  assert.doesNotMatch(`${view}\n${controller}`, /PostgreSQL Cloud Aiven|PostgreSQL Cloud/);
+  assert.match(service, /getDriverName\(\)/);
+  assert.match(service, /'engine' => \$engine/);
+  assert.match(view, /\{metrics\?\.engine \|\| 'Database'\}/);
+  assert.doesNotMatch(`${view}\n${service}`, /PostgreSQL Cloud Aiven|PostgreSQL Cloud/);
+});
+
+test('database backup view is wired to permission-protected backup and spreadsheet APIs', async () => {
+  const [layout, view, api, routes, menu] = await Promise.all([
+    readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8'),
+    readFile('src/components/admin/views/DatabaseBackup/view.tsx', 'utf8'),
+    readFile('src/lib/api.ts', 'utf8'),
+    readFile('../api/routes/api.php', 'utf8'),
+    readFile('../api/database/seeders/MenuSeeder.php', 'utf8'),
+  ]);
+
+  assert.match(layout, /const DatabaseBackupView = lazyView\(\(\) => import\('\.\.\/views\/DatabaseBackup\/view'\)\)/);
+  assert.match(layout, /'database-backup': DatabaseBackupView/);
+  assert.match(layout, /'database-backup': \['database-backup\.view', 'manage_global_settings'\]/);
+  assert.match(view, /databaseBackup\.create/);
+  assert.match(view, /databaseBackup\.restore/);
+  assert.match(view, /databaseSpreadsheet\.preview/);
+  assert.match(view, /databaseSpreadsheet\.apply/);
+  assert.match(view, /Buat dan verifikasi backup\?/);
+  assert.match(view, /RESTORE \$\{restoreBackup\.id\}/);
+  assert.match(api, /databaseBackup: \{/);
+  assert.match(api, /confirmation: 'CREATE BACKUP'/);
+  assert.match(api, /databaseSpreadsheet: \{/);
+  assert.match(routes, /permission:database-backup\.restore\|manage_global_settings/);
+  assert.match(menu, /'Backup & Restore'.*admin:\/\/view\/database-backup/);
 });
 
 test('shared checkout payment accounts are permission-gated and use the admin API', async () => {

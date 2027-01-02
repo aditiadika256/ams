@@ -34,7 +34,7 @@ Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
 | `PRD-ams-admin-menus.md` (26 Oktober) | Target arsitektur CBT 4-layer, 13 kategori menu Admin, kebutuhan cicilan, jadwal fisik, keuangan, dan roadmap fase 2027. | Roadmap PRD menjadi urutan target, bukan bukti implementasi atau tanggal rilis; checklist aktif di bawah menentukan status berdasarkan verifikasi aktual. |
 | Backlog perbaikan sebelumnya | Prioritas P0 keamanan/data, P1 integritas alur, lalu P2 fitur dan maintainability. | Klaim teknis yang sudah berubah tidak diulang sebagai fakta terkini; itemnya ditandai sesuai bukti terbaru. |
 | Rencana migrasi 29 Desember dan inventory | Migration lokal, test PostgreSQL, suite backend, booking, admin payload, browser smoke. | Memisahkan pekerjaan yang sudah diverifikasi lokal dari yang masih terbuka atau hanya menunggu deployment. |
-| TODO menu admin | Menu `Ready`, `Partial`, dan `Planned`, termasuk participant rules dan database manager. | Menu `Ready` tetap perlu dinilai berdasarkan route/permission dan kontrak aktif; fitur backup/restore nyata tetap ditunda. |
+| TODO menu admin | Menu `Ready`, `Partial`, dan `Planned`, termasuk participant rules, Data Manager, dan Backup & Restore. | Menu `Ready` tetap perlu dinilai berdasarkan route/permission dan kontrak aktif; Backup & Restore sudah diimplementasikan lokal tetapi verifikasi operasional tetap terbuka. |
 
 ## Integrasi roadmap PRD AMS Admin Menus
 
@@ -296,16 +296,15 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 
 **Bukti verifikasi Layout Page (2 Januari):** `PublicLandingContentTest.php` lulus **14 test / 86 assertions**, `program-contract.test.mjs` lulus **32 test**, dan production build web lulus. Pemeriksaan browser lokal membuktikan perubahan headline tersimpan dan dirender di halaman publik. Database/browser uji telah dibersihkan; hasil ini tidak membuktikan deployment atau kesiapan seluruh fitur Landing Page pada situs ter-deploy.
 
-#### 13. Database Manager dan backup/restore
+#### 13. Database Manager dan Backup & Restore
 
-- [x] Selesaikan Data Manager untuk metrik koneksi/tabel, targeted cache invalidation, re-index concurrent, vacuum/analyze PostgreSQL, serta riwayat audit.
-- [x] Pisahkan izin baca `database-manager.view` dan izin aksi `database-manager.execute` di UI dan endpoint API.
-- [x] Tambahkan feature tests untuk akses, allowlist SQL, cache yang harus dipertahankan, kegagalan, driver tidak didukung, dan aksi bersamaan.
-- [x] Selaraskan user guide, developer guide, API docs, dan status menu Data Manager; Backup & Snapshot tetap menu/pekerjaan terpisah.
-- [ ] Jangan menyatakan backup/restore siap sebelum ada storage, enkripsi, retensi, approval, audit, checksum, dan test restore di environment terisolasi.
-- [ ] Tentukan tooling dan prosedur recovery serta larangan restore ke production tanpa approval.
+- [x] Database Manager memiliki route/permission terpisah untuk view dan execute; aksi allowlisted serta kegagalannya dicatat. Test SQLite lokal tersedia, validasi PostgreSQL tetap mengikuti gate environment.
+- [x] Backup & Restore memiliki metadata/index, dump PostgreSQL terenkripsi untuk disk privat R2, checksum dan arsip diverifikasi sebelum unduhan/restore, snapshot pra-restore, restore satu transaksi, penghapusan manual, dan audit.
+- [x] Transfer CSV Users/Branches membatasi permission dan kolom, melakukan preview sebelum apply, menolak identitas/isi yang berubah, dan tidak mengubah password/PIN/role/token user.
+- [x] Halaman admin, menu, client API typed, konfirmasi aksi, dan panduan API/user/developer telah ditambahkan.
+- [ ] Validasi backup/restore langsung pada PostgreSQL terisolasi dengan R2 privat, pemulihan kunci enkripsi, dan runbook sebelum dinyatakan siap rilis. Tidak dilakukan ke production/deployment dalam task ini.
 
-**Progress P2 Database Manager (2 Januari):** implementasi lokal mendukung metrik schema PostgreSQL dan aksi allowlisted `clear_cache`, `reindex_transactions`, serta `vacuum_analyze`. Cache diinvalidasi secara terarah agar OTP/token proctoring dan key lain tidak ikut terhapus. Tes lokal API dan web diperbarui; deployment tidak diuji sesuai keputusan. Backup & Snapshot tetap Planned dan belum menyediakan file backup atau restore.
+**Progress Database Manager dan Backup & Restore (2 Januari):** Data Manager menjalankan aksi PostgreSQL allowlisted dan mencatat hasil; cache diinvalidasi terarah agar OTP/token proctoring tidak ikut terhapus. Backup hanya menandai arsip verified setelah read-back checksum dan validasi arsip PostgreSQL; restore membuat pre-restore snapshot dan berjalan single-transaction. Tes lokal menggunakan SQLite dan runner/mock. PostgreSQL/R2 nyata, pemulihan kunci, dan deployment belum diuji; fitur belum dinyatakan siap disaster recovery.
 
 #### 14. CI, pemeliharaan, dokumentasi, dan metrik
 
