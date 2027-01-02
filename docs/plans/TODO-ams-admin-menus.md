@@ -320,6 +320,7 @@ Sesuai aturan [standard-code.md](../../.agent/rules/standard-code.md), pengerjaa
   > **Skills yang Diperlukan**: [api-documentation-generator](../../skills/api-documentation-generator/SKILL.md)
   - [x] Tulis user guide di `docs/user-guide/database-manager.md`.
   - [x] Tulis dev guide di `docs/dev-guide/database-manager.md`.
+  - [x] Dokumentasikan Backup & Restore di panduan API, user, dan developer; perbarui kontrak OpenAPI.
 
 ---
 
@@ -355,9 +356,11 @@ Sesuai aturan [standard-code.md](../../.agent/rules/standard-code.md), pengerjaa
 
 ## 🧭 Audit Menu Tersisa
 
-`AdminLayout` masih merender placeholder untuk menu yang belum mempunyai entry `ViewMap` dan implementasi backend yang sesuai:
+Menu yang masih placeholder karena belum mempunyai view Admin terpetakan:
 
-- Landing Layout, Forum Link, Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, dan Documentation Hub.
+- Classification Support, Support for Learning Topic, Educational Content, Voucher Discount, dan Documentation Hub.
+- Landing Layout dan Backup & Restore sudah mempunyai view/API dan tes lokal; deployment belum diverifikasi. Backup & Restore juga belum diuji terhadap PostgreSQL/R2 nyata.
+- Forum dan Learning Topic mempunyai UI/API dasar, tetapi acceptance gap yang dicatat dalam PRD masih terbuka.
 - Flash Sale tetap ditunda sesuai batasan PRD; Gamification Point berstatus Partial, bukan selesai penuh.
 - Data Manager telah menjalankan aksi PostgreSQL allowlisted, cache dibersihkan secara targeted, dan hasil diaudit; Backup & Restore tersedia sebagai modul terpisah dan masih menunggu validasi environment nyata.
 

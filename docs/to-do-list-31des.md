@@ -34,7 +34,7 @@ Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
 | `PRD-ams-admin-menus.md` (26 Oktober) | Target arsitektur CBT 4-layer, 13 kategori menu Admin, kebutuhan cicilan, jadwal fisik, keuangan, dan roadmap fase 2027. | Roadmap PRD menjadi urutan target, bukan bukti implementasi atau tanggal rilis; checklist aktif di bawah menentukan status berdasarkan verifikasi aktual. |
 | Backlog perbaikan sebelumnya | Prioritas P0 keamanan/data, P1 integritas alur, lalu P2 fitur dan maintainability. | Klaim teknis yang sudah berubah tidak diulang sebagai fakta terkini; itemnya ditandai sesuai bukti terbaru. |
 | Rencana migrasi 29 Desember dan inventory | Migration lokal, test PostgreSQL, suite backend, booking, admin payload, browser smoke. | Memisahkan pekerjaan yang sudah diverifikasi lokal dari yang masih terbuka atau hanya menunggu deployment. |
-| TODO menu admin | Menu `Ready`, `Partial`, dan `Planned`, termasuk participant rules, Data Manager, dan Backup & Restore. | Menu `Ready` tetap perlu dinilai berdasarkan route/permission dan kontrak aktif; Backup & Restore sudah diimplementasikan lokal tetapi verifikasi operasional tetap terbuka. |
+| TODO menu admin | Menu `Ready`, `Partial`, dan `Planned`, termasuk participant rules, Data Manager, dan Backup & Restore. | Menu `Ready` tetap perlu dinilai berdasarkan route/permission dan kontrak aktif; Backup & Restore sudah dipush ke branch `roni`, tetapi verifikasi operasional tetap terbuka. |
 
 ## Integrasi roadmap PRD AMS Admin Menus
 
@@ -290,7 +290,7 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 - [x] Catat keputusan desain dan mini-PRD Layout Page, lalu implementasikan composer beranda yang dapat mengatur hero, fitur, galeri program otomatis/terfilter/manual, Content Page, banner, konten 1–2 kolom, custom code terisolasi, announcement bar, popup, branding, dan footer.
 - [x] Verifikasi lokal alur Layout Page editor → API → beranda publik; API dan web contract tests lulus. Implementasi sudah dipush ke branch `roni`; deployment belum diverifikasi.
 - [ ] Buat mini-PRD dan acceptance criteria untuk gap menu lain sebelum memperluas implementasinya: otomatisasi Forum Link/notifikasi, hierarki dan analitik Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, serta menu Planned lainnya.
-- [ ] Rekonsiliasi [TODO AMS Admin Menus](./plans/TODO-ams-admin-menus.md) dengan status aktual. Checklist itu masih menyebut Landing Layout sebagai placeholder meskipun composer kini tersedia; pertahankan deployment sebagai belum diverifikasi.
+- [x] Rekonsiliasi [TODO AMS Admin Menus](./plans/TODO-ams-admin-menus.md): Landing Layout dan Backup & Restore dicatat sebagai tersedia lokal, dengan batas verifikasi deployment/PostgreSQL/R2 tetap eksplisit.
 - [ ] Pertahankan Participant Rules sebagai implemented lokal; migration deployment dan verifikasi operasional tetap gate rilis.
 - [ ] Pertahankan fitur monorepo-only yang masih digunakan; jangan menimpa dengan export UI/mock.
 

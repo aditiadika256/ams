@@ -230,7 +230,7 @@ Berikut adalah standarisasi seluruh kategori menu, sub-menu, rute internal, stat
 | | Appearance & Theme | `admin://view/colorpalette` | 🟢 Ready | `ColorPalette` | Pengaturan token tema visual (Minimalist Warm Monochrome, Light/Dark Mode, palet warna primer/aksen). |
 | | Documentation Hub | `admin://view/documentation` | 🟡 Partial | `SystemDocumentation` | Pusat panduan operasional pengguna (*user-guide*), panduan pengembang (*dev-guide*), dan spesifikasi API Markdown. |
 | **13. Database** | Data Manager | `admin://view/database-manager` | 🟢 Ready | `DatabaseMaintenanceLog`, metrik tabel | Status koneksi, statistik katalog PostgreSQL, targeted cache invalidation, re-index concurrent, vacuum/analyze, audit log, dan pemisahan izin view/execute tersedia. Verifikasi deployment tetap terbuka. |
-| | Backup & Restore | `admin://view/database-backup` | 🟡 Partial | `DatabaseBackup` | Backup PostgreSQL terenkripsi, indeks privat, verifikasi checksum/arsip, pre-restore snapshot, restore transaksional, serta transfer CSV Users/Branches tersedia lokal; restore PostgreSQL nyata, R2, dan deployment belum diverifikasi. |
+| | Backup & Restore | `admin://view/database-backup` | 🟡 Partial | `DatabaseBackup` | Backup PostgreSQL terenkripsi, indeks privat, verifikasi checksum/arsip, pre-restore snapshot, restore transaksional, serta transfer CSV Users/Branches sudah diimplementasikan dan diuji lokal pada branch `roni`; restore PostgreSQL nyata, koneksi R2, dan deployment belum diverifikasi. |
 
 ---
 
@@ -243,7 +243,7 @@ Implementasi dibandingkan dengan `MenuSeeder`, `AdminLayout` (`ViewMap`), routes
 - **Landing Layout** memiliki UI admin dan endpoint baca/ubah/reset; alur simpan editor hingga render publik serta kontrak API telah diverifikasi lokal. Deployment belum diverifikasi.
 - **Masih placeholder/belum tersedia di `ViewMap`**: Classification Support, Support for Learning Topic, Educational Content, Voucher Discount, dan Documentation Hub.
 - **Data Manager** memiliki UI, endpoint berizin, statistik PostgreSQL, targeted cache invalidation, re-index concurrent, vacuum/analyze, serta audit hasil. Implementasi dan tes lokal tidak membuktikan deployment.
-- **Backup & Restore** berstatus Partial: halaman, API backup terenkripsi, pemeriksaan integritas, snapshot pra-restore, restore satu transaksi, dan CSV Users/Branches tersedia; uji PostgreSQL/R2 dan deployment tetap terbuka. Retensi dihapus manual; backup tetap terpisah dari Data Manager.
+- **Backup & Restore** berstatus Partial: halaman, API backup terenkripsi, pemeriksaan integritas, snapshot pra-restore, restore satu transaksi, dan CSV Users/Branches tersedia serta tes API/kontrak frontend lokal lulus. Uji PostgreSQL/R2 dan deployment tetap terbuka. Retensi dihapus manual; backup tetap terpisah dari Data Manager.
 - **Gamification Point tetap Partial**: masa berlaku/FIFO/refund tersedia; Flash Sale tetap ditunda dan bukan bagian implementasi ini.
 - Roster peserta tetap ditentukan oleh `ProgramAccess` aktif pada batch, bukan role akun. Mentor tidak memperoleh roster cohort dari role mentor; akses mentor tetap mengikuti assignment sesi.
 
