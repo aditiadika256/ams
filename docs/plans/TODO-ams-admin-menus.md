@@ -305,12 +305,16 @@ Sesuai aturan [standard-code.md](../../.agent/rules/standard-code.md), pengerjaa
 ---
 
 #### Pemeliharaan Database & Audit Sistem (Database & System)
-- [ ] **Task 10.1: Database Tooling & Backup (Partial)**
+- [ ] **Task 10.1: Database Tooling & Backup (Partial; local implementation)**
   > **Skills yang Diperlukan**: [laravel-specialist](../../skills/laravel-specialist/SKILL.md), [postgresql-optimization](../../skills/postgresql-optimization/SKILL.md), [ui-ux-pro-max](../../skills/ui-ux-pro-max/SKILL.md), [api-documentation-generator](../../skills/api-documentation-generator/SKILL.md)
   - [x] Halaman `admin://view/database-manager`: metrik tabel dan pembersihan cache tersedia.
-  - [ ] Re-index dan vacuum belum mengeksekusi operasi database; endpoint saat ini hanya mencatat hasil.
+  - [x] Statistik koneksi, estimasi baris/ukuran katalog PostgreSQL, targeted cache invalidation, re-index concurrent dan vacuum/analyze untuk `wallet_transactions`; hasil aksi tercatat.
+  - [x] Izin `database-manager.view` dan `database-manager.execute` ditegakkan terpisah di frontend dan API.
   - [x] Anotasi Swagger + dokumentasi manual di `docs/api/database-manager.md`.
-  - [ ] Backup & Snapshot belum siap: route `admin://view/database-backup` belum dipetakan di `ViewMap`; aksi `backup_snapshot` hanya menghasilkan ID sintetis dan log, tanpa berkas backup, cloud retention, atau restore.
+  - [x] Backup & Restore: metadata/index, encrypted PostgreSQL dump, private storage, checksum/archive verification, secure download/delete, pre-restore snapshot, single-transaction restore, and audit trail.
+  - [x] Users/Branches CSV export, strict preview/apply, entity permissions, allowlisted editable columns, and import/export audit counts.
+  - [x] Admin view, menu label, permission gates, typed API client, confirmation flows, API/user/developer guides, and OpenAPI annotations.
+  - [ ] Verify a full backup/restore against isolated PostgreSQL plus private R2, exercise encryption-key recovery, and review the operational restore runbook before calling the module release-ready.
 
 - [x] **Task 10.2: Dokumentasi Modul Database**
   > **Skills yang Diperlukan**: [api-documentation-generator](../../skills/api-documentation-generator/SKILL.md)
@@ -344,8 +348,8 @@ Sesuai aturan [standard-code.md](../../.agent/rules/standard-code.md), pengerjaa
 | **Finance** | Orders (`finance-orders`), Invoices (`finance-invoices`), Transactions & Holds (`finance-transactions`), Reports (`finance-reports`) | 🟢 Ready | Fase 3 | P1 (Tinggi) | `backend-patterns`, `minimalist-ui` |
 | **Store** | E-Catalog (`store-catalog`) & Shipment Logistics (`store-shipments`) | 🟢 Ready | Fase 3 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
 | **Store** | Gamification Point (Flash Sale ditunda) | 🟡 Partial | Fase 3 | P2 (Menengah) | `backend-patterns`, `minimalist-ui` |
-| **Database** | Data Manager (re-index/vacuum belum berfungsi) | 🟡 Partial | Fase 3 | P3 (Normal) | `postgresql-optimization`, `ui-ux-pro-max` |
-| **Database** | Backup & Snapshot | 🔴 Planned | Fase 3 | P3 (Normal) | `postgresql-optimization`, `api-documentation-generator` |
+| **Database** | Data Manager (PostgreSQL maintenance & audit) | 🟢 Ready | Fase 3 | P3 (Normal) | `postgresql-optimization`, `ui-ux-pro-max` |
+| **Database** | Backup & Restore | 🟡 Partial | Fase 3 | P3 (Normal) | `postgresql-optimization`, `api-documentation-generator` |
 
 ---
 
@@ -353,9 +357,9 @@ Sesuai aturan [standard-code.md](../../.agent/rules/standard-code.md), pengerjaa
 
 `AdminLayout` masih merender placeholder untuk menu yang belum mempunyai entry `ViewMap` dan implementasi backend yang sesuai:
 
-- Landing Layout, Forum Link, Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, Documentation Hub, dan Backup & Snapshot.
+- Landing Layout, Forum Link, Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, dan Documentation Hub.
 - Flash Sale tetap ditunda sesuai batasan PRD; Gamification Point berstatus Partial, bukan selesai penuh.
-- Data Manager tersedia sebagian: clear cache berjalan, tetapi re-index/vacuum belum mengeksekusi operasi; aksi snapshot juga belum menghasilkan artefak backup.
+- Data Manager telah menjalankan aksi PostgreSQL allowlisted, cache dibersihkan secara targeted, dan hasil diaudit; Backup & Restore tersedia sebagai modul terpisah dan masih menunggu validasi environment nyata.
 
 ### Fase 4: Participant Rules — Manual Roster per Batch
 

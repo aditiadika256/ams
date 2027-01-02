@@ -1,27 +1,23 @@
-# Panduan Pengguna: Pemeliharaan Database (Database Manager)
+# Panduan Pengguna: Data Manager
 # Arkanin Management System (AMS)
 
-Modul **Database Manager** dirancang khusus untuk Super Administrator dan Tim DevOps guna memantau kesehatan tabel basis data, membersihkan cache sistem, dan memicu snapshot darurat dari antarmuka web.
+Menu **Database > Data Manager** menampilkan status koneksi, statistik tabel, dan riwayat pemeliharaan. Akses baca memerlukan `database-manager.view`; menjalankan aksi memerlukan `database-manager.execute`. `manage_global_settings` tetap dapat mengakses seluruh fungsi.
 
----
+## Status dan statistik
 
-## 1. Memeriksa Kesehatan Tabel
+- Status koneksi dan latensi ditampilkan dari pemeriksaan koneksi database.
+- Pada PostgreSQL, daftar tabel di schema aktif beserta estimasi jumlah baris, ukuran tabel dan indeks, jumlah perubahan sejak analisis, serta waktu analisis terakhir diambil dari katalog PostgreSQL. Jumlah baris adalah estimasi, bukan hitungan transaksi langsung.
+- Driver selain PostgreSQL hanya menampilkan tabel inti yang tersedia; aksi PostgreSQL dinonaktifkan.
+- Riwayat mencatat aksi, waktu, durasi, hasil, dan operator.
 
-Menu: **Database** $\rightarrow$ **Data Manager** (`admin://view/database-manager`)
+## Aksi pemeliharaan
 
-- Menampilkan daftar tabel utama sistem (Users, Programs, Questions, Exam Responses, Wallets).
-- Menampilkan jumlah record aktif terkini.
-- Memantau latensi koneksi ke server PostgreSQL Aiven Cloud.
+Setiap aksi meminta konfirmasi dan menulis hasilnya ke riwayat.
 
----
+1. **Bersihkan cache aplikasi** menginvalidasi cache menu, katalog program, daftar mentor, dan tema. OTP, token proctoring, cache sesi, dan cache lain tidak dihapus.
+2. **Re-index wallet transactions** menjalankan `REINDEX TABLE CONCURRENTLY` pada tabel `wallet_transactions` di PostgreSQL.
+3. **Vacuum & analyze wallet transactions** menjalankan `VACUUM (ANALYZE)` pada tabel yang sama.
 
-## 2. Menjalankan Aksi Pemeliharaan Rutin
+Re-index dan vacuum/analyze dapat memakai sumber daya database selama berjalan. Aksi bersamaan ditolak; pemeliharaan PostgreSQL juga memakai lock database yang bertahan sampai operasi selesai. Jika aksi gagal atau driver tidak mendukungnya, halaman menampilkan kegagalan dan riwayat menyimpan statusnya.
 
-1. **Bersihkan Cache Kadaluwarsa (*Clear Cache*)**:
-   - Membuang sisa cache token, kuota, atau query Redis yang sudah usang agar performa kueri kembali segar.
-2. **Re-indeks Riwayat Transaksi (*Reindex Transactions*)**:
-   - Menata ulang indeks B-Tree pada tabel transaksi buku besar keuangan untuk mempercepat pencarian filter tanggal.
-3. **Optimasi Analisis Kueri (*Vacuum Analyze*)**:
-   - Memperbarui statistik perencana kueri PostgreSQL agar eksekusi JOIN tetap optimal.
-4. **Buat Snapshot Cadangan (*Backup Snapshot*)**:
-   - Merekam titik penanda cadangan data sebelum perubahan besar sistem dilakukan.
+Backup, snapshot, dan pemulihan database bukan bagian dari Data Manager; gunakan menu [Backup & Restore](./database-backup-restore.md).

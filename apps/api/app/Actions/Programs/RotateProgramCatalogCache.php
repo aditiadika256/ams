@@ -7,8 +7,8 @@ use Illuminate\Support\Str;
 
 class RotateProgramCatalogCache
 {
-    public function handle(): void
+    public function handle(): bool
     {
-        Cache::forever('programs:cache_version', (string) Str::uuid());
+        return Cache::forever('programs:cache_version', (string) Str::uuid());
     }
 }

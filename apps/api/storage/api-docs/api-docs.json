@@ -7110,6 +7110,9 @@
                 "responses": {
                     "200": {
                         "description": "Transaction updated"
+                    },
+                    "409": {
+                        "description": "Order-linked transactions must use the approval workflow"
                     }
                 },
                 "security": [
@@ -7137,6 +7140,9 @@
                 "responses": {
                     "200": {
                         "description": "Transaction deleted"
+                    },
+                    "409": {
+                        "description": "Order-linked transactions cannot be deleted"
                     }
                 },
                 "security": [
@@ -7185,6 +7191,9 @@
                 "responses": {
                     "200": {
                         "description": "Transaction approved and access granted"
+                    },
+                    "409": {
+                        "description": "Order is in a refund state"
                     }
                 },
                 "security": [
@@ -7214,6 +7223,9 @@
                 "responses": {
                     "200": {
                         "description": "Transaction rejected and refunded if applicable"
+                    },
+                    "409": {
+                        "description": "Order is already paid or in a refund state"
                     }
                 },
                 "security": [
@@ -7781,6 +7793,10 @@
                                 "properties": {
                                     "user_id": {
                                         "type": "integer"
+                                    },
+                                    "branch_id": {
+                                        "type": "integer",
+                                        "nullable": true
                                     },
                                     "specialization": {
                                         "type": "string"
@@ -8735,7 +8751,7 @@
                     {
                         "name": "status",
                         "in": "query",
-                        "description": "Filter status (pending|paid|expired|failed)",
+                        "description": "Filter status (pending|paid|refund_requested|refunded|expired|failed)",
                         "required": false,
                         "schema": {
                             "type": "string"
@@ -8786,7 +8802,8 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "programs"
+                                    "programs",
+                                    "payment_provider"
                                 ],
                                 "properties": {
                                     "programs": {
@@ -8807,11 +8824,25 @@
                                     },
                                     "payment_provider": {
                                         "type": "string",
+                                        "enum": [
+                                            "manual_transfer",
+                                            "cash_at_counter",
+                                            "duitku",
+                                            "midtrans"
+                                        ],
                                         "example": "midtrans"
                                     },
-                                    "payment_reference": {
+                                    "payment_channel": {
                                         "type": "string",
-                                        "example": "INV-2025-0001"
+                                        "example": "VC"
+                                    },
+                                    "payment_account_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "notes": {
+                                        "type": "string",
+                                        "maxLength": 1000
                                     },
                                     "meta": {
                                         "type": "object"
@@ -8828,6 +8859,9 @@
                     },
                     "422": {
                         "description": "Validation or program error"
+                    },
+                    "502": {
+                        "description": "Payment provider could not create transaction"
                     },
                     "401": {
                         "description": "Unauthenticated"
@@ -8895,6 +8929,8 @@
                             "enum": [
                                 "pending",
                                 "paid",
+                                "refund_requested",
+                                "refunded",
                                 "failed",
                                 "expired"
                             ]
@@ -8963,6 +8999,9 @@
                     },
                     "422": {
                         "description": "Order already paid or invalid state"
+                    },
+                    "409": {
+                        "description": "Order state changed before confirmation"
                     }
                 },
                 "security": [
@@ -9017,7 +9056,10 @@
                         "description": "Order status updated"
                     },
                     "422": {
-                        "description": "Paid orders cannot be reverted"
+                        "description": "Paid or refund requests cannot be reverted"
+                    },
+                    "409": {
+                        "description": "Order state changed before update"
                     }
                 },
                 "security": [
@@ -9712,6 +9754,386 @@
                 ]
             }
         },
+        "/api/v1/admin/database/backups": {
+            "get": {
+                "tags": [
+                    "System - Database Backup"
+                ],
+                "summary": "List backup index and recent backup history",
+                "operationId": "76047906c642b845e5063abada243eb4",
+                "responses": {
+                    "200": {
+                        "description": "Backup index retrieved"
+                    },
+                    "403": {
+                        "description": "Backup view permission required"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "System - Database Backup"
+                ],
+                "summary": "Create and verify an encrypted PostgreSQL database backup",
+                "operationId": "532be52bb96d7b30089323f61f3ab81e",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "confirmation"
+                                ],
+                                "properties": {
+                                    "confirmation": {
+                                        "type": "string",
+                                        "example": "CREATE BACKUP"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Backup created and verified"
+                    },
+                    "409": {
+                        "description": "Another backup operation is running"
+                    },
+                    "422": {
+                        "description": "Configured database is unsupported"
+                    },
+                    "503": {
+                        "description": "Backup encryption is not configured"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/database/backups/{backup}/download": {
+            "get": {
+                "tags": [
+                    "System - Database Backup"
+                ],
+                "summary": "Download a private backup after checksum verification",
+                "operationId": "be6fba94ee77cd0b94a1cb8791d4f266",
+                "parameters": [
+                    {
+                        "name": "backup",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Verified encrypted backup stream"
+                    },
+                    "403": {
+                        "description": "Backup download permission required"
+                    },
+                    "422": {
+                        "description": "Backup integrity verification failed"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/database/backups/{backup}/restore": {
+            "post": {
+                "tags": [
+                    "System - Database Backup"
+                ],
+                "summary": "Restore a verified backup after creating a pre-restore snapshot",
+                "operationId": "3dc80879628e8f97701428c1c1d6c7f7",
+                "parameters": [
+                    {
+                        "name": "backup",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "confirmation"
+                                ],
+                                "properties": {
+                                    "confirmation": {
+                                        "type": "string",
+                                        "example": "RESTORE 42"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Database restored; recovery snapshot retained"
+                    },
+                    "403": {
+                        "description": "Restore permission required"
+                    },
+                    "409": {
+                        "description": "Another backup operation is running"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/database/backups/{backup}": {
+            "delete": {
+                "tags": [
+                    "System - Database Backup"
+                ],
+                "summary": "Delete a private archive while retaining its index and history",
+                "operationId": "5ec2b47c2b89ab7c2522ac5c33f407ce",
+                "parameters": [
+                    {
+                        "name": "backup",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "confirmation"
+                                ],
+                                "properties": {
+                                    "confirmation": {
+                                        "type": "string",
+                                        "example": "DELETE 42"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Private archive deleted; history retained"
+                    },
+                    "403": {
+                        "description": "Delete permission required"
+                    },
+                    "409": {
+                        "description": "Another backup operation is running"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/database/spreadsheets/{entity}/export": {
+            "get": {
+                "tags": [
+                    "System - Database Backup"
+                ],
+                "summary": "Export allowlisted Users or Branches data as CSV",
+                "operationId": "1a215dd1ed58229452a5cb666b5fbb03",
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "users",
+                                "branches"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Excel-compatible CSV download"
+                    },
+                    "403": {
+                        "description": "Entity management permission required"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/database/spreadsheets/{entity}/preview": {
+            "post": {
+                "tags": [
+                    "System - Database Backup"
+                ],
+                "summary": "Validate a CSV and return a change preview without applying rows",
+                "operationId": "75e01c0f6306589bfe2b41f0d6508f8c",
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "users",
+                                "branches"
+                            ]
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "file"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "CSV preview, validation errors, checksum, and preview token"
+                    },
+                    "403": {
+                        "description": "Entity management permission required"
+                    },
+                    "422": {
+                        "description": "Invalid CSV or unsupported columns"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/admin/database/spreadsheets/{entity}/apply": {
+            "post": {
+                "tags": [
+                    "System - Database Backup"
+                ],
+                "summary": "Apply an unchanged, error-free CSV preview after confirmation",
+                "operationId": "a3014ac0c0d5009b1ce8cdb1c915e89d",
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "users",
+                                "branches"
+                            ]
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "required": [
+                                    "file",
+                                    "file_sha256",
+                                    "preview_token",
+                                    "confirmation"
+                                ],
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary"
+                                    },
+                                    "file_sha256": {
+                                        "type": "string",
+                                        "example": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+                                    },
+                                    "preview_token": {
+                                        "type": "string",
+                                        "example": "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+                                    },
+                                    "confirmation": {
+                                        "type": "string",
+                                        "example": "APPLY IMPORT"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Import applied to existing rows"
+                    },
+                    "403": {
+                        "description": "Entity management permission required"
+                    },
+                    "409": {
+                        "description": "File or source data changed after preview"
+                    },
+                    "422": {
+                        "description": "Preview has validation errors"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/admin/database/metrics": {
             "get": {
                 "tags": [
@@ -9736,7 +10158,7 @@
                 "tags": [
                     "System - Database Manager"
                 ],
-                "summary": "Execute a maintenance routine (clear_cache, reindex, vacuum, backup_snapshot)",
+                "summary": "Run an allowlisted database maintenance action",
                 "operationId": "689bab7485e3a81152835dca80dcebd9",
                 "requestBody": {
                     "required": true,
@@ -9752,8 +10174,7 @@
                                         "enum": [
                                             "clear_cache",
                                             "reindex_transactions",
-                                            "vacuum_analyze",
-                                            "backup_snapshot"
+                                            "vacuum_analyze"
                                         ]
                                     }
                                 },
@@ -9764,7 +10185,16 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Maintenance routine completed successfully"
+                        "description": "Maintenance action completed"
+                    },
+                    "409": {
+                        "description": "Another maintenance action is running"
+                    },
+                    "422": {
+                        "description": "Action is unsupported for the configured database"
+                    },
+                    "500": {
+                        "description": "Maintenance action failed"
                     }
                 },
                 "security": [
@@ -10133,8 +10563,12 @@
             "description": "Color palette management and theme settings"
         },
         {
+            "name": "System - Database Backup",
+            "description": "Private database backup archives, restore points, and editable spreadsheet transfers"
+        },
+        {
             "name": "System - Database Manager",
-            "description": "Endpoints for database health checks, maintenance actions, cache purges, and snapshot logs"
+            "description": "Database metrics, allowlisted maintenance actions, and maintenance logs"
         },
         {
             "name": "Menus",

@@ -262,9 +262,22 @@ Route::prefix('v1')->group(function () {
         Route::patch('payment-accounts/{paymentAccount}', [\App\Domain\Sales\PaymentAccountController::class, 'update'])
             ->middleware('permission:payment-accounts.manage');
         Route::get('database/metrics', [\App\Domain\System\DatabaseManagerController::class, 'metrics'])
-            ->middleware('permission:manage_global_settings');
+            ->middleware('permission:database-manager.view|database-manager.execute|manage_global_settings');
         Route::post('database/execute', [\App\Domain\System\DatabaseManagerController::class, 'executeAction'])
-            ->middleware('permission:manage_global_settings');
+            ->middleware('permission:database-manager.execute|manage_global_settings');
+        Route::get('database/backups', [\App\Domain\System\DatabaseBackupController::class, 'index'])
+            ->middleware('permission:database-backup.view|manage_global_settings');
+        Route::post('database/backups', [\App\Domain\System\DatabaseBackupController::class, 'create'])
+            ->middleware('permission:database-backup.create|manage_global_settings');
+        Route::get('database/backups/{backup}/download', [\App\Domain\System\DatabaseBackupController::class, 'download'])
+            ->middleware('permission:database-backup.download|manage_global_settings');
+        Route::post('database/backups/{backup}/restore', [\App\Domain\System\DatabaseBackupController::class, 'restore'])
+            ->middleware('permission:database-backup.restore|manage_global_settings');
+        Route::delete('database/backups/{backup}', [\App\Domain\System\DatabaseBackupController::class, 'destroy'])
+            ->middleware('permission:database-backup.delete|manage_global_settings');
+        Route::get('database/spreadsheets/{entity}/export', [\App\Domain\System\DatabaseBackupController::class, 'exportSpreadsheet']);
+        Route::post('database/spreadsheets/{entity}/preview', [\App\Domain\System\DatabaseBackupController::class, 'previewSpreadsheet']);
+        Route::post('database/spreadsheets/{entity}/apply', [\App\Domain\System\DatabaseBackupController::class, 'applySpreadsheet']);
         Route::get('mentor-options', [\App\Domain\Admin\SessionMentorAssignmentController::class, 'options']);
         Route::get('booking-requests', [\App\Domain\Workspace\WorkspaceScheduleBookingController::class, 'adminRequests'])
             ->middleware('permission:mentor-assignment.manage');

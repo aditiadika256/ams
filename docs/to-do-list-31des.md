@@ -24,7 +24,7 @@ Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
 | `PRD-ams-admin-menus.md` (26 Oktober) | Target arsitektur CBT 4-layer, 13 kategori menu Admin, kebutuhan cicilan, jadwal fisik, keuangan, dan roadmap fase 2027. | Roadmap PRD menjadi urutan target, bukan bukti implementasi atau tanggal rilis; checklist aktif di bawah menentukan status berdasarkan verifikasi aktual. |
 | Backlog perbaikan sebelumnya | Prioritas P0 keamanan/data, P1 integritas alur, lalu P2 fitur dan maintainability. | Klaim teknis yang sudah berubah tidak diulang sebagai fakta terkini; itemnya ditandai sesuai bukti terbaru. |
 | Rencana migrasi 29 Desember dan inventory | Migration lokal, test PostgreSQL, suite backend, booking, admin payload, browser smoke. | Memisahkan pekerjaan yang sudah diverifikasi lokal dari yang masih terbuka atau hanya menunggu deployment. |
-| TODO menu admin | Menu `Ready`, `Partial`, dan `Planned`, termasuk participant rules dan database manager. | Menu `Ready` tetap perlu dinilai berdasarkan route/permission dan kontrak aktif; fitur backup/restore nyata tetap ditunda. |
+| TODO menu admin | Menu `Ready`, `Partial`, dan `Planned`, termasuk participant rules, Data Manager, dan Backup & Restore. | Menu `Ready` tetap perlu dinilai berdasarkan route/permission dan kontrak aktif; Backup & Restore sudah diimplementasikan lokal tetapi verifikasi operasional tetap terbuka. |
 
 ## Integrasi roadmap PRD AMS Admin Menus
 
@@ -276,13 +276,15 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 - [ ] Pertahankan Participant Rules sebagai implemented lokal; migration deployment dan verifikasi operasional tetap gate rilis.
 - [ ] Pertahankan fitur monorepo-only yang masih digunakan; jangan menimpa dengan export UI/mock.
 
-#### 13. Database Manager dan backup/restore
+#### 13. Database Manager dan Backup & Restore
 
-- [ ] Verifikasi dengan route/test bahwa Database Manager dilindungi permission dan aksi stub tidak lagi memberi pesan sukses palsu; catatan backlog 29 Desember menyebut rute dipindahkan/dibatasi, tetapi perlu dibuktikan ulang.
-- [ ] Jangan menyatakan backup/restore siap sebelum ada storage, enkripsi, retensi, approval, audit, checksum, dan test restore di environment terisolasi.
-- [ ] Tentukan tooling dan prosedur recovery serta larangan restore ke production tanpa approval.
+- [x] Database Manager memiliki route/permission terpisah untuk view dan execute; aksi allowlisted serta kegagalannya dicatat. Test SQLite lokal tersedia, validasi PostgreSQL tetap mengikuti gate environment.
+- [x] Backup & Restore memiliki metadata/index, dump PostgreSQL terenkripsi untuk disk privat R2, checksum dan arsip diverifikasi sebelum unduhan/restore, snapshot pra-restore, restore satu transaksi, penghapusan manual, dan audit.
+- [x] Transfer CSV Users/Branches membatasi permission dan kolom, melakukan preview sebelum apply, menolak identitas/isi yang berubah, dan tidak mengubah password/PIN/role/token user.
+- [x] Halaman admin, menu, client API typed, konfirmasi aksi, dan panduan API/user/developer telah ditambahkan.
+- [ ] Validasi backup/restore langsung pada PostgreSQL terisolasi dengan R2 privat, pemulihan kunci enkripsi, dan runbook sebelum dinyatakan siap rilis. Tidak dilakukan ke production/deployment dalam task ini.
 
-**Progress P2 Database Manager:** route dilindungi `manage_global_settings`; UI/API kini hanya mengiklankan `clear_cache`, kegagalan aksi tidak lagi dikirim sebagai HTTP 200, dan label engine mengikuti driver konfigurasi tanpa membuka koneksi. Test belum dijalankan.
+**Progress Database Manager dan Backup & Restore:** Data Manager dan Backup & Restore kini mempunyai halaman/route dengan izin terpisah. Backup hanya menandai arsip verified setelah read-back checksum dan validasi PostgreSQL archive; restore menyimpan pre-restore backup dan berjalan single-transaction. Uji fitur menggunakan SQLite dan runner/mock; belum ada test terhadap PostgreSQL/R2 nyata atau deployment.
 
 #### 14. CI, pemeliharaan, dokumentasi, dan metrik
 

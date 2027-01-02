@@ -65,6 +65,7 @@ const ComponentSchedulesView = lazyView(() => import('../views/ComponentSchedule
 const ComponentLinksView = lazyView(() => import('../views/ComponentLinks/view'));
 const MonitorScheduleEvaluationsView = lazyView(() => import('../views/MonitorScheduleEvaluations/view'));
 const DatabaseManagerView = lazyView(() => import('../views/DatabaseManager/view'));
+const DatabaseBackupView = lazyView(() => import('../views/DatabaseBackup/view'));
 const FinanceHoldsView = lazyView(() => import('../views/FinanceHolds/view'));
 const CheckoutPaymentsView = lazyView(() => import('../views/CheckoutPayments/view'));
 const FinanceTransactions = lazyView(() => import('../views/finance/FinanceTransactions'));
@@ -116,6 +117,7 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'component-forums': ComponentForumsView,
   'component-participants': ComponentParticipantsView,
   'database-manager': DatabaseManagerView,
+  'database-backup': DatabaseBackupView,
   'finance-orders': FinanceOrdersView,
   'finance-invoices': FinanceInvoices,
   'finance-transactions': FinanceTransactions,
@@ -164,7 +166,7 @@ const ViewPermissions: Record<string, string[]> = {
   'schedule-physical-room': ['manage_global_settings', 'manage_learning_content'],
   'component-schedules': ['component-schedule.manage', 'component-definition.view', 'manage_learning_content', 'manage_global_settings'],
   'component-links': ['component-link.manage', 'component-definition.view', 'manage_learning_content', 'manage_global_settings'],
-  'database-manager': ['manage_global_settings'],
+  'database-manager': ['database-manager.view', 'manage_global_settings'],
   'finance-orders': ['finance-order.view', 'finance-order.manage', 'view_finance_analytics'],
   'finance-invoices': ['finance-invoice.view', 'finance-invoice.manage', 'view_finance_analytics'],
   'finance-transactions': ['finance-transaction.view', 'finance-transaction.approve', 'view_finance_analytics'],
@@ -185,7 +187,7 @@ const ViewPermissions: Record<string, string[]> = {
   'store-points': ['store-points.view', 'store-points.manage', 'manage_global_settings'],
   'documentation': ['manage_global_settings'],
   'telescope-monitoring': ['manage_global_settings'],
-  'database-backup': ['manage_global_settings'],
+  'database-backup': ['database-backup.view', 'manage_global_settings'],
   'settings': ['manage_global_settings'],
 };
 
