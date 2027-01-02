@@ -231,6 +231,30 @@ it('rejects expired attempts when loading questions, saving answers, or submitti
     $this->postJson("/api/v1/exams/{$attempt->id}/submit")->assertStatus(410);
 });
 
+it('validates proctor event payloads and rejects heartbeat or event after expiry', function (): void {
+    [$user, $attempt] = createCbtOfflineFixture();
+    Sanctum::actingAs($user);
+
+    $this->postJson("/api/v1/exams/{$attempt->id}/log", [
+        'type' => str_repeat('x', 101),
+        'meta' => ['timestamp' => now()->toIso8601String()],
+    ])->assertUnprocessable();
+
+    $this->postJson("/api/v1/exams/{$attempt->id}/log", [
+        'type' => 'visibility_hidden',
+        'meta' => 'not-an-object',
+    ])->assertUnprocessable();
+
+    $attempt->update(['started_at' => now()->subMinutes(61)]);
+
+    $this->postJson("/api/v1/exams/{$attempt->id}/log", [
+        'type' => 'visibility_hidden',
+        'meta' => ['timestamp' => now()->toIso8601String()],
+    ])->assertStatus(410);
+    $this->postJson("/api/v1/exams/{$attempt->id}/heartbeat")
+        ->assertStatus(410);
+});
+
 it('denies another user from reading, syncing, or submitting an attempt', function (): void {
     [, $attempt, $question, $answer] = createCbtOfflineFixture();
     Sanctum::actingAs(User::factory()->create());

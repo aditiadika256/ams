@@ -40,9 +40,14 @@ class ProctorController extends Controller
     )]
     public function logEvent(Request $request, $attemptId)
     {
+        $validated = $request->validate([
+            'type' => ['required', 'string', 'max:100'],
+            'meta' => ['sometimes', 'nullable', 'array'],
+        ]);
+
         $user = $request->user();
 
-        $attempt = ExamAttempt::with('session.programAccess')
+        $attempt = ExamAttempt::with(['session.programAccess', 'session.package'])
             ->where('id', $attemptId)
             ->first();
 
@@ -64,10 +69,14 @@ class ProctorController extends Controller
             return $this->errorResponse('Exam already submitted', 400);
         }
 
+        if ($this->isAttemptExpired($attempt)) {
+            return $this->errorResponse('Exam attempt has expired', 410);
+        }
+
         $event = ProctorEvent::create([
             'attempt_id' => $attempt->id,
-            'type' => $request->type,
-            'meta' => $request->meta,
+            'type' => $validated['type'],
+            'meta' => $validated['meta'] ?? null,
         ]);
 
         return $this->successResponse($event, 'Event logged successfully');
@@ -88,7 +97,7 @@ class ProctorController extends Controller
     {
         $user = $request->user();
 
-        $attempt = ExamAttempt::with('session.programAccess')
+        $attempt = ExamAttempt::with(['session.programAccess', 'session.package'])
             ->where('id', $attemptId)
             ->first();
 
@@ -110,10 +119,23 @@ class ProctorController extends Controller
             return $this->errorResponse('Exam already submitted', 400);
         }
 
+        if ($this->isAttemptExpired($attempt)) {
+            return $this->errorResponse('Exam attempt has expired', 410);
+        }
+
         // Update timestamps to show activity
         $attempt->touch();
         $attempt->session->touch();
 
         return $this->successResponse(['status' => 'alive'], 'Heartbeat received');
+    }
+
+    private function isAttemptExpired(ExamAttempt $attempt): bool
+    {
+        $duration = (int) ($attempt->session->package->duration_minutes ?? 60);
+
+        return $attempt->started_at
+            ? $attempt->started_at->copy()->addMinutes($duration)->isPast()
+            : false;
     }
 }

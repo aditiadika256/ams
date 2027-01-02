@@ -169,9 +169,10 @@ Dokumen: [roni-mentor.md](./plan/roni-mentor.md)
 ## 7. CBT dan ketahanan
 
 - [ ] Selesaikan 4-layer CBT: Context/Question -> Blueprint -> Enrollment -> Attempt -> Proctor -> Submit -> IRT -> Publish -> Certificate.
-- [ ] Uji section timer, scoring, IRT, drop question, publish, dan preservation attempt historis.
+- [x] Uji section timer, scoring, IRT, drop question, dan preservation attempt historis.
+- [ ] Uji publish end-to-end.
 - [ ] Uji browser restart, stale cache, tab duplikat, partial sync, reconnect P95/P99, dan offline queue.
-- [ ] Backend tetap menjadi source of truth; jangan andalkan timestamp/HMAC browser.
+- [x] Backend tetap menjadi source of truth; jangan andalkan timestamp/HMAC browser.
 
 ## 8. Browser dan responsive smoke
 
@@ -198,6 +199,7 @@ Dokumen: [roni-mentor.md](./plan/roni-mentor.md)
 | P0 User/Mentor/Branch | 41 test / 205 assertion lulus untuk authorization, branch, user, dan mentor |
 | P1 Schedule/Room/Booking | 25 test / 218 assertion lulus pada suite Schedule, booking, dan route authorization |
 | P1 Certificate Eligibility | 14 test / 122 assertion lulus pada suite certificate, installment, participant, dan progress |
+| P1 CBT/Assessment/Answer-Key | 39 test / 300 assertion lulus pada suite offline, answer-key, authorization, branch, dan blueprint |
 | User/Mentor/Role | Target suite lulus; bukti route dan role assignment tersedia |
 | Material/Forum | Learning menu dan forum test lulus |
 | Assessment | 29 test / 244 assertion lulus untuk authorization, branch, blueprint, dan bank |
