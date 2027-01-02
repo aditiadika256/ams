@@ -72,6 +72,7 @@ const FinanceInvoices = lazyView(() => import('../views/finance/FinanceInvoices'
 const FinanceReports = lazyView(() => import('../views/finance/FinanceReports'));
 const FinanceOrdersView = lazyView(() => import('../views/FinanceOrders/view'));
 const StoreCatalogView = lazyView(() => import('../views/StoreCatalog/view'));
+const StorePointsView = lazyView(() => import('../views/StorePoints/view'));
 const StoreShipmentsView = lazyView(() => import('../views/StoreShipments/view'));
 const MediaLibraryView = lazyView(() => import('../views/MediaLibrary/view'));
 const ContentPagesView = lazyView(() => import('../views/ContentPages/view'));
@@ -122,6 +123,7 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'finance-holds': FinanceHoldsView,
   'checkout-payments': CheckoutPaymentsView,
   'store-catalog': StoreCatalogView,
+  'store-points': StorePointsView,
   'store-shipments': StoreShipmentsView,
   'roles': RolesPermissionsView,
   'cms-pages': ContentPagesView,

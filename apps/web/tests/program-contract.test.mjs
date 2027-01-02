@@ -32,6 +32,13 @@ test('full frontend reference routes and source-only admin views exist in target
   await Promise.all(targetFiles.map((file) => assert.doesNotReject(readFile(file, 'utf8'))));
 });
 
+test('Store Points menu resolves to its existing admin view', async () => {
+  const layout = await readFile('src/components/admin/layout/AdminLayout.tsx', 'utf8');
+
+  assert.match(layout, /const StorePointsView = lazyView\(\(\) => import\('\.\.\/views\/StorePoints\/view'\)\);/);
+  assert.match(layout, /'store-points': StorePointsView,/);
+});
+
 test('checkout preserves the selected program batch through order creation', async () => {
   const [redirect, checkout] = await Promise.all([
     readFile('src/app/checkout/page.tsx', 'utf8'),
