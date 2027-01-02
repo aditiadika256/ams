@@ -6,8 +6,12 @@ use App\Models\Branch;
 use App\Models\ExamAttempt;
 use App\Models\ExamPackage;
 use App\Models\ExamSession;
+use App\Models\CertificateTemplate;
 use App\Models\Program;
 use App\Models\ProgramAccess;
+use App\Models\ProgramBatch;
+use App\Models\ProgramCertificate;
+use App\Models\ProgramSession;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,6 +44,60 @@ beforeEach(function () {
         'currency' => 'IDR',
         'status' => 'PUBLISHED',
     ]);
+});
+
+it('blocks certificate approval restore manual issue and public verification until CBT attendance and payment pass', function () {
+    $template = CertificateTemplate::create([
+        'name' => 'Template Gate',
+        'serial_prefix' => 'GATE',
+        'signer_name' => 'Direktur',
+        'signer_title' => 'Direktur Akademik',
+        'program_id' => $this->program->id,
+        'min_cbt_score' => 60,
+        'min_attendance_percentage' => 80,
+        'requires_manual_approval' => true,
+        'is_active' => true,
+        'row_status' => 1,
+    ]);
+    $batch = ProgramBatch::factory()->for($this->program)->create();
+    $access = ProgramAccess::create([
+        'user_id' => $this->student->id,
+        'program_id' => $this->program->id,
+        'program_batch_id' => $batch->id,
+        'source_type' => AccessSource::AdminGrant,
+        'grant_key' => 'test-certificate-gate-' . uniqid(),
+        'status' => AccessStatus::Active,
+    ]);
+    ProgramSession::factory()->create([
+        'program_batch_id' => $batch->id,
+    ]);
+
+    Sanctum::actingAs($this->admin);
+
+    $this->postJson('/api/v1/admin/certificates/issue-manual', [
+        'program_access_id' => $access->id,
+        'certificate_template_id' => $template->id,
+    ])->assertUnprocessable();
+
+    $certificate = ProgramCertificate::create([
+        'program_access_id' => $access->id,
+        'certificate_template_id' => $template->id,
+        'certificate_number' => 'GATE-FAIL-1',
+        'approval_status' => 'approved',
+        'snapshot' => [],
+        'issued_at' => now(),
+        'approved_at' => now(),
+    ]);
+
+    $this->postJson("/api/v1/admin/certificates/{$certificate->id}/approve")
+        ->assertUnprocessable();
+    $this->postJson("/api/v1/admin/certificates/{$certificate->id}/restore")
+        ->assertUnprocessable();
+
+    $this->getJson('/api/v1/certificates/verify/GATE-FAIL-1')
+        ->assertOk()
+        ->assertJsonPath('data.is_valid', false)
+        ->assertJsonPath('data.status', 'ELIGIBILITY_INCOMPLETE');
 });
 
 it('handles certificate template creation, manual approval queue, public verification, and revocation', function () {
@@ -80,6 +138,7 @@ it('handles certificate template creation, manual approval queue, public verific
         'user_id' => $this->student->id,
         'package_id' => $package->id,
         'status' => 'submitted',
+        'branch_id' => $this->pusat->id,
     ]);
     ExamAttempt::create([
         'session_id' => $examSession->id,
@@ -87,6 +146,7 @@ it('handles certificate template creation, manual approval queue, public verific
         'submitted_at' => now(),
         'score_total' => 85,
         'row_status' => 1,
+        'branch_id' => $this->pusat->id,
     ]);
 
     // Student claims -> enters pending queue

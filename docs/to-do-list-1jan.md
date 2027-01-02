@@ -102,7 +102,8 @@ Dokumen: [roni-mentor.md](./plan/roni-mentor.md)
 - [Participant Rules](./plan/roni-component-participant-rules.md)
 - [Schedule](./plan/roni-component-schedule.md)
 - [Link](./plan/roni-component-link.md)
-- [ ] Tutup certificate blocking, QR/PIN, reschedule, media, forum, participant, dan link.
+- [x] Tutup certificate blocking.
+- [ ] Tutup QR/PIN, reschedule, media, forum, participant, dan link.
 
 ### Workspace
 
@@ -110,7 +111,8 @@ Dokumen: [roni-mentor.md](./plan/roni-mentor.md)
 - [Tag](./plan/roni-workspace-tags.md)
 - [Program](./plan/roni-workspace-program.md)
 - [Enrollment](./plan/roni-workspace-enrollment.md)
-- [ ] Tutup lifecycle Program/Batch/Session/Access dan certificate eligibility.
+- [ ] Tutup lifecycle Program/Batch/Session/Access.
+- [x] Tutup certificate eligibility untuk payment, CBT, attendance, dan approval.
 - [ ] Uji grant/activate/suspend/restore/revoke/extend serta installment.
 
 ### Monitor
@@ -195,6 +197,7 @@ Dokumen: [roni-mentor.md](./plan/roni-mentor.md)
 | --- | --- |
 | P0 User/Mentor/Branch | 41 test / 205 assertion lulus untuk authorization, branch, user, dan mentor |
 | P1 Schedule/Room/Booking | 25 test / 218 assertion lulus pada suite Schedule, booking, dan route authorization |
+| P1 Certificate Eligibility | 14 test / 122 assertion lulus pada suite certificate, installment, participant, dan progress |
 | User/Mentor/Role | Target suite lulus; bukti route dan role assignment tersedia |
 | Material/Forum | Learning menu dan forum test lulus |
 | Assessment | 29 test / 244 assertion lulus untuk authorization, branch, blueprint, dan bank |

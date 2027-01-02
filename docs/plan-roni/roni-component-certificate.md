@@ -31,6 +31,6 @@ Template delete adalah soft delete. Public verify mengecek revoked dan approval 
 
 ## Gap
 
-- Urutan installment, payment, attendance, assessment, dan passing grade belum menjadi satu gate yang konsisten.
+- Claim, manual issue, approval, restore, dan public verification kini memakai satu eligibility gate untuk payment, CBT, attendance, dan approval.
 - Browser preview/template belum diuji.
 - PDF generation dan deployment belum diverifikasi.

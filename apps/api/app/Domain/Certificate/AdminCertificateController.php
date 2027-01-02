@@ -16,6 +16,10 @@ use OpenApi\Attributes as OA;
 )]
 class AdminCertificateController extends Controller
 {
+    public function __construct(
+        private readonly CertificateEligibilityService $eligibility,
+    ) {}
+
     // =========================================================================
     // 1. MASTER CERTIFICATE TEMPLATES (Component Tool > Certificate)
     // =========================================================================
@@ -285,13 +289,6 @@ class AdminCertificateController extends Controller
         $access = ProgramAccess::with(['user', 'program', 'batch'])
             ->findOrFail($validated['program_access_id']);
 
-        if (! $access->installmentsFullyPaid()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Seluruh termin cicilan harus berstatus paid sebelum sertifikat diterbitkan.',
-            ], 422);
-        }
-
         $existing = ProgramCertificate::where('program_access_id', $access->id)->first();
         if ($existing) {
             return response()->json([
@@ -308,6 +305,15 @@ class AdminCertificateController extends Controller
                 ->orderByRaw('CASE WHEN program_id IS NOT NULL THEN 0 ELSE 1 END')
                 ->latest('id')
                 ->first();
+
+        $eligibility = $this->eligibility->evaluate($access, $template);
+        if (! $eligibility['is_eligible']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Certificate eligibility belum terpenuhi: pembayaran, CBT, dan kehadiran harus memenuhi ketentuan.',
+                'data' => $eligibility,
+            ], 422);
+        }
 
         $serial = CertificateTemplate::formatSerial($template);
 
@@ -349,12 +355,16 @@ class AdminCertificateController extends Controller
     )]
     public function approveCertificate(Request $request, int $id): JsonResponse
     {
-        $certificate = ProgramCertificate::with('programAccess.installmentTrackers')->findOrFail($id);
+        $certificate = ProgramCertificate::with(['programAccess.installmentTrackers', 'template'])->findOrFail($id);
+        $eligibility = $certificate->programAccess
+            ? $this->eligibility->evaluate($certificate->programAccess, $certificate->template)
+            : null;
 
-        if (! $certificate->programAccess?->installmentsFullyPaid()) {
+        if (! ($eligibility['is_eligible'] ?? false)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Seluruh termin cicilan harus berstatus paid sebelum sertifikat disetujui.',
+                'message' => 'Certificate eligibility belum terpenuhi sebelum sertifikat disetujui.',
+                'data' => $eligibility,
             ], 422);
         }
 
@@ -416,12 +426,16 @@ class AdminCertificateController extends Controller
     )]
     public function restoreCertificate(Request $request, int $id): JsonResponse
     {
-        $certificate = ProgramCertificate::with('programAccess.installmentTrackers')->findOrFail($id);
+        $certificate = ProgramCertificate::with(['programAccess.installmentTrackers', 'template'])->findOrFail($id);
+        $eligibility = $certificate->programAccess
+            ? $this->eligibility->evaluate($certificate->programAccess, $certificate->template)
+            : null;
 
-        if (! $certificate->programAccess?->installmentsFullyPaid()) {
+        if (! ($eligibility['is_eligible'] ?? false)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Seluruh termin cicilan harus berstatus paid sebelum sertifikat dipulihkan.',
+                'message' => 'Certificate eligibility belum terpenuhi sebelum sertifikat dipulihkan.',
+                'data' => $eligibility,
             ], 422);
         }
 

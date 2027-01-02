@@ -4,16 +4,17 @@ namespace App\Domain\Certificate;
 
 use App\Http\Controllers\Controller;
 use App\Models\CertificateTemplate;
-use App\Models\ExamAttempt;
 use App\Models\ProgramAccess;
 use App\Models\ProgramCertificate;
-use App\Models\ProgramSession;
-use App\Models\SessionAttendance;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class CertificateController extends Controller
 {
+    public function __construct(
+        private readonly CertificateEligibilityService $eligibility,
+    ) {}
+
     /**
      * GET /api/v1/certificates/verify/{certificateNumber}
      * Public verification endpoint for authenticating issued certificates.
@@ -37,13 +38,18 @@ class CertificateController extends Controller
         }
 
         $approvalStatus = $certificate->approval_status ?? 'approved';
-        $installmentsFullyPaid = $certificate->programAccess?->installmentsFullyPaid() ?? false;
-        $isValid = $certificate->revoked_at === null && $approvalStatus === 'approved' && $installmentsFullyPaid;
+        $eligibility = $certificate->programAccess
+            ? $this->eligibility->evaluate($certificate->programAccess, $certificate->template)
+            : null;
+        $isEligible = $eligibility['is_eligible'] ?? false;
+        $isValid = $certificate->revoked_at === null && $approvalStatus === 'approved' && $isEligible;
         $statusLabel = $certificate->revoked_at !== null
             ? 'REVOKED'
-            : (! $installmentsFullyPaid
+            : (! ($eligibility['installments_fully_paid'] ?? false)
                 ? 'PAYMENT_INCOMPLETE'
-                : ($approvalStatus === 'approved' ? 'VALID' : 'PENDING_APPROVAL'));
+                : (! $isEligible
+                    ? 'ELIGIBILITY_INCOMPLETE'
+                    : ($approvalStatus === 'approved' ? 'VALID' : 'PENDING_APPROVAL')));
         $snapshot = $certificate->snapshot ?? [];
 
         return response()->json([
@@ -90,33 +96,17 @@ class CertificateController extends Controller
             ->latest('id')
             ->first();
 
-        $minCbt = $template ? (float) $template->min_cbt_score : 60.0;
-        $minAttendance = $template ? (float) $template->min_attendance_percentage : 80.0;
-
-        // 1. Evaluate CBT Score Requirement
-        $latestAttempt = ExamAttempt::whereHas('session', fn ($q) => $q->where('program_access_id', $access->id))
-            ->orderByDesc('score_total')
-            ->first();
-
-        $cbtScore = $latestAttempt ? (float) $latestAttempt->score_total : 0.0;
-        $cbtPassed = $cbtScore >= $minCbt;
-
-        // 2. Evaluate Attendance Requirement
-        $totalSessions = 0;
-        $presentSessions = 0;
-
-        if ($access->program_batch_id) {
-            $totalSessions = ProgramSession::where('program_batch_id', $access->program_batch_id)->count();
-            $presentSessions = SessionAttendance::where('program_access_id', $access->id)
-                ->where('status', 'present')
-                ->count();
-        }
-
-        $attendanceRate = $totalSessions > 0 ? round(($presentSessions / $totalSessions) * 100, 1) : 100.0;
-        $attendancePassed = $attendanceRate >= $minAttendance;
-
-        $installmentsFullyPaid = $access->installmentsFullyPaid();
-        $isEligible = $cbtPassed && $attendancePassed && $installmentsFullyPaid;
+        $eligibility = $this->eligibility->evaluate($access, $template);
+        $isEligible = $eligibility['is_eligible'];
+        $cbtScore = $eligibility['cbt_score'];
+        $minCbt = $eligibility['cbt_passing_grade'];
+        $cbtPassed = $eligibility['cbt_passed'];
+        $attendanceRate = $eligibility['attendance_rate'];
+        $minAttendance = $eligibility['attendance_min_required'];
+        $attendancePassed = $eligibility['attendance_passed'];
+        $installmentsFullyPaid = $eligibility['installments_fully_paid'];
+        $totalSessions = $eligibility['total_sessions'];
+        $presentSessions = $eligibility['present_sessions'];
 
         // Find or Issue Certificate (pending manual validation vs immediate approved based on template)
         $certificate = ProgramCertificate::where('program_access_id', $access->id)->first();
@@ -189,10 +179,24 @@ class CertificateController extends Controller
         $user = $request->user();
 
         $certificates = ProgramCertificate::whereHas('programAccess', fn ($q) => $q->where('user_id', $user->id))
-            ->with(['programAccess.program', 'programAccess.batch'])
+            ->with(['programAccess.program', 'programAccess.batch', 'programAccess.installmentTrackers', 'template'])
             ->latest('id')
             ->get()
-            ->map(fn ($cert) => [
+            ->map(fn ($cert) => $this->certificateSummary($cert));
+
+        return response()->json([
+            'success' => true,
+            'data' => $certificates,
+        ]);
+    }
+
+    private function certificateSummary(ProgramCertificate $cert): array
+    {
+        $eligibility = $cert->programAccess
+            ? $this->eligibility->evaluate($cert->programAccess, $cert->template)
+            : null;
+
+        return [
                 'id' => $cert->id,
                 'certificate_number' => $cert->certificate_number,
                 'approval_status' => $cert->approval_status ?? 'approved',
@@ -200,14 +204,11 @@ class CertificateController extends Controller
                 'batch_name' => $cert->programAccess?->batch?->name ?? $cert->snapshot['batch_name'] ?? 'Batch',
                 'issued_at' => $cert->issued_at,
                 'approved_at' => $cert->approved_at,
-                'is_valid' => $cert->revoked_at === null && ($cert->approval_status ?? 'approved') === 'approved',
+                'is_valid' => $cert->revoked_at === null
+                    && ($cert->approval_status ?? 'approved') === 'approved'
+                    && ($eligibility['is_eligible'] ?? false),
                 'snapshot' => $cert->snapshot,
                 'verification_url' => url("/certificates/verify/{$cert->certificate_number}"),
-            ]);
-
-        return response()->json([
-            'success' => true,
-            'data' => $certificates,
-        ]);
+        ];
     }
 }
