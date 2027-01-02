@@ -35,6 +35,7 @@ class OrderStoreRequest extends BaseFormRequest
             'snap_token' => ['prohibited'],
             'status' => ['prohibited'],
             'total' => ['prohibited'],
+            'promo_code' => ['nullable', 'string', 'max:100'],
             'meta' => ['sometimes', 'array'],
             'notes' => ['sometimes', 'string', 'max:1000'],
         ];

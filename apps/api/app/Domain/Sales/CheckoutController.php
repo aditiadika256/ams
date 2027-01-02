@@ -30,6 +30,10 @@ class CheckoutController extends Controller
             ->where(function ($query) {
                 $query->whereNull('expires_at')->orWhere('expires_at', '>=', now());
             })
+            ->where(function ($query) {
+                $query->whereNull('usage_limit')
+                    ->orWhereRaw('used_count + reserved_count < usage_limit');
+            })
             ->get(['code', 'scope', 'discount_type', 'discount_value', 'minimum_subtotal', 'maximum_discount']);
 
         $paymentMethods = [];
@@ -116,58 +120,46 @@ class CheckoutController extends Controller
         ], 'Checkout configuration retrieved successfully');
     }
 
-    public function validateVoucher(Request $request): JsonResponse
+    public function validateVoucher(Request $request, CheckoutVoucherService $vouchers): JsonResponse
     {
         $validated = $request->validate([
-            'code' => 'required|string|max:100',
-            'scope' => 'required|string|in:program,store,all',
-            'subtotal' => 'required|numeric|min:0',
-            'shipping_cost' => 'sometimes|numeric|min:0',
+            'code' => ['required', 'string', 'max:100'],
+            'type' => ['sometimes', 'string', 'in:promo,shipping'],
+            'scope' => ['required', 'string', 'in:program,store,all'],
+            'subtotal' => ['required', 'numeric', 'min:0'],
+            'shipping_cost' => ['sometimes', 'numeric', 'min:0'],
         ]);
 
-        $voucher = CheckoutVoucher::query()
-            ->whereRaw('LOWER(code) = ?', [mb_strtolower(trim($validated['code']))])
-            ->where('is_active', true)
-            ->first();
-
-        if (! $voucher) {
-            throw ValidationException::withMessages(['code' => 'Voucher tidak ditemukan atau tidak aktif.']);
+        $voucher = $vouchers->lockForCheckout(
+            $validated['code'],
+            $validated['scope'],
+            $vouchers->toCents($validated['subtotal']),
+            'code',
+        );
+        if ($voucher === null) {
+            throw ValidationException::withMessages(['code' => 'Kode voucher wajib diisi.']);
         }
 
-        if (! in_array($voucher->scope, ['all', $validated['scope']], true)) {
-            throw ValidationException::withMessages(['code' => 'Voucher tidak berlaku untuk scope ini.']);
+        $type = $validated['type'] ?? 'promo';
+        if ($type === 'shipping' && $validated['scope'] !== 'store') {
+            throw ValidationException::withMessages(['type' => 'Voucher pengiriman hanya berlaku untuk Store.']);
         }
-
-        $now = now();
-        if (($voucher->starts_at && $now->lt($voucher->starts_at)) || ($voucher->expires_at && $now->gt($voucher->expires_at))) {
-            throw ValidationException::withMessages(['code' => 'Voucher belum aktif atau sudah kedaluwarsa.']);
-        }
-
-        if ($voucher->usage_limit !== null && $voucher->used_count >= $voucher->usage_limit) {
-            throw ValidationException::withMessages(['code' => 'Kuota voucher sudah habis.']);
-        }
-
-        $subtotal = (float) $validated['subtotal'];
-        if ($subtotal < (float) $voucher->minimum_subtotal) {
-            throw ValidationException::withMessages(['subtotal' => 'Subtotal belum memenuhi minimum voucher.']);
-        }
-
-        $discount = $voucher->discount_type === 'percent'
-            ? $subtotal * ((float) $voucher->discount_value / 100)
-            : (float) $voucher->discount_value;
-
-        if ($voucher->maximum_discount !== null) {
-            $discount = min($discount, (float) $voucher->maximum_discount);
-        }
-
-        $discount = min($discount, $subtotal);
+        $baseCents = $type === 'shipping'
+            ? $vouchers->toCents($validated['shipping_cost'] ?? 0)
+            : $vouchers->toCents($validated['subtotal']);
+        $discountCents = $vouchers->discountCents($voucher, $baseCents);
 
         return $this->successResponse([
             'code' => $voucher->code,
             'scope' => $voucher->scope,
+            'applies_to' => $voucher->scope,
+            'type' => $type,
+            'title' => $voucher->code,
+            'description' => '',
+            'visibility' => 'private',
             'discount_type' => $voucher->discount_type,
             'discount_value' => (string) $voucher->discount_value,
-            'discount_amount' => (string) round($discount, 2),
+            'discount_amount' => $vouchers->fromCents($discountCents),
             'message' => 'Voucher valid.',
         ], 'Voucher validated successfully');
     }

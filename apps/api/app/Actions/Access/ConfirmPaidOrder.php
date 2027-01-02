@@ -2,9 +2,12 @@
 
 namespace App\Actions\Access;
 
+use App\Actions\Finance\RecordProgramReferralCommission;
 use App\Data\AccessGrantData;
+use App\Domain\Sales\CheckoutVoucherService;
 use App\Enums\AccessSource;
 use App\Exceptions\DomainConflictException;
+use App\Models\CheckoutVoucherRedemption;
 use App\Models\Order;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +19,8 @@ class ConfirmPaidOrder
         private readonly GrantProgramAccess $grant,
         private readonly GrantCollectionAccesses $grantCollection,
         private readonly ProvisionInstallmentTrackers $provisionInstallments,
+        private readonly CheckoutVoucherService $vouchers,
+        private readonly RecordProgramReferralCommission $referralCommissions,
     ) {}
 
     public function handle(Order $order, string $grossAmount): Order
@@ -38,6 +43,10 @@ class ConfirmPaidOrder
             $order->load(['items.program.outgoingRelations']);
             $confirmedAt = $order->paid_at ?? now();
             $correlationId = (string) Str::uuid();
+            $voucherRedemptionId = CheckoutVoucherRedemption::query()
+                ->where('order_id', $order->id)
+                ->whereNotNull('referral_mentor_id')
+                ->value('id');
 
             foreach ($order->items as $item) {
                 $access = $this->grant->handle(new AccessGrantData(
@@ -49,6 +58,7 @@ class ConfirmPaidOrder
                     grantKey: "payment:order:{$order->id}:item:{$item->id}",
                     metadata: [
                         'order_item_id' => $item->id,
+                        ...($voucherRedemptionId ? ['voucher_redemption_id' => $voucherRedemptionId] : []),
                         ...(($item->snapshot['payment_mode'] ?? 'full') === 'installment'
                             ? ['installment_component_terms' => $item->snapshot['component_unlock_terms'] ?? []]
                             : []),
@@ -75,6 +85,9 @@ class ConfirmPaidOrder
                 }
             }
 
+            $this->vouchers->consumeForOrder($order);
+            $this->referralCommissions->forOrder($order);
+
             return $order->load(['items.program', 'items.batch']);
         });
     }
@@ -86,6 +99,9 @@ class ConfirmPaidOrder
 
             if (! in_array($order->status, ['paid', 'refund_requested', 'refunded'], true)) {
                 $order->update(['status' => $status]);
+                if (in_array($status, ['failed', 'expired', 'cancelled'], true)) {
+                    $this->vouchers->releaseForOrder($order);
+                }
             }
 
             return $order;

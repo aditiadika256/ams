@@ -4,6 +4,7 @@ namespace App\Domain\Store;
 
 use App\Actions\Store\CreateStoreOrder;
 use App\Domain\Gamification\PointService;
+use App\Domain\Sales\CheckoutVoucherService;
 use App\Domain\Sales\Payments\PaymentAttemptService;
 use App\Exceptions\PaymentGatewayException;
 use App\Http\Controllers\Controller;
@@ -65,6 +66,7 @@ class StoreController extends Controller
         StoreOrderStoreRequest $request,
         CreateStoreOrder $createStoreOrder,
         PaymentAttemptService $payments,
+        CheckoutVoucherService $vouchers,
     ): JsonResponse {
         $order = $createStoreOrder->handle($request->validated(), $request->user());
         if (in_array($order->payment_provider, ['duitku', 'midtrans'], true)) {
@@ -77,7 +79,11 @@ class StoreController extends Controller
                     'product_details' => $order->items->pluck('product_name')->implode(', '),
                 ]);
             } catch (PaymentGatewayException|InvalidArgumentException) {
-                $order->update(['payment_status' => 'failed']);
+                DB::transaction(function () use ($order, $vouchers): void {
+                    $lockedOrder = StoreOrder::query()->lockForUpdate()->findOrFail($order->id);
+                    $lockedOrder->update(['payment_status' => 'failed']);
+                    $vouchers->releaseForOrder($lockedOrder);
+                });
 
                 return response()->json([
                     'success' => false,
@@ -136,13 +142,13 @@ class StoreController extends Controller
         ]);
     }
 
-    public function cancelOrder(Request $request, int $id): JsonResponse
+    public function cancelOrder(Request $request, int $id, CheckoutVoucherService $vouchers): JsonResponse
     {
         $validated = $request->validate([
             'reason' => 'nullable|string|max:255',
         ]);
 
-        $updated = DB::transaction(function () use ($id, $validated, $request): ?StoreOrder {
+        $updated = DB::transaction(function () use ($id, $validated, $request, $vouchers): ?StoreOrder {
             $locked = StoreOrder::query()
                 ->where('user_id', $request->user()->id)
                 ->with('items')
@@ -176,6 +182,7 @@ class StoreController extends Controller
                 'cancel_reason' => $validated['reason'] ?? null,
             ]);
             $locked->paymentAttempts()->where('status', 'pending')->update(['status' => 'cancelled']);
+            $vouchers->releaseForOrder($locked);
 
             return $locked->load('items');
         });

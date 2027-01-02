@@ -3,6 +3,7 @@
 namespace App\Domain\Sales\Payments;
 
 use App\Actions\Access\ConfirmPaidOrder;
+use App\Domain\Sales\CheckoutVoucherService;
 use App\Exceptions\DomainConflictException;
 use App\Exceptions\PaymentGatewayException;
 use App\Exceptions\PaymentSignatureException;
@@ -18,6 +19,7 @@ class PaymentAttemptService
 {
     public function __construct(
         private readonly ConfirmPaidOrder $confirmPaidOrder,
+        private readonly CheckoutVoucherService $vouchers,
         private readonly DuitkuGateway $duitkuGateway,
         private readonly MidtransGateway $midtransGateway,
     ) {}
@@ -123,6 +125,7 @@ class PaymentAttemptService
                     $this->confirmPaidOrder->handle($payable, $notification->amount);
                 } elseif ($payable instanceof StoreOrder) {
                     $payable->update(['payment_status' => 'paid']);
+                    $this->vouchers->consumeForOrder($payable);
                 }
 
                 $attempt->update([
@@ -151,6 +154,7 @@ class PaymentAttemptService
                     $this->confirmPaidOrder->mark($payable, $notification->status);
                 } else {
                     $payable->update(['payment_status' => $notification->status]);
+                    $this->vouchers->releaseForOrder($payable);
                 }
 
                 $attempt->update([

@@ -3,6 +3,7 @@
 namespace App\Domain\Admin;
 
 use App\Actions\Access\RecordAccessEvent;
+use App\Actions\Finance\RecordProgramReferralCommission;
 use App\Exceptions\InvalidStateTransitionException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\InstallmentDueDateUpdateRequest;
@@ -268,13 +269,16 @@ class InstallmentController extends Controller
             new OA\Response(response: 200, description: 'Marked paid successfully'),
         ]
     )]
-    public function markPaid(Request $request, $trackerId): JsonResponse
-    {
+    public function markPaid(
+        Request $request,
+        $trackerId,
+        RecordProgramReferralCommission $referralCommissions,
+    ): JsonResponse {
         $validated = $request->validate([
             'amount_paid' => 'sometimes|numeric|min:0|decimal:0,2',
         ]);
 
-        $tracker = DB::transaction(function () use ($request, $trackerId, $validated): ?EnrollmentInstallmentTracker {
+        $tracker = DB::transaction(function () use ($request, $trackerId, $validated, $referralCommissions): ?EnrollmentInstallmentTracker {
             $tracker = $this->lockTrackerForOperator($trackerId, $request->user());
             if (! $tracker) {
                 return null;
@@ -301,6 +305,7 @@ class InstallmentController extends Controller
             $tracker->paid_at = now();
             $tracker->amount_paid = $amountPaid;
             $tracker->save();
+            $referralCommissions->forInstallment($tracker);
 
             return $tracker;
         });

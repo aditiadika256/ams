@@ -5,6 +5,7 @@ namespace App\Actions\Orders;
 use App\Enums\BatchStatus;
 use App\Enums\ProgramStatus;
 use App\Enums\ProgramVisibility;
+use App\Domain\Sales\CheckoutVoucherService;
 use App\Exceptions\DomainValidationException;
 use App\Models\Order;
 use App\Models\PaymentAccount;
@@ -15,9 +16,14 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class CreateOrder
 {
+    public function __construct(
+        private readonly CheckoutVoucherService $vouchers,
+    ) {}
+
     public function handle(array $data, User $user): Order
     {
         $inputs = collect($data['programs']);
@@ -62,6 +68,24 @@ class CreateOrder
             }
 
             $payload = $this->itemsPayload($inputs, $programs, $batches);
+            $voucher = $this->vouchers->lockForCheckout(
+                $data['promo_code'] ?? null,
+                'program',
+                $this->toMinor($payload['total']),
+                'promo_code',
+            );
+            $discountCents = $voucher
+                ? $this->vouchers->discountCents($voucher, $this->toMinor($payload['total']))
+                : 0;
+            if ($discountCents >= $this->toMinor($payload['total'])) {
+                throw ValidationException::withMessages([
+                    'promo_code' => 'Voucher tidak boleh menghapus seluruh kewajiban pembayaran.',
+                ]);
+            }
+            if ($discountCents > 0) {
+                $payload = $this->applyVoucherDiscount($payload, $discountCents, $voucher->code);
+            }
+
             $paymentAccount = null;
             if (($data['payment_provider'] ?? null) === 'manual_transfer') {
                 $paymentAccount = PaymentAccount::query()
@@ -108,8 +132,46 @@ class CreateOrder
                 ]);
             }
 
+            if ($voucher) {
+                $this->vouchers->reserveForOrder($voucher, $order, $discountCents);
+            }
+
             return $order->load(['items.program', 'items.batch']);
         });
+    }
+
+    private function applyVoucherDiscount(array $payload, int $discountCents, string $code): array
+    {
+        $remainingDiscount = $discountCents;
+
+        foreach ($payload['items'] as &$item) {
+            if ($remainingDiscount === 0) {
+                break;
+            }
+
+            $lineCents = $this->toMinor($item['unit_price']) * $item['quantity'];
+            $itemDiscount = min($remainingDiscount, $lineCents);
+            $remainingDiscount -= $itemDiscount;
+            $item['unit_price'] = $this->fromMinor($lineCents - $itemDiscount);
+            $item['snapshot']['voucher_code'] = $code;
+            $item['snapshot']['voucher_discount_amount'] = $this->fromMinor($itemDiscount);
+
+            if (($item['snapshot']['payment_mode'] ?? 'full') === 'installment' && $itemDiscount > 0) {
+                $terms = $item['snapshot']['installment_terms'];
+                $terms[0]['amount_due'] = $this->fromMinor(
+                    $this->toMinor($terms[0]['amount_due']) - $itemDiscount,
+                );
+                $item['snapshot']['installment_terms'] = $terms;
+                $item['snapshot']['installment_total'] = $this->fromMinor(
+                    $this->toMinor($item['snapshot']['installment_total']) - $itemDiscount,
+                );
+            }
+        }
+        unset($item);
+
+        $payload['total'] = $this->fromMinor($this->toMinor($payload['total']) - $discountCents);
+
+        return $payload;
     }
 
     private function itemsPayload(Collection $inputs, Collection $programs, Collection $batches): array

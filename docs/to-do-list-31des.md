@@ -272,7 +272,9 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 #### 12. Admin menus berstatus Partial/Planned
 
 - [ ] Perbarui matriks menu berdasarkan route, permission, controller, UI, dan test aktual.
-- [ ] Buat mini-PRD dan acceptance criteria sebelum membangun Landing Layout, Forum Link, Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, atau menu Planned lainnya.
+- [x] Implementasikan Voucher Discount tahap awal: API/UI Finance, kode diskon dan referral Mentor aktif, reservasi kuota, komisi dari pembayaran aktual (termasuk termin), serta approval/rejection Finance dengan ledger wallet idempotent.
+- [ ] Jalankan migration di environment target dan verifikasi UI/build serta siklus voucher dari checkout sampai keputusan Finance; implementasi lokal belum berarti siap deployment.
+- [ ] Buat mini-PRD dan acceptance criteria sebelum membangun Landing Layout, Forum Link, Learning Topic, Classification Support, Topic Support, Educational Content, atau menu Planned lainnya.
 - [ ] Pertahankan Participant Rules sebagai implemented lokal; migration deployment dan verifikasi operasional tetap gate rilis.
 - [ ] Pertahankan fitur monorepo-only yang masih digunakan; jangan menimpa dengan export UI/mock.
 

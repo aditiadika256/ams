@@ -622,6 +622,23 @@ Route::prefix('v1')->group(function () {
             ->middleware('permission:finance-order.manage');
     });
 
+    Route::prefix('finance/vouchers')->middleware('auth:sanctum')->group(function () {
+        Route::get('/', [\App\Domain\Finance\VoucherController::class, 'index'])
+            ->middleware('permission:finance-voucher.view|finance-voucher.manage');
+        Route::get('mentors/active', [\App\Domain\Finance\VoucherController::class, 'activeMentors'])
+            ->middleware('permission:finance-voucher.manage');
+        Route::post('/', [\App\Domain\Finance\VoucherController::class, 'store'])
+            ->middleware('permission:finance-voucher.manage');
+        Route::put('{voucher}', [\App\Domain\Finance\VoucherController::class, 'update'])
+            ->middleware('permission:finance-voucher.manage');
+        Route::get('commissions', [\App\Domain\Finance\VoucherController::class, 'commissions'])
+            ->middleware('permission:finance-voucher.view|finance-voucher.manage');
+        Route::post('commissions/{commissionId}/approve', [\App\Domain\Finance\VoucherController::class, 'approve'])
+            ->middleware('permission:finance-voucher.manage');
+        Route::post('commissions/{commissionId}/reject', [\App\Domain\Finance\VoucherController::class, 'reject'])
+            ->middleware('permission:finance-voucher.manage');
+    });
+
     // Analytics
     Route::prefix('analytics')->middleware(['auth:sanctum', 'permission:view_student_progress|view_finance_analytics|view_dashboard_learning'])->group(function () {
         Route::get('exams/{id}', [\App\Domain\Analytics\AnalyticsController::class, 'examAnalytics']);

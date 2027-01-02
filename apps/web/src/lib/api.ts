@@ -78,6 +78,58 @@ export interface PaymentAccount {
 
 export type PaymentAccountPayload = Omit<PaymentAccount, 'id'>;
 
+export interface FinanceVoucher {
+  id: number;
+  code: string;
+  scope: 'program' | 'store' | 'all';
+  discount_type: 'fixed' | 'percent';
+  discount_value: string;
+  minimum_subtotal: string;
+  maximum_discount: string | null;
+  usage_limit: number | null;
+  used_count: number;
+  reserved_count: number;
+  starts_at: string | null;
+  expires_at: string | null;
+  is_active: boolean;
+  commission_rate: string | null;
+  referral_mentor_id: number | null;
+  referral_mentor?: {
+    id: number;
+    user?: { id: number; name: string; email: string };
+  } | null;
+}
+
+export interface ProgramReferralCommission {
+  id: number;
+  payment_type: 'order' | 'installment';
+  payment_reference: string;
+  received_amount: string;
+  commission_rate: string;
+  commission_amount: string;
+  status: 'pending' | 'approved' | 'rejected';
+  review_note: string | null;
+  created_at: string;
+  mentor?: { id: number; user?: { id: number; name: string; email: string } };
+  voucher_redemption?: { voucher?: { code: string } };
+  reviewer?: { id: number; name: string };
+}
+
+export interface VoucherMutationPayload {
+  code: string;
+  scope: 'program' | 'store' | 'all';
+  discount_type: 'fixed' | 'percent';
+  discount_value: string;
+  minimum_subtotal: string;
+  maximum_discount?: string | null;
+  usage_limit?: number | null;
+  starts_at?: string | null;
+  expires_at?: string | null;
+  is_active: boolean;
+  referral_mentor_id?: number | null;
+  commission_rate?: string | null;
+}
+
 // Create axios instance
 export const api: AxiosInstance = axios.create({
   baseURL: `${normalizedApiUrl}/api/v1`,
@@ -1268,6 +1320,58 @@ export const apiClient = {
       },
       updateStatus: async (id: number, status: 'pending' | 'failed' | 'expired') => {
         const response = await api.patch<ApiResponse<any>>(`/finance/orders/${id}/status`, { status });
+        return response.data;
+      },
+    },
+    vouchers: {
+      list: async (params?: { search?: string; page?: number; per_page?: number }) => {
+        const response = await api.get<ApiResponse<{
+          data: FinanceVoucher[];
+          current_page: number;
+          last_page: number;
+          per_page: number;
+          total: number;
+        }>>('/finance/vouchers', { params });
+        return response.data;
+      },
+      activeMentors: async () => {
+        const response = await api.get<ApiResponse<Array<{
+          id: number;
+          specialization: string | null;
+          user?: { id: number; name: string; email: string };
+        }>>>('/finance/vouchers/mentors/active');
+        return response.data;
+      },
+      create: async (payload: VoucherMutationPayload) => {
+        const response = await api.post<ApiResponse<FinanceVoucher>>('/finance/vouchers', payload);
+        return response.data;
+      },
+      update: async (id: number, payload: VoucherMutationPayload) => {
+        const response = await api.put<ApiResponse<FinanceVoucher>>(`/finance/vouchers/${id}`, payload);
+        return response.data;
+      },
+      commissions: async (params?: { status?: ProgramReferralCommission['status']; page?: number; per_page?: number }) => {
+        const response = await api.get<ApiResponse<{
+          data: ProgramReferralCommission[];
+          current_page: number;
+          last_page: number;
+          per_page: number;
+          total: number;
+        }>>('/finance/vouchers/commissions', { params });
+        return response.data;
+      },
+      approveCommission: async (id: number, reason?: string) => {
+        const response = await api.post<ApiResponse<ProgramReferralCommission>>(
+          `/finance/vouchers/commissions/${id}/approve`,
+          { reason },
+        );
+        return response.data;
+      },
+      rejectCommission: async (id: number, reason: string) => {
+        const response = await api.post<ApiResponse<ProgramReferralCommission>>(
+          `/finance/vouchers/commissions/${id}/reject`,
+          { reason },
+        );
         return response.data;
       },
     },

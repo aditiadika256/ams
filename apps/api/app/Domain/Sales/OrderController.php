@@ -139,6 +139,7 @@ class OrderController extends Controller
         OrderStoreRequest $request,
         CreateOrder $action,
         PaymentAttemptService $payments,
+        CheckoutVoucherService $vouchers,
     ): JsonResponse {
         $order = $action->handle($request->validated(), $request->user());
 
@@ -152,9 +153,12 @@ class OrderController extends Controller
                     'product_details' => $order->items->pluck('program_name')->implode(', '),
                 ]);
             } catch (PaymentGatewayException|InvalidArgumentException) {
-                DB::transaction(function () use ($order): void {
-                    Order::query()->whereKey($order->id)->where('status', 'pending')
-                        ->update(['status' => 'failed']);
+                DB::transaction(function () use ($order, $vouchers): void {
+                    $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+                    if ($lockedOrder->status === 'pending') {
+                        $lockedOrder->update(['status' => 'failed']);
+                        $vouchers->releaseForOrder($lockedOrder);
+                    }
                 });
 
                 return response()->json([
@@ -173,13 +177,13 @@ class OrderController extends Controller
         );
     }
 
-    public function cancel(Request $request, Order $order): JsonResponse
+    public function cancel(Request $request, Order $order, CheckoutVoucherService $vouchers): JsonResponse
     {
         if ($order->user_id !== $request->user()->id) {
             return $this->forbiddenResponse('You are not allowed to change this order');
         }
 
-        $failure = DB::transaction(function () use ($request, $order): ?JsonResponse {
+        $failure = DB::transaction(function () use ($request, $order, $vouchers): ?JsonResponse {
             $pendingAttempts = $order->paymentAttempts()
                 ->whereIn('status', ['pending', 'creating'])
                 ->lockForUpdate()
@@ -212,6 +216,7 @@ class OrderController extends Controller
             foreach ($pendingAttempts as $attempt) {
                 $attempt->update(['status' => 'cancelled']);
             }
+            $vouchers->releaseForOrder($lockedOrder);
 
             return null;
         });

@@ -3,7 +3,7 @@
 namespace App\Actions\Store;
 
 use App\Domain\Gamification\PointService;
-use App\Models\CheckoutVoucher;
+use App\Domain\Sales\CheckoutVoucherService;
 use App\Models\PaymentAccount;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
@@ -17,6 +17,7 @@ class CreateStoreOrder
 {
     public function __construct(
         private readonly PointService $pointService,
+        private readonly CheckoutVoucherService $vouchers,
     ) {}
 
     public function handle(array $data, User $user): StoreOrder
@@ -66,7 +67,12 @@ class CreateStoreOrder
             }
 
             $isPointsTender = $data['payment_method'] === 'points';
-            $promoVoucher = $this->lockVoucher($data['promo_code'] ?? null, $subtotalCashCents, 'promo_code');
+            $promoVoucher = $this->vouchers->lockForCheckout(
+                $data['promo_code'] ?? null,
+                'store',
+                $subtotalCashCents,
+                'promo_code',
+            );
             $shippingVoucherCode = $data['shipping_voucher_code'] ?? null;
             if (
                 $promoVoucher
@@ -78,7 +84,12 @@ class CreateStoreOrder
                 ]);
             }
 
-            $shippingVoucher = $this->lockVoucher($shippingVoucherCode, $subtotalCashCents, 'shipping_voucher_code');
+            $shippingVoucher = $this->vouchers->lockForCheckout(
+                $shippingVoucherCode,
+                'store',
+                $subtotalCashCents,
+                'shipping_voucher_code',
+            );
             if ($shippingVoucher && $shippingCostCents === 0) {
                 throw ValidationException::withMessages([
                     'shipping_voucher_code' => 'Voucher pengiriman tidak berlaku untuk pengambilan mandiri.',
@@ -86,10 +97,10 @@ class CreateStoreOrder
             }
 
             $discountCashCents = $promoVoucher
-                ? $this->calculateDiscount($promoVoucher, $subtotalCashCents)
+                ? $this->vouchers->discountCents($promoVoucher, $subtotalCashCents)
                 : 0;
             $shippingDiscountCents = $shippingVoucher
-                ? min($shippingCostCents, $this->calculateDiscount($shippingVoucher, $shippingCostCents))
+                ? min($shippingCostCents, $this->vouchers->discountCents($shippingVoucher, $shippingCostCents))
                 : 0;
             $cashProductsCents = $isPointsTender ? 0 : $subtotalCashCents - $discountCashCents;
             $cashDueCents = $cashProductsCents + $shippingCostCents - $shippingDiscountCents;
@@ -173,68 +184,21 @@ class CreateStoreOrder
                 ]);
             }
 
-            foreach ([$promoVoucher, $shippingVoucher] as $voucher) {
+            foreach ([
+                [$promoVoucher, $discountCashCents, 'promo_code'],
+                [$shippingVoucher, $shippingDiscountCents, 'shipping_voucher_code'],
+            ] as [$voucher, $discountCents, $field]) {
                 if ($voucher) {
-                    $voucher->increment('used_count');
+                    $this->vouchers->reserveForOrder($voucher, $order, $discountCents, $field);
                 }
+            }
+
+            if ($cashDueCents === 0) {
+                $this->vouchers->consumeForOrder($order);
             }
 
             return $order->load(['items', 'paymentAttempts']);
         });
-    }
-
-    private function lockVoucher(?string $code, int $subtotalCents, string $field): ?CheckoutVoucher
-    {
-        if (! $code) {
-            return null;
-        }
-
-        $voucher = CheckoutVoucher::query()
-            ->whereRaw('LOWER(code) = ?', [mb_strtolower(trim($code))])
-            ->lockForUpdate()
-            ->first();
-        if (! $voucher || ! $voucher->is_active || ! in_array($voucher->scope, ['all', 'store'], true)) {
-            throw ValidationException::withMessages([
-                $field => 'Voucher tidak ditemukan atau tidak berlaku untuk Store.',
-            ]);
-        }
-
-        $now = now();
-        if (
-            ($voucher->starts_at && $now->lt($voucher->starts_at))
-            || ($voucher->expires_at && $now->gt($voucher->expires_at))
-        ) {
-            throw ValidationException::withMessages([
-                $field => 'Voucher belum aktif atau sudah kedaluwarsa.',
-            ]);
-        }
-
-        if ($voucher->usage_limit !== null && $voucher->used_count >= $voucher->usage_limit) {
-            throw ValidationException::withMessages([
-                $field => 'Kuota voucher sudah habis.',
-            ]);
-        }
-
-        if ($subtotalCents < $this->toCents($voucher->minimum_subtotal)) {
-            throw ValidationException::withMessages([
-                $field => 'Subtotal belum memenuhi minimum voucher.',
-            ]);
-        }
-
-        return $voucher;
-    }
-
-    private function calculateDiscount(CheckoutVoucher $voucher, int $baseCents): int
-    {
-        $discountCents = $voucher->discount_type === 'percent'
-            ? (int) round($baseCents * ((float) $voucher->discount_value / 100))
-            : $this->toCents($voucher->discount_value);
-
-        if ($voucher->maximum_discount !== null) {
-            $discountCents = min($discountCents, $this->toCents($voucher->maximum_discount));
-        }
-
-        return min($discountCents, $baseCents);
     }
 
     private function toCents(int|float|string $amount): int

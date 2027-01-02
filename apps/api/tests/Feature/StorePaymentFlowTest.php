@@ -125,10 +125,37 @@ it('calculates cash products, shipping, and voucher discount from server values 
         ->and($order->shipping_cost)->toBe('15000.00')
         ->and($order->discount_cash)->toBe('3000.00')
         ->and($order->items()->sole()->cash_each)->toBe('10000.00')
-        ->and($voucher->fresh()->used_count)->toBe(1);
+        ->and($voucher->fresh()->reserved_count)->toBe(1)
+        ->and($voucher->fresh()->used_count)->toBe(0);
 
     $attempt = PaymentAttempt::query()->sole();
     expect($attempt->amount)->toBe('32000.00');
+});
+
+it('releases Store voucher quota when a pending order is cancelled', function (): void {
+    enableStoreMidtrans();
+    $product = storePaymentProduct();
+    $voucher = CheckoutVoucher::query()->create([
+        'code' => 'STORECANCEL',
+        'scope' => 'store',
+        'discount_type' => 'fixed',
+        'discount_value' => '1000.00',
+        'minimum_subtotal' => '0.00',
+        'usage_limit' => 1,
+        'used_count' => 0,
+        'is_active' => true,
+    ]);
+    $response = $this->postJson('/api/v1/store/orders', storePaymentPayload($product, [
+        'promo_code' => $voucher->code,
+    ]))->assertCreated();
+    $orderId = $response->json('data.id');
+
+    $this->postJson("/api/v1/store/orders/{$orderId}/cancel")
+        ->assertSuccessful();
+
+    expect($voucher->fresh()->reserved_count)->toBe(0)
+        ->and($voucher->fresh()->used_count)->toBe(0)
+        ->and($voucher->redemptions()->sole()->status)->toBe('released');
 });
 
 it('marks a points-only pickup order paid without a cash attempt or shipping charge', function () {

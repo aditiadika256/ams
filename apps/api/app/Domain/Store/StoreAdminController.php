@@ -3,6 +3,7 @@
 namespace App\Domain\Store;
 
 use App\Domain\Gamification\PointService;
+use App\Domain\Sales\CheckoutVoucherService;
 use App\Http\Controllers\Controller;
 use App\Models\StoreOrder;
 use App\Models\StoreProduct;
@@ -208,7 +209,7 @@ class StoreAdminController extends Controller
         ),
         responses: [new OA\Response(response: 200, description: 'Store order status updated')]
     )]
-    public function orderUpdateStatus(Request $request, int $id): JsonResponse
+    public function orderUpdateStatus(Request $request, int $id, CheckoutVoucherService $vouchers): JsonResponse
     {
         $validated = $request->validate([
             'status' => 'required|in:confirmed,shipped,completed,cancelled',
@@ -217,7 +218,7 @@ class StoreAdminController extends Controller
 
         $newStatus = $validated['status'];
 
-        $order = DB::transaction(function () use ($id, $newStatus, $validated): ?StoreOrder {
+        $order = DB::transaction(function () use ($id, $newStatus, $validated, $vouchers): ?StoreOrder {
             $order = StoreOrder::with('items.product')->lockForUpdate()->findOrFail($id);
             if (
                 $newStatus !== 'cancelled'
@@ -257,6 +258,7 @@ class StoreAdminController extends Controller
             ]);
             if ($newStatus === 'cancelled') {
                 $order->paymentAttempts()->where('status', 'pending')->update(['status' => 'cancelled']);
+                $vouchers->releaseForOrder($order);
             }
 
             return $order->fresh(['items']);

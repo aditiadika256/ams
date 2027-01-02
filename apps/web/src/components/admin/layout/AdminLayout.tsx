@@ -71,6 +71,7 @@ const FinanceTransactions = lazyView(() => import('../views/finance/FinanceTrans
 const FinanceInvoices = lazyView(() => import('../views/finance/FinanceInvoices'));
 const FinanceReports = lazyView(() => import('../views/finance/FinanceReports'));
 const FinanceOrdersView = lazyView(() => import('../views/FinanceOrders/view'));
+const FinanceVouchersView = lazyView(() => import('../views/finance/FinanceVouchers'));
 const StoreCatalogView = lazyView(() => import('../views/StoreCatalog/view'));
 const StoreShipmentsView = lazyView(() => import('../views/StoreShipments/view'));
 const MediaLibraryView = lazyView(() => import('../views/MediaLibrary/view'));
@@ -116,6 +117,7 @@ const ViewMap: Record<string, React.ComponentType<any>> = {
   'component-participants': ComponentParticipantsView,
   'database-manager': DatabaseManagerView,
   'finance-orders': FinanceOrdersView,
+  'finance-vouchers': FinanceVouchersView,
   'finance-invoices': FinanceInvoices,
   'finance-transactions': FinanceTransactions,
   'finance-reports': FinanceReports,
@@ -179,7 +181,7 @@ const ViewPermissions: Record<string, string[]> = {
   'materials-classification-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-topic-support': ['manage_learning_content', 'manage_global_settings'],
   'materials-educational': ['manage_learning_content', 'manage_global_settings'],
-  'finance-vouchers': ['view_finance_analytics', 'manage_global_settings'],
+  'finance-vouchers': ['finance-voucher.view', 'finance-voucher.manage'],
   'store-points': ['store-points.view', 'store-points.manage', 'manage_global_settings'],
   'documentation': ['manage_global_settings'],
   'telescope-monitoring': ['manage_global_settings'],
