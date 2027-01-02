@@ -1,5 +1,7 @@
 # Backlog Perbaikan AMS — 31 Desember 2026
 
+> **Pembaruan status terakhir: 2 Januari 2027.**
+
 Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
 
 - status historis dan area produk dari [Master To-Do List](./to-do-list.md);
@@ -8,12 +10,20 @@ Dokumen ini menggantikan backlog perbaikan sebelumnya dan menggabungkan:
 - rangkuman analisis flow bisnis, gap Admin, dan usulan flow final yang sebelumnya dipisah dalam tiga dokumen;
 - hasil verifikasi yang dicatat pada [Frontend Sync Inventory](./frontend-sync-inventory.md) dan [Frontend-to-Laravel Migration Plan](./plans/2026-12-29-frontend-laravel-migration.md).
 
+## Acuan kerja utama
+
+- **Dokumen ini adalah backlog operasional utama** untuk menentukan task aktif, urutan P0/P1/P2, serta status yang sudah atau belum diverifikasi.
+- [PRD AMS Admin Menus](./plans/PRD-ams-admin-menus.md) menjadi acuan kebutuhan produk, arsitektur, dan acceptance criteria; PRD bukan bukti bahwa fitur sudah selesai.
+- [TODO AMS Admin Menus](./plans/TODO-ams-admin-menus.md) dan checklist historis adalah sumber inventaris/referensi. Jika statusnya berbeda dari backlog ini, gunakan bukti terbaru di kode, test, dan runtime; lalu rekonsiliasi dokumen tersebut tanpa mengubah status deployment yang belum diverifikasi.
+- Pekerjaan baru dicatat di backlog ini sebelum menjadi urutan implementasi. Tandai selesai hanya setelah acceptance criteria terkait mempunyai bukti verifikasi.
+
 ## Aturan membaca status
 
 - **Selesai lokal** berarti ada implementasi dan hasil test lokal yang tercatat; bukan bukti deploy atau validasi terhadap database produksi.
 - **Terbuka** berarti belum ada bukti verifikasi memadai, meskipun route atau UI sudah ada.
 - **Ditunda** berarti membutuhkan keputusan produk, lingkungan deployment, atau pekerjaan lintas tim.
 - Checklist historis pada `to-do-list.md` tidak menjadi tanda bahwa seluruh kriteria keamanan, performa, dan rilis saat ini sudah terpenuhi.
+- Status menu `Ready` pada PRD/TODO admin tidak otomatis berarti seluruh acceptance criteria produk atau release gate sudah dipenuhi.
 - Jangan menjalankan migration, backup, restore, atau perintah destruktif pada database deployment/produksi tanpa target aman dan persetujuan eksplisit.
 
 ## Ringkasan perbandingan dokumen
@@ -77,6 +87,7 @@ Referensi: [inventory verifikasi](./frontend-sync-inventory.md#verification-run-
 - [x] Terapkan scope baca Program, konten komponen, dan media berbasis batch cabang; Program tanpa batch dan media tanpa Program hanya tersedia untuk operator global.
 - [ ] Hapus atau lindungi route duplikat; cocokkan path, middleware, dan perilaku dengan kontrak API.
 - [ ] Sinkronkan dokumentasi API dan matriks menu admin dengan hasil aktual.
+- [x] Sinkronkan gate UI Layout Page dengan permission khusus `manage_landing_layout`; regresi API untuk akses layout-only dan kontrak web gate telah lulus.
 
 Area utama: `apps/api/routes/api.php`, controller Finance/Learning/Admin, `RolesSeeder`, test otorisasi, dan `docs/api/`.
 
@@ -101,6 +112,8 @@ Area utama: `apps/api/routes/api.php`, controller Finance/Learning/Admin, `Roles
 **Progress izin dan scope rekrutmen mentor:** route daftar, detail, dan perubahan status lamaran tidak lagi menerima `manage_learning_content`; akses dibatasi ke `manage_mentors` atau `manage_mentor_applications` karena endpoint ini memuat data pribadi pelamar dan dapat mengangkat role. Test juga memastikan recruiter Cabang A tidak dapat melihat, membaca detail, atau mengubah lamaran Cabang B. Dua file test terkait lulus lokal SQLite (**6 test / 24 assertions**). Izin menu Mentor tidak diubah karena menu tersebut juga mencakup pengelolaan mentor aktif; batas izin dan branch scope tetap ditegakkan backend.
 
 **Verifikasi scope laporan keuangan:** endpoint summary, daily revenue, dan custom report kini tercakup dalam feature test cabang; operator Cabang A hanya melihat total order Cabang A. Test lulus SQLite (**1 test / 7 assertions**). Cakupan ini belum menyelesaikan audit branch scope seluruh domain.
+
+**Pembaruan permission Layout Page (2 Januari):** editor frontend menerima `manage_landing_layout`, selaras dengan permission endpoint API. Tes API membuktikan permission tersebut dapat membaca konfigurasi Layout Page tanpa memberi akses ke endpoint CMS posts; tes kontrak web juga mengunci gate editor. Ini menutup gap akses menu editor saja, bukan audit permission/ownership Admin secara keseluruhan.
 
 #### 2. Selesaikan audit permission assessment dan batas data siswa
 
@@ -240,6 +253,8 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 - [ ] Catat console error, network/API failure, dan screenshot atau output smoke yang dapat direproduksi.
 - [ ] Jangan menyimpulkan browser smoke lulus hanya dari build/type-check atau HTTP 200.
 
+**Verifikasi terbatas Landing Layout (2 Januari):** dengan API dan SQLite sementara yang terisolasi, editor admin berhasil dibuka, perubahan blok tersimpan lewat API dan tampil pada beranda publik; console/Next tidak melaporkan error saat pemeriksaan akhir. Ini bukan browser/responsive smoke menyeluruh: ukuran viewport, login/Workspace, deployment, dan jalur UI lain tetap belum diverifikasi.
+
 ### P2 — Siklus fitur, operasi, dan maintainability
 
 #### 10. Poin, Store Points, expiry, dan burn
@@ -256,7 +271,7 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 
 **Mitigasi duplikasi:** `PointService::earn()` kini memeriksa source key di dalam transaksi setelah wallet terkunci; regression test ditambahkan tetapi belum dijalankan. Klaim mission masih perlu diuji untuk memastikan EXP/progress tidak terduplikasi saat request paralel.
 
-**Sinkronisasi UI/API:** menu Store Points sebelumnya mengizinkan `store-catalog.view`, sementara endpoint kebijakan memerlukan `store-points.view` atau izin manage. Gate menu disamakan dan kontrak test ditambahkan; audit scheduler/flash sale masih terbuka.
+**Sinkronisasi UI/API:** menu Store Points sebelumnya mengizinkan `store-catalog.view`, sementara endpoint kebijakan memerlukan `store-points.view` atau izin manage. Gate menu disamakan, view Store Points dipetakan ke `ViewMap`, dan kontrak tes menutup izin serta pemetaan view. Tes kontrak frontend lulus setelah perubahan; audit expiry scheduler, transaksi, dan kebijakan Flash Sale tetap terbuka.
 
 **Temuan checkout Store:** UI mengirim `manual` atau `duitku`, sedangkan API hanya menerima `points`, `cash`, atau `mixed`; tidak ditemukan integrasi pembayaran/callback Store di backend. Penyelarasan metode non-poin memerlukan keputusan scope pembayaran.
 
@@ -272,17 +287,25 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 #### 12. Admin menus berstatus Partial/Planned
 
 - [ ] Perbarui matriks menu berdasarkan route, permission, controller, UI, dan test aktual.
-- [ ] Buat mini-PRD dan acceptance criteria sebelum membangun Landing Layout, Forum Link, Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, atau menu Planned lainnya.
+- [x] Catat keputusan desain dan mini-PRD Layout Page, lalu implementasikan composer beranda yang dapat mengatur hero, fitur, galeri program otomatis/terfilter/manual, Content Page, banner, konten 1–2 kolom, custom code terisolasi, announcement bar, popup, branding, dan footer.
+- [x] Verifikasi lokal alur Layout Page editor → API → beranda publik; API dan web contract tests lulus. Implementasi sudah dipush ke branch `roni`; deployment belum diverifikasi.
+- [ ] Buat mini-PRD dan acceptance criteria untuk gap menu lain sebelum memperluas implementasinya: otomatisasi Forum Link/notifikasi, hierarki dan analitik Learning Topic, Classification Support, Topic Support, Educational Content, Voucher Discount, serta menu Planned lainnya.
+- [ ] Rekonsiliasi [TODO AMS Admin Menus](./plans/TODO-ams-admin-menus.md) dengan status aktual. Checklist itu masih menyebut Landing Layout sebagai placeholder meskipun composer kini tersedia; pertahankan deployment sebagai belum diverifikasi.
 - [ ] Pertahankan Participant Rules sebagai implemented lokal; migration deployment dan verifikasi operasional tetap gate rilis.
 - [ ] Pertahankan fitur monorepo-only yang masih digunakan; jangan menimpa dengan export UI/mock.
 
+**Bukti verifikasi Layout Page (2 Januari):** `PublicLandingContentTest.php` lulus **14 test / 86 assertions**, `program-contract.test.mjs` lulus **32 test**, dan production build web lulus. Pemeriksaan browser lokal membuktikan perubahan headline tersimpan dan dirender di halaman publik. Database/browser uji telah dibersihkan; hasil ini tidak membuktikan deployment atau kesiapan seluruh fitur Landing Page pada situs ter-deploy.
+
 #### 13. Database Manager dan backup/restore
 
-- [ ] Verifikasi dengan route/test bahwa Database Manager dilindungi permission dan aksi stub tidak lagi memberi pesan sukses palsu; catatan backlog 29 Desember menyebut rute dipindahkan/dibatasi, tetapi perlu dibuktikan ulang.
+- [x] Selesaikan Data Manager untuk metrik koneksi/tabel, targeted cache invalidation, re-index concurrent, vacuum/analyze PostgreSQL, serta riwayat audit.
+- [x] Pisahkan izin baca `database-manager.view` dan izin aksi `database-manager.execute` di UI dan endpoint API.
+- [x] Tambahkan feature tests untuk akses, allowlist SQL, cache yang harus dipertahankan, kegagalan, driver tidak didukung, dan aksi bersamaan.
+- [x] Selaraskan user guide, developer guide, API docs, dan status menu Data Manager; Backup & Snapshot tetap menu/pekerjaan terpisah.
 - [ ] Jangan menyatakan backup/restore siap sebelum ada storage, enkripsi, retensi, approval, audit, checksum, dan test restore di environment terisolasi.
 - [ ] Tentukan tooling dan prosedur recovery serta larangan restore ke production tanpa approval.
 
-**Progress P2 Database Manager:** route dilindungi `manage_global_settings`; UI/API kini hanya mengiklankan `clear_cache`, kegagalan aksi tidak lagi dikirim sebagai HTTP 200, dan label engine mengikuti driver konfigurasi tanpa membuka koneksi. Test belum dijalankan.
+**Progress P2 Database Manager (2 Januari):** implementasi lokal mendukung metrik schema PostgreSQL dan aksi allowlisted `clear_cache`, `reindex_transactions`, serta `vacuum_analyze`. Cache diinvalidasi secara terarah agar OTP/token proctoring dan key lain tidak ikut terhapus. Tes lokal API dan web diperbarui; deployment tidak diuji sesuai keputusan. Backup & Snapshot tetap Planned dan belum menyediakan file backup atau restore.
 
 #### 14. CI, pemeliharaan, dokumentasi, dan metrik
 
@@ -295,7 +318,7 @@ Area utama: Program/Enrollment, order/payment, `ProgramAccess`, komponen/section
 - [ ] Perbarui API, developer/user guides, inventory, dan PRD status sesudah perilaku benar-benar diverifikasi.
 - [x] Gunakan relative links dalam dokumentasi; hapus path lokal Windows/drive yang tidak bisa dibuka anggota tim lain.
 
-**Progress P2 dokumentasi:** 155 tautan dengan target yang tersedia sudah diubah menjadi path relatif dan divalidasi. Referensi UI Wireframe yang targetnya tidak ada di repo diubah menjadi label teks, bukan tautan mati.
+**Progress P2 dokumentasi:** 155 tautan dengan target yang tersedia sudah diubah menjadi path relatif dan divalidasi. Referensi UI Wireframe yang targetnya tidak ada di repo diubah menjadi label teks, bukan tautan mati. Pada 2 Januari status Layout Page di PRD diperbarui berdasarkan verifikasi lokal; deployment tetap belum diverifikasi.
 
 ## Gate sebelum menyatakan siap rilis
 
