@@ -176,11 +176,12 @@ Dokumen: [roni-mentor.md](./plan/roni-mentor.md)
 
 ## 8. Browser dan responsive smoke
 
-- [ ] Jalankan server API dan Next.js pada environment terisolasi.
-- [ ] Uji public, login, Admin, Workspace, Store, CBT, dan role Member/Student/Mentor.
-- [ ] Uji guest, role negatif/positif, owner, branch asing, loading, empty, error, dan console/network.
-- [ ] Uji 1440, 1024, 390, dan 360 px.
-- [ ] Simpan screenshot atau bukti reproduktif yang dapat diperiksa.
+- [x] Jalankan server API dan Next.js pada environment terisolasi.
+- [ ] Uji public, login, Admin, Workspace, Store, CBT untuk role positif Member/Student/Mentor.
+- [x] Uji guest, loading, empty/error, dan console/network pada route utama.
+- [ ] Uji role negatif/positif, owner, branch asing, dan error lane autentikasi.
+- [x] Uji 1440, 1024, 390, dan 360 px pada 6 route utama.
+- [x] Simpan screenshot atau bukti reproduktif yang dapat diperiksa di session browser-smoke.
 
 ## 9. CI dan gate rilis
 
@@ -200,6 +201,7 @@ Dokumen: [roni-mentor.md](./plan/roni-mentor.md)
 | P1 Schedule/Room/Booking | 25 test / 218 assertion lulus pada suite Schedule, booking, dan route authorization |
 | P1 Certificate Eligibility | 14 test / 122 assertion lulus pada suite certificate, installment, participant, dan progress |
 | P1 CBT/Assessment/Answer-Key | 39 test / 300 assertion lulus pada suite offline, answer-key, authorization, branch, dan blueprint |
+| P1 Browser Guest Smoke | 24 route/viewport pada 1440/1024/390/360: 0 horizontal overflow; Next MCP session/compile issues bersih |
 | User/Mentor/Role | Target suite lulus; bukti route dan role assignment tersedia |
 | Material/Forum | Learning menu dan forum test lulus |
 | Assessment | 29 test / 244 assertion lulus untuk authorization, branch, blueprint, dan bank |
